@@ -47,6 +47,35 @@ describe.skipIf(!dbAvailable)('Prisma fleet repository (integration)', () => {
     expect(found).toBeNull();
   });
 
+  it('uses the owner page and limit to select successive fleets', async () => {
+    const firstId = nextChainId();
+    const secondId = nextChainId();
+    const ownerAddress = `fixture-owner-${firstId}`;
+    await fleetRepository.create({
+      chainFleetId: firstId,
+      ownerAddress,
+      treasuryAddress: 'GTREASURY',
+    });
+    await fleetRepository.create({
+      chainFleetId: secondId,
+      ownerAddress,
+      treasuryAddress: 'GTREASURY',
+    });
+    await prisma.fleet.update({
+      where: { chainFleetId: firstId },
+      data: { createdAt: new Date('2026-01-01T00:00:00Z') },
+    });
+    await prisma.fleet.update({
+      where: { chainFleetId: secondId },
+      data: { createdAt: new Date('2026-01-02T00:00:00Z') },
+    });
+
+    const first = await fleetRepository.listFleetsByOwner(ownerAddress, { page: 1, limit: 1 });
+    const second = await fleetRepository.listFleetsByOwner(ownerAddress, { page: 2, limit: 1 });
+    expect(first.map((fleet) => fleet.chainFleetId)).toEqual([secondId]);
+    expect(second.map((fleet) => fleet.chainFleetId)).toEqual([firstId]);
+  });
+
   it('updates the treasury address', async () => {
     const chainFleetId = nextChainId();
     await fleetRepository.create({ chainFleetId, ownerAddress: 'GOWNER', treasuryAddress: 'GOLD' });
@@ -81,6 +110,9 @@ describe.skipIf(!dbAvailable)('Prisma fleet repository (integration)', () => {
     const removedAt = new Date('2026-01-03T00:00:00Z');
     await fleetRepository.removeDriver(chainFleetId, 'GDRIVER', removedAt);
     found = await fleetRepository.findByChainFleetId(chainFleetId);
+    expect(found?.drivers).toEqual([]);
+    expect(found?.totalActiveDrivers).toBe(0);
+    found = await fleetRepository.findByChainFleetId(chainFleetId, { includeRemoved: true });
     expect(found?.drivers).toHaveLength(1);
     expect(found?.drivers[0]?.removedAt).toEqual(removedAt);
     expect(found?.totalActiveDrivers).toBe(0);
@@ -122,7 +154,8 @@ describe.skipIf(!dbAvailable)('Prisma fleet repository (integration)', () => {
 
     const removedAt = new Date('2026-01-03T00:00:00Z');
     await fleetRepository.removeDriver(chainFleetId, 'GDRIVER', removedAt);
-    let found = await fleetRepository.findByChainFleetId(chainFleetId);
+    expect((await fleetRepository.findByChainFleetId(chainFleetId))?.drivers).toEqual([]);
+    let found = await fleetRepository.findByChainFleetId(chainFleetId, { includeRemoved: true });
     expect(found?.drivers[0]?.removedAt).toEqual(removedAt);
 
     const reacceptedAt = new Date('2026-02-01T00:00:00Z');
