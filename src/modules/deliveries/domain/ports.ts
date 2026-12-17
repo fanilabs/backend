@@ -1,4 +1,5 @@
 import type { CargoCategory, ChainDeliveryRecord, Delivery, DeliveryStatus } from './entities.js';
+import type { TimestampSnapshot } from './data-quality.js';
 
 export interface DeliveryFilter {
   senderAddress?: string;
@@ -24,6 +25,8 @@ export interface DeliveryRepository {
   list(filter: DeliveryFilter): Promise<Delivery[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;
+  /** Milestone dates of every delivery with at least one transit or delivery timestamp. */
+  listTimestampSnapshots(): Promise<TimestampSnapshot[]>;
 }
 
 /**

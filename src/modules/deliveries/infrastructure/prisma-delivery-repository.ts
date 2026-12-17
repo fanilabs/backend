@@ -99,6 +99,22 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       return records.map(toDomain);
     },
 
+    async listTimestampSnapshots() {
+      // Only deliveries that reached transit or delivery can violate an
+      // ordering: a bare PENDING/ACTIVE row has no later milestone to conflict.
+      const records = await prisma.delivery.findMany({
+        where: { OR: [{ transitStartedAt: { not: null } }, { deliveredAt: { not: null } }] },
+        select: {
+          chainDeliveryId: true,
+          createdAtChain: true,
+          transitStartedAt: true,
+          deliveredAt: true,
+        },
+        orderBy: { chainDeliveryId: 'asc' },
+      });
+      return records;
+    },
+
     async create(record) {
       const created = await prisma.delivery.create({
         data: {

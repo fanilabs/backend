@@ -66,6 +66,27 @@ export const listDeliveriesQuerySchema = z.object({
 });
 export const listDeliveriesResponseSchema = z.object({ data: z.array(deliveryDto) });
 
+/**
+ * `GET /deliveries/data-quality/timestamp-conflicts` (ADMIN only).
+ *
+ * Each entry is one delivery with milestone timestamps out of order.
+ * `fields` names the two timestamps in the order they must occur (earlier
+ * first); the stored values have that order reversed, e.g.
+ * `["createdAtChain", "transitStartedAt"]` means the transit start is earlier
+ * than the creation time. A clean dataset returns `{ "data": [] }`.
+ *
+ * Errors: `401 UNAUTHORIZED` without a valid bearer token, `403 FORBIDDEN`
+ * for non-admin callers.
+ */
+export const timestampConflictDto = z.object({
+  chainDeliveryId: z.string(),
+  fields: z.tuple([
+    z.enum(['createdAtChain', 'transitStartedAt', 'deliveredAt']),
+    z.enum(['createdAtChain', 'transitStartedAt', 'deliveredAt']),
+  ]),
+});
+export const timestampConflictsResponseSchema = z.object({ data: z.array(timestampConflictDto) });
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 

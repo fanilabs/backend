@@ -33,6 +33,16 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
         return true;
       });
     },
+    async listTimestampSnapshots() {
+      return [...deliveries.values()]
+        .filter((delivery) => delivery.transitStartedAt !== null || delivery.deliveredAt !== null)
+        .map(({ chainDeliveryId, createdAtChain, transitStartedAt, deliveredAt }) => ({
+          chainDeliveryId,
+          createdAtChain,
+          transitStartedAt,
+          deliveredAt,
+        }));
+    },
     async create(record) {
       const delivery: Delivery = { id: randomUUID(), ...record };
       deliveries.set(key(delivery.chainDeliveryId), delivery);

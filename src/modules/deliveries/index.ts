@@ -7,6 +7,7 @@ import {
   createBuildDeliveryTransactionsUseCases,
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
+  createListTimestampConflictsUseCase,
   createSyncDeliveryFromEventUseCase,
 } from './application/index.js';
 import {
@@ -55,6 +56,7 @@ export function createDeliveriesModule(prisma: PrismaClient): FastifyPluginAsync
   const useCases = {
     listDeliveries: createListDeliveriesUseCase({ deliveryRepository }),
     getDelivery: createGetDeliveryUseCase({ deliveryRepository }),
+    listTimestampConflicts: createListTimestampConflictsUseCase({ deliveryRepository }),
     buildTransactions: createBuildDeliveryTransactionsUseCases({
       transactionBuilder: contractClient,
     }),

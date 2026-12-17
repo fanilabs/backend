@@ -12,3 +12,7 @@ export {
   createSyncDeliveryFromEventUseCase,
   type SyncDeliveryFromEventDeps,
 } from './sync-delivery-from-event.js';
+export {
+  createListTimestampConflictsUseCase,
+  type ListTimestampConflictsDeps,
+} from './list-timestamp-conflicts.js';

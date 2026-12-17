@@ -1,11 +1,12 @@
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
 import { serializeDelivery } from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
+  createListTimestampConflictsUseCase,
 } from '../application/index.js';
 import {
   assignDriverBodySchema,
@@ -18,12 +19,14 @@ import {
   listDeliveriesResponseSchema,
   markInTransitBodySchema,
   raiseDisputeBodySchema,
+  timestampConflictsResponseSchema,
   transactionResponseSchema,
 } from './schemas.js';
 
 export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
+  listTimestampConflicts: ReturnType<typeof createListTimestampConflictsUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
 
@@ -47,6 +50,29 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
           ...(status && { status }),
         });
         void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
+      },
+    );
+
+    app.get(
+      '/deliveries/data-quality/timestamp-conflicts',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description: 'Requires ADMIN role.',
+          response: { 200: timestampConflictsResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const conflicts = await useCases.listTimestampConflicts();
+        void reply.status(200).send(
+          ok(
+            conflicts.map((conflict) => ({
+              chainDeliveryId: conflict.chainDeliveryId.toString(),
+              fields: conflict.fields,
+            })),
+          ),
+        );
       },
     );
 
