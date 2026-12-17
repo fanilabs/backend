@@ -10,6 +10,8 @@ export type {
   ReleasedEscrowFeeRange,
   RefundJournalCursor,
   RefundedEscrowPageRequest,
+  SettledEscrowTiming,
+  SettledOutcome,
   CreateEscrowTxInput,
   EscrowIdTxInput,
   ReleaseEscrowTxInput,

@@ -4,6 +4,7 @@ import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
   createGetEscrowUseCase,
+  createComputeHoldingDurationUseCase,
   createListEscrowRefundsUseCase,
   createProduceFeeStatementUseCase,
 } from '../application/index.js';
@@ -13,6 +14,7 @@ import {
   feeStatementQuerySchema,
   decodeRefundJournalCursor,
   encodeRefundJournalCursor,
+  holdingDurationResponseSchema,
   feeStatementQuerySchema,
   feeStatementResponseSchema,
   getEscrowResponseSchema,
@@ -28,6 +30,7 @@ export interface EscrowUseCases {
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
   produceFeeStatement: ReturnType<typeof createProduceFeeStatementUseCase>;
   listEscrowRefunds: ReturnType<typeof createListEscrowRefundsUseCase>;
+  computeHoldingDuration: ReturnType<typeof createComputeHoldingDurationUseCase>;
 }
 
 function serializeEscrow(escrow: Escrow) {
@@ -118,6 +121,21 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
               { limit: page.limit, nextCursor },
             ),
           );
+      },
+    );
+
+    app.get(
+      '/escrow/holding-duration',
+      {
+        onRequest: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 200: holdingDurationResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const stats = await useCases.computeHoldingDuration();
+        void reply.status(200).send(ok(stats));
       },
     );
 

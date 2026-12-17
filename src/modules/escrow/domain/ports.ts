@@ -58,6 +58,18 @@ export interface EscrowReconciliationReader {
   ): Promise<ReleasedEscrowFeeObservation[]>;
   /** Refunded escrows ordered by `(refundedAt asc, id asc)`. */
   listRefundedEscrows(request: RefundedEscrowPageRequest): Promise<Escrow[]>;
+  /** Creation and terminal timestamps of settled escrows only. Open balances
+   * (`LOCKED`, `PAUSED`) are never returned. */
+  listSettledEscrowTimings(): Promise<SettledEscrowTiming[]>;
+}
+
+export type SettledOutcome = 'RELEASED' | 'REFUNDED';
+
+export interface SettledEscrowTiming {
+  outcome: SettledOutcome;
+  createdAtChain: Date;
+  /** `releasedAt` for `RELEASED`, `refundedAt` for `REFUNDED`. */
+  settledAt: Date;
 }
 
 /** Position in the refund journal, after which the next page starts. */

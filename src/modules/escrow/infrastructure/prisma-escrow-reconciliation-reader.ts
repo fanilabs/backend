@@ -6,6 +6,7 @@ import type {
   RefundedEscrowPageRequest,
   ReleasedEscrowFeeObservation,
   ReleasedEscrowFeeRange,
+  SettledEscrowTiming,
 } from '../domain/index.js';
 import { toDomain } from './prisma-escrow-repository.js';
 
@@ -54,6 +55,30 @@ export function createPrismaEscrowReconciliationReader(
         take: limit,
       });
       return rows.map(toDomain);
+    },
+
+    async listSettledEscrowTimings(): Promise<SettledEscrowTiming[]> {
+      const rows = await prisma.escrow.findMany({
+        where: {
+          OR: [
+            { status: 'RELEASED', releasedAt: { not: null } },
+            { status: 'REFUNDED', refundedAt: { not: null } },
+          ],
+        },
+        select: { status: true, createdAtChain: true, releasedAt: true, refundedAt: true },
+      });
+
+      return rows.flatMap((row): SettledEscrowTiming[] => {
+        const settledAt = row.status === 'RELEASED' ? row.releasedAt : row.refundedAt;
+        if (settledAt === null) return [];
+        return [
+          {
+            outcome: row.status === 'RELEASED' ? 'RELEASED' : 'REFUNDED',
+            createdAtChain: row.createdAtChain,
+            settledAt,
+          },
+        ];
+      });
     },
   };
 }

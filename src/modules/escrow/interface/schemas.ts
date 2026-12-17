@@ -161,3 +161,18 @@ export const refundJournalResponseSchema = z.object({
     nextCursor: z.string().nullable(),
   }),
 });
+
+/** Response for `GET /escrow/holding-duration`: one entry per terminal outcome,
+ * always both `RELEASED` and `REFUNDED`. Durations are in whole seconds, and
+ * `minSeconds`, `maxSeconds` and `averageSeconds` are `null` when `count` is 0.
+ * Still-open balances are never included. */
+const holdingDurationDto = z.object({
+  outcome: z.enum(['RELEASED', 'REFUNDED']),
+  count: z.number().int().nonnegative(),
+  minSeconds: z.number().int().nonnegative().nullable(),
+  maxSeconds: z.number().int().nonnegative().nullable(),
+  averageSeconds: z.number().nonnegative().nullable(),
+});
+
+export const holdingDurationResponseSchema = z.object({ data: z.array(holdingDurationDto) });
+

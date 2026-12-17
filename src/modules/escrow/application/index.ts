@@ -18,3 +18,8 @@ export {
   type ListEscrowRefundsInput,
   type ListEscrowRefundsResult,
 } from './list-escrow-refunds.js';
+export {
+  createComputeHoldingDurationUseCase,
+  type ComputeHoldingDurationDeps,
+  type HoldingDurationStats,
+} from './compute-holding-duration.js';
