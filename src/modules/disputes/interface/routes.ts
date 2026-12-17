@@ -1,3 +1,4 @@
+import type { createGetResolutionTimesUseCase } from '../application/get-resolution-times.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type { EvidenceWithVerification, GetDisputeResult } from '../application/index.js';
@@ -18,9 +19,13 @@ import {
   resolveDisputeSplitFundsBodySchema,
   transactionResponseSchema,
   uploadEvidenceResponseSchema,
+  reviewQuerySchema,
+  resolutionTimesResponseSchema,
 } from './schemas.js';
+import { apiErrorResponseSchema } from '../../../shared/validation/api-error-response.js';
 
 export interface DisputeUseCases {
+  getResolutionTimes: ReturnType<typeof createGetResolutionTimesUseCase>;
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
@@ -94,6 +99,22 @@ export function createDisputeRoutes(
 ): FastifyPluginAsyncZod {
   const uploadEvidenceBodySchemaWithLimit = createUploadEvidenceBodySchema(config.evidenceMaxBytes);
   return async function disputeRoutes(app) {
+    app.get(
+      '/disputes/resolution-times',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Summarizes elapsed resolution time by UTC opening month. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: resolutionTimesResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.getResolutionTimes()));
+      },
+    );
+
     app.get(
       '/disputes/:chainDeliveryId',
       { schema: { params: disputeIdParamsSchema, response: { 200: getDisputeResponseSchema } } },

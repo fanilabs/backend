@@ -195,3 +195,13 @@ export const uploadEvidenceResponseSchema = z.object({
 });
 
 export const evidenceIdParamsSchema = z.object({ evidenceId: z.string().uuid() });
+
+export const reviewQuerySchema = z.object({}).strict();
+
+export const resolutionTimesResponseSchema = z.object({
+  data: z.array(z.object({
+    openingMonth: z.string().regex(/^\d{4}-\d{2}$/),
+    sampleCount: z.number().int().positive(),
+    averageResolutionTimeMs: z.number(),
+  })),
+});

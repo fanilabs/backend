@@ -208,3 +208,14 @@ reports `releasedAt`. A refunded escrow with no refund date reports `refundedAt`
 The operation is read-only and returns an empty array when there are no matches.
 Unexpected query parameters return 400. Missing or invalid credentials return
 401, and a non-admin account receives 403.
+
+## Dispute resolution times by opening month
+
+`GET /api/v1/disputes/resolution-times` requires an admin bearer token and
+accepts no query parameters. HTTP 200 returns an array in `data`, ordered by
+UTC opening month. Each entry contains `openingMonth` (YYYY-MM),
+`sampleCount`, and `averageResolutionTimeMs`, the arithmetic mean of
+`resolvedAt - raisedAt` in milliseconds. Open disputes and cases missing
+`resolvedAt` are excluded. Months without samples are omitted.
+Unexpected query parameters return 400. Missing or invalid credentials return
+401, and a non-admin account receives 403.

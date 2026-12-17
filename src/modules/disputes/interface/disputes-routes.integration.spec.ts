@@ -110,6 +110,33 @@ describe.skipIf(!dbAvailable)('dispute routes (integration)', () => {
     return chainDeliveryId;
   }
 
+  it('averages resolved cases by UTC opening month and excludes open cases', async () => {
+    const { accessToken } = await registerWithWallet('ADMIN');
+    const raisedAt = new Date('1901-01-31T23:59:59Z');
+    for (const duration of [2_000, 4_000]) {
+      const chainDeliveryId = await seedDispute();
+      await prisma.dispute.update({
+        where: { chainDeliveryId },
+        data: {
+          raisedAt,
+          status: 'RESOLVED_REFUND',
+          resolvedAt: new Date(raisedAt.getTime() + duration),
+        },
+      });
+    }
+    const open = await seedDispute();
+    await prisma.dispute.update({ where: { chainDeliveryId: open }, data: { raisedAt } });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/disputes/resolution-times',
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json<SuccessBody<Array<{ openingMonth: string }>>>().data)
+      .toContainEqual({ openingMonth: '1901-01', sampleCount: 2, averageResolutionTimeMs: 3_000 });
+  });
+
   it('gets a single dispute by chain delivery id, with an empty evidence list', async () => {
     const chainDeliveryId = await seedDispute();
 
