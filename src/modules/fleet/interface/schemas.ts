@@ -61,6 +61,24 @@ const fleetErrorSchema = (code: string, description: string) => z.object({
 export const fleetValidationErrorSchema = fleetErrorSchema('VALIDATION_ERROR', 'Invalid request');
 export const fleetUnauthorizedSchema = fleetErrorSchema('UNAUTHORIZED', 'Authentication required');
 
+export const fleetNotFoundSchema = fleetErrorSchema('FLEET_NOT_FOUND', 'Fleet not found');
+
+export const indexedFleetIdParamsSchema = z.object({
+  chainFleetId: chainFleetId.refine(
+    (id) => /^\d{1,20}$/.test(id) && BigInt(id) <= 9_223_372_036_854_775_807n,
+    'Must fit in a signed 64-bit integer',
+  ),
+});
+
+export const invitationLatencyResponseSchema = z.object({
+  data: z.object({
+    count: z.number().int().nonnegative(),
+    averageMs: z.number().nullable(),
+    minMs: z.number().int().nullable(),
+    maxMs: z.number().int().nullable(),
+  }),
+});
+
 export const fleetIdParamsSchema = z.object({ chainFleetId });
 
 /**

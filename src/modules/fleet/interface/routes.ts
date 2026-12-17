@@ -7,12 +7,16 @@ import type {
   createGetPayoutAddressUseCase,
 } from '../application/index.js';
 import type { createListFleetsByTreasuryUseCase } from '../application/list-fleets-by-treasury.js';
+import type { createGetInvitationLatencyUseCase } from '../application/get-invitation-latency.js';
 import type { createListMyFleetsUseCase } from '../application/list-my-fleets.js';
 import {
   acceptFleetInviteBodySchema,
   addDriverToFleetBodySchema,
   fleetIdParamsSchema,
   fleetLookupResponseSchema,
+  fleetNotFoundSchema,
+  indexedFleetIdParamsSchema,
+  invitationLatencyResponseSchema,
   fleetUnauthorizedSchema,
   fleetValidationErrorSchema,
   ownerFleetQuerySchema,
@@ -29,6 +33,7 @@ import {
 
 export interface FleetUseCases {
   listFleetsByTreasury: ReturnType<typeof createListFleetsByTreasuryUseCase>;
+  getInvitationLatency: ReturnType<typeof createGetInvitationLatencyUseCase>;
   listMyFleets: ReturnType<typeof createListMyFleetsUseCase>;
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
@@ -108,6 +113,28 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
         const { treasuryAddress, page, limit } = request.query;
         const fleets = await useCases.listFleetsByTreasury(treasuryAddress, { page, limit });
         return reply.send(ok(fleets.map(serializeFleetSummary), { page, limit }));
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/invitation-latency',
+      {
+        preHandler: authenticate,
+        schema: {
+          description: 'Summarize recorded invitation acceptance times in milliseconds.',
+          security: [{ bearerAuth: [] }],
+          params: indexedFleetIdParamsSchema,
+          response: {
+            200: invitationLatencyResponseSchema,
+            400: fleetValidationErrorSchema,
+            401: fleetUnauthorizedSchema,
+            404: fleetNotFoundSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const latency = await useCases.getInvitationLatency(BigInt(request.params.chainFleetId));
+        return reply.send(ok(latency));
       },
     );
 

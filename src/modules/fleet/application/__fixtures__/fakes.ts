@@ -51,6 +51,12 @@ export function createInMemoryFleetRepository(): FleetRepository & {
           || (a.chainFleetId > b.chainFleetId ? -1 : 1))
         .slice((page - 1) * limit, page * limit);
     },
+    async findAcceptedInvitations(chainFleetId) {
+      const fleet = fleets.get(key(chainFleetId));
+      return fleet?.drivers.flatMap(({ invitedAt, acceptedAt }) =>
+        acceptedAt === null ? [] : [{ invitedAt, acceptedAt }],
+      ) ?? null;
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),

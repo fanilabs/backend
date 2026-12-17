@@ -221,3 +221,18 @@ requires a bearer access token and a valid Stellar public key. It matches
 the stored treasury address exactly, including case. Pagination, ordering,
 and the response shape match the owner lookup. Invalid inputs return
 `400 VALIDATION_ERROR`. Missing or invalid credentials return `401 UNAUTHORIZED`.
+
+### Invitation acceptance latency
+
+`GET /api/v1/fleets/{chainFleetId}/invitation-latency` requires a bearer access
+token and a non-negative decimal chain fleet ID that fits in a signed 64-bit
+integer. The response contains `data.count`, `data.averageMs`, `data.minMs`,
+and `data.maxMs`. Each recorded acceptance contributes its `acceptedAt` minus
+`invitedAt` in milliseconds, including accepted memberships later removed.
+Memberships without `acceptedAt` are excluded. Values use the persisted
+timestamps, so an acceptance indexed without its original invitation can
+reflect a fallback invitation time. When the sample count is zero, the
+average, minimum, and maximum are null.
+
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.

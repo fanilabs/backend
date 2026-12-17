@@ -103,6 +103,31 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     );
   });
 
+  it('summarizes recorded acceptance latency and excludes unaccepted invitations', async () => {
+    const chainFleetId = await seedFleet();
+    const { id: fleetId } = await prisma.fleet.findUniqueOrThrow({ where: { chainFleetId } });
+    const invitedAt = new Date('2025-01-01T00:00:00Z');
+    await prisma.fleetDriver.createMany({
+      data: [
+        { fleetId, driverAddress: 'accepted', status: 'ACTIVE', invitedAt,
+          acceptedAt: new Date(invitedAt.getTime() + 1_000) },
+        { fleetId, driverAddress: 'accepted-then-removed', status: 'ACTIVE', invitedAt,
+          acceptedAt: new Date(invitedAt.getTime() + 3_000), removedAt: new Date() },
+        { fleetId, driverAddress: 'pending', invitedAt },
+      ],
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/fleets/${chainFleetId}/invitation-latency`,
+      headers: readerHeaders,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      data: { count: 2, averageMs: 2_000, minMs: 1_000, maxMs: 3_000 },
+    });
+  });
+
   it('gets a single fleet by chain fleet id', async () => {
     const chainFleetId = await seedFleet();
 

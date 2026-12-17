@@ -15,6 +15,7 @@ import {
   subscribeFleetEventSync,
 } from './infrastructure/index.js';
 import { createListFleetsByTreasuryUseCase } from './application/list-fleets-by-treasury.js';
+import { createGetInvitationLatencyUseCase } from './application/get-invitation-latency.js';
 import { createListMyFleetsUseCase } from './application/list-my-fleets.js';
 import { createFleetRoutes } from './interface/routes.js';
 import type { FleetContractReader, FleetTransactionBuilder } from './domain/index.js';
@@ -50,6 +51,7 @@ export function createFleetModule(prisma: PrismaClient): FastifyPluginAsyncZod {
 
   const useCases = {
     listFleetsByTreasury: createListFleetsByTreasuryUseCase(fleetRepository),
+    getInvitationLatency: createGetInvitationLatencyUseCase(fleetRepository),
     listMyFleets: createListMyFleetsUseCase(fleetRepository),
     getFleet: createGetFleetUseCase({ fleetRepository }),
     getPayoutAddress: createGetPayoutAddressUseCase({ contractReader: contractClient }),
