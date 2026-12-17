@@ -1,8 +1,17 @@
+import type { EvidenceQueueReader } from '../application/list-disputes-awaiting-evidence.js';
 import type { PrismaClient } from '@prisma/client';
 import type { ResolutionTimeReader } from '../application/get-resolution-times.js';
 
-export function createPrismaDisputeReviewReader(prisma: PrismaClient): ResolutionTimeReader {
+export function createPrismaDisputeReviewReader(prisma: PrismaClient): ResolutionTimeReader & EvidenceQueueReader {
   return {
+    listDisputesAwaitingEvidence() {
+      return prisma.dispute.findMany({
+        where: { status: 'OPEN', evidence: { none: {} } },
+        orderBy: [{ raisedAt: 'asc' }, { chainDeliveryId: 'asc' }],
+        select: { chainDeliveryId: true, raisedAt: true },
+      });
+    },
+
     getResolutionTimes() {
       // Prisma stores these timestamps as UTC in PostgreSQL timestamp columns.
       return prisma.$queryRaw`

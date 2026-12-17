@@ -1,4 +1,5 @@
 import type { createGetResolutionTimesUseCase } from '../application/get-resolution-times.js';
+import type { createListDisputesAwaitingEvidenceUseCase } from '../application/list-disputes-awaiting-evidence.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type { EvidenceWithVerification, GetDisputeResult } from '../application/index.js';
@@ -21,10 +22,12 @@ import {
   uploadEvidenceResponseSchema,
   reviewQuerySchema,
   resolutionTimesResponseSchema,
+  evidenceQueueResponseSchema,
 } from './schemas.js';
 import { apiErrorResponseSchema } from '../../../shared/validation/api-error-response.js';
 
 export interface DisputeUseCases {
+  listDisputesAwaitingEvidence: ReturnType<typeof createListDisputesAwaitingEvidenceUseCase>;
   getResolutionTimes: ReturnType<typeof createGetResolutionTimesUseCase>;
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
@@ -99,6 +102,22 @@ export function createDisputeRoutes(
 ): FastifyPluginAsyncZod {
   const uploadEvidenceBodySchemaWithLimit = createUploadEvidenceBodySchema(config.evidenceMaxBytes);
   return async function disputeRoutes(app) {
+    app.get(
+      '/disputes/awaiting-evidence',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Lists open disputes without stored evidence, oldest first. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: evidenceQueueResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.listDisputesAwaitingEvidence()));
+      },
+    );
+
     app.get(
       '/disputes/resolution-times',
       {

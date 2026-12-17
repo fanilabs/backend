@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { PrismaClient } from '@prisma/client';
+import { createListDisputesAwaitingEvidenceUseCase } from './application/list-disputes-awaiting-evidence.js';
 import { createGetResolutionTimesUseCase } from './application/get-resolution-times.js';
 import { createPrismaDisputeReviewReader } from './infrastructure/prisma-review-reader.js';
 import { accessSync, constants, mkdirSync } from 'node:fs';
@@ -109,6 +110,7 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
 
   const reviewReader = createPrismaDisputeReviewReader(prisma);
   const useCases = {
+    listDisputesAwaitingEvidence: createListDisputesAwaitingEvidenceUseCase(reviewReader),
     getResolutionTimes: createGetResolutionTimesUseCase(reviewReader),
     getDispute: createGetDisputeUseCase({
       disputeRepository,

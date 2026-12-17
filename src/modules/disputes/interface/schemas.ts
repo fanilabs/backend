@@ -205,3 +205,10 @@ export const resolutionTimesResponseSchema = z.object({
     averageResolutionTimeMs: z.number(),
   })),
 });
+
+export const evidenceQueueResponseSchema = z.object({
+  data: z.array(z.object({
+    chainDeliveryId,
+    raisedAt: z.string().datetime(),
+  })),
+});

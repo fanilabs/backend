@@ -137,6 +137,40 @@ describe.skipIf(!dbAvailable)('dispute routes (integration)', () => {
       .toContainEqual({ openingMonth: '1901-01', sampleCount: 2, averageResolutionTimeMs: 3_000 });
   });
 
+  it('removes an open dispute from the queue when its first evidence is stored', async () => {
+    const { accessToken, address } = await registerWithWallet('ADMIN');
+    const later = await seedDispute(address);
+    const earlier = await seedDispute(address);
+    const dispute = await prisma.dispute.update({
+      where: { chainDeliveryId: earlier },
+      data: { raisedAt: new Date('1901-01-01T00:00:00Z') },
+    });
+
+    const readQueue = async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/v1/disputes/awaiting-evidence',
+        headers: { authorization: `Bearer ${accessToken}` },
+      });
+      expect(response.statusCode).toBe(200);
+      return response.json<SuccessBody<Array<{ chainDeliveryId: string }>>>().data
+        .map((row) => row.chainDeliveryId)
+        .filter((id) => id === earlier.toString() || id === later.toString());
+    };
+
+    expect(await readQueue()).toEqual([earlier.toString(), later.toString()]);
+    await prisma.evidence.create({
+      data: {
+        disputeId: dispute.id,
+        hash: 'a'.repeat(64),
+        storageUrl: 'unused',
+        contentType: 'image/png',
+        uploadedBy: address,
+      },
+    });
+    expect(await readQueue()).toEqual([later.toString()]);
+  });
+
   it('gets a single dispute by chain delivery id, with an empty evidence list', async () => {
     const chainDeliveryId = await seedDispute();
 

@@ -219,3 +219,13 @@ UTC opening month. Each entry contains `openingMonth` (YYYY-MM),
 `resolvedAt` are excluded. Months without samples are omitted.
 Unexpected query parameters return 400. Missing or invalid credentials return
 401, and a non-admin account receives 403.
+
+## Disputes awaiting evidence
+
+`GET /api/v1/disputes/awaiting-evidence` requires an admin bearer token and
+accepts no query parameters. HTTP 200 returns `data` containing
+`chainDeliveryId` and `raisedAt` for each open dispute with zero stored
+evidence records. The queue is ordered by `raisedAt` ascending, then by numeric
+chain delivery ID. The first stored evidence item removes the case from the queue.
+Unexpected query parameters return 400. Missing or invalid credentials return
+401, and a non-admin account receives 403.
