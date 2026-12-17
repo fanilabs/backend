@@ -88,6 +88,36 @@ export const routeCorridorsResponseSchema = z.object({
   ),
 });
 
+/**
+ * `GET /deliveries/analytics/inbound?recipientAddress=G...`: inbound delivery
+ * counts for one recipient wallet, grouped by status. Only deliveries where
+ * the wallet is the recipient are counted; deliveries where it is only the
+ * sender are excluded. Every status key is always present.
+ *
+ * Example:
+ *   GET /deliveries/analytics/inbound?recipientAddress=G...
+ *   -> 200 { "data": { "recipientAddress": "G...",
+ *                      "counts": { "PENDING": 1, "ACTIVE": 0, "IN_TRANSIT": 2,
+ *                                  "DELIVERED": 4, "DISPUTED": 0, "CANCELLED": 0 } } }
+ *
+ * A wallet with no inbound deliveries returns all counts as `0` with `200`.
+ * A missing or malformed `recipientAddress` returns `400 VALIDATION_ERROR`.
+ */
+export const inboundSummaryQuerySchema = z.object({ recipientAddress: stellarAddress });
+export const inboundSummaryResponseSchema = z.object({
+  data: z.object({
+    recipientAddress: stellarAddress,
+    counts: z.object({
+      PENDING: z.number().int().nonnegative(),
+      ACTIVE: z.number().int().nonnegative(),
+      IN_TRANSIT: z.number().int().nonnegative(),
+      DELIVERED: z.number().int().nonnegative(),
+      DISPUTED: z.number().int().nonnegative(),
+      CANCELLED: z.number().int().nonnegative(),
+    }),
+  }),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 

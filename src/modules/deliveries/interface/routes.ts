@@ -6,9 +6,12 @@ import type {
   createBuildDeliveryTransactionsUseCases,
   createCountDeliveriesByRouteUseCase,
   createGetDeliveryUseCase,
+  createSummarizeInboundDeliveriesUseCase,
   createListDeliveriesUseCase,
 } from '../application/index.js';
 import {
+  inboundSummaryQuerySchema,
+  inboundSummaryResponseSchema,
   routeCorridorsResponseSchema,
   assignDriverBodySchema,
   cancelDeliveryBodySchema,
@@ -26,6 +29,7 @@ import {
 export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
   countDeliveriesByRoute: ReturnType<typeof createCountDeliveriesByRouteUseCase>;
+  summarizeInboundDeliveries: ReturnType<typeof createSummarizeInboundDeliveriesUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
@@ -62,6 +66,23 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
       async (_request, reply) => {
         const corridors = await useCases.countDeliveriesByRoute();
         void reply.status(200).send(ok(corridors));
+      },
+    );
+
+    app.get(
+      '/deliveries/analytics/inbound',
+      {
+        preHandler: authenticate,
+        schema: {
+          querystring: inboundSummaryQuerySchema,
+          response: { 200: inboundSummaryResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const summary = await useCases.summarizeInboundDeliveries({
+          recipientAddress: request.query.recipientAddress,
+        });
+        void reply.status(200).send(ok(summary));
       },
     );
 

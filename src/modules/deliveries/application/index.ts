@@ -16,3 +16,8 @@ export {
   createSyncDeliveryFromEventUseCase,
   type SyncDeliveryFromEventDeps,
 } from './sync-delivery-from-event.js';
+export {
+  createSummarizeInboundDeliveriesUseCase,
+  type SummarizeInboundDeliveriesDeps,
+  type InboundDeliverySummary,
+} from './summarize-inbound-deliveries.js';
