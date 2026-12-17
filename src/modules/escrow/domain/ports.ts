@@ -35,6 +35,29 @@ export interface EscrowContractReader {
   getEscrow(chainDeliveryId: bigint): Promise<ChainEscrowRecord>;
 }
 
+/** One released escrow as seen by fee reconciliation. `platformFee` is `null`
+ * when no `escrow_released` observation has supplied a fee for it. */
+export interface ReleasedEscrowFeeObservation {
+  token: string;
+  releasedAt: Date;
+  platformFee: bigint | null;
+}
+
+export interface ReleasedEscrowFeeRange {
+  /** Inclusive lower bound on `releasedAt`. */
+  releasedFrom?: Date;
+  /** Exclusive upper bound on `releasedAt`. */
+  releasedBefore?: Date;
+}
+
+/** Read-only queries backing the reconciliation endpoints. Kept separate from
+ * `EscrowRepository` so the write-side read model contract stays unchanged. */
+export interface EscrowReconciliationReader {
+  listReleasedFeeObservations(
+    range: ReleasedEscrowFeeRange,
+  ): Promise<ReleasedEscrowFeeObservation[]>;
+}
+
 export interface CreateEscrowTxInput {
   senderAddress: string;
   recipientAddress: string;

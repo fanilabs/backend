@@ -7,9 +7,11 @@ import { logger } from '../../shared/logger/index.js';
 import {
   createBuildEscrowTransactionsUseCases,
   createGetEscrowUseCase,
+  createProduceFeeStatementUseCase,
   createSyncEscrowFromEventUseCase,
 } from './application/index.js';
 import {
+  createPrismaEscrowReconciliationReader,
   createPrismaEscrowRepository,
   createSorobanEscrowContractClient,
   subscribeEscrowEventSync,
@@ -49,11 +51,14 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
   });
   subscribeEscrowEventSync(syncEscrowFromEvent);
 
+  const reconciliationReader = createPrismaEscrowReconciliationReader(prisma);
+
   const useCases = {
     getEscrow: createGetEscrowUseCase({ escrowRepository }),
     buildTransactions: createBuildEscrowTransactionsUseCases({
       transactionBuilder: contractClient,
     }),
+    produceFeeStatement: createProduceFeeStatementUseCase({ reconciliationReader }),
   };
 
   return createEscrowRoutes(useCases);

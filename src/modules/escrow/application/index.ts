@@ -7,3 +7,8 @@ export {
   createSyncEscrowFromEventUseCase,
   type SyncEscrowFromEventDeps,
 } from './sync-escrow-from-event.js';
+export {
+  createProduceFeeStatementUseCase,
+  type FeeStatementRow,
+  type ProduceFeeStatementDeps,
+} from './produce-fee-statement.js';

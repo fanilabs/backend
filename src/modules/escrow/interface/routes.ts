@@ -4,10 +4,13 @@ import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
   createGetEscrowUseCase,
+  createProduceFeeStatementUseCase,
 } from '../application/index.js';
 import {
   createEscrowBodySchema,
   escrowIdParamsSchema,
+  feeStatementQuerySchema,
+  feeStatementResponseSchema,
   getEscrowResponseSchema,
   refundEscrowBodySchema,
   releaseEscrowBodySchema,
@@ -17,6 +20,7 @@ import {
 export interface EscrowUseCases {
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
+  produceFeeStatement: ReturnType<typeof createProduceFeeStatementUseCase>;
 }
 
 function serializeEscrow(escrow: Escrow) {
@@ -48,6 +52,37 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
           chainDeliveryId: BigInt(request.params.chainDeliveryId),
         });
         void reply.status(200).send(ok(serializeEscrow(escrow)));
+      },
+    );
+
+    app.get(
+      '/escrow/fee-statement',
+      {
+        onRequest: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: feeStatementQuerySchema,
+          response: { 200: feeStatementResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { releasedFrom, releasedBefore } = request.query;
+        const rows = await useCases.produceFeeStatement({
+          ...(releasedFrom !== undefined && { releasedFrom: new Date(releasedFrom) }),
+          ...(releasedBefore !== undefined && { releasedBefore: new Date(releasedBefore) }),
+        });
+        void reply.status(200).send(
+          ok(
+            rows.map((row) => ({
+              month: row.month,
+              token: row.token,
+              recordedFeeTotal: row.recordedFeeTotal.toString(),
+              recordedFeeCount: row.recordedFeeCount,
+              zeroFeeCount: row.zeroFeeCount,
+              missingFeeCount: row.missingFeeCount,
+            })),
+          ),
+        );
       },
     );
 

@@ -65,3 +65,46 @@ export const refundEscrowBodySchema = z.object({
   callerAddress: stellarAddress,
   chainDeliveryId,
 });
+
+const isoDateTime = z.string().datetime({ message: 'Must be an ISO 8601 date-time' });
+
+/**
+ * Query for `GET /escrow/fee-statement`.
+ *
+ * `releasedFrom` is inclusive and `releasedBefore` is exclusive, both applied
+ * to the escrow's `releasedAt`. Omitting both returns every released escrow.
+ *
+ * Validation errors: a malformed date-time, or a `releasedFrom` that is not
+ * strictly earlier than `releasedBefore`, is rejected with `400`.
+ */
+export const feeStatementQuerySchema = z
+  .object({
+    releasedFrom: isoDateTime.optional().describe('Inclusive lower bound on releasedAt (ISO 8601).'),
+    releasedBefore: isoDateTime
+      .optional()
+      .describe('Exclusive upper bound on releasedAt (ISO 8601).'),
+  })
+  .refine(
+    (query) =>
+      query.releasedFrom === undefined ||
+      query.releasedBefore === undefined ||
+      new Date(query.releasedFrom).getTime() < new Date(query.releasedBefore).getTime(),
+    { message: 'releasedFrom must be earlier than releasedBefore', path: ['releasedFrom'] },
+  );
+
+/**
+ * One row per (release month, token). `recordedFeeTotal` sums only recorded
+ * fees. `zeroFeeCount` is the subset of `recordedFeeCount` with a fee of
+ * exactly zero. `missingFeeCount` counts released escrows with no fee
+ * observation; they are never folded into the zero count.
+ */
+const feeStatementRowDto = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/, 'Must be YYYY-MM (UTC release month)'),
+  token: z.string(),
+  recordedFeeTotal: z.string().regex(/^\d+$/),
+  recordedFeeCount: z.number().int().nonnegative(),
+  zeroFeeCount: z.number().int().nonnegative(),
+  missingFeeCount: z.number().int().nonnegative(),
+});
+
+export const feeStatementResponseSchema = z.object({ data: z.array(feeStatementRowDto) });
