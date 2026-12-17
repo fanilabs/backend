@@ -5,6 +5,10 @@ export interface DeliveryFilter {
   recipientAddress?: string;
   driverAddress?: string;
   status?: DeliveryStatus;
+  cargoCategory?: CargoCategory;
+  fragile?: boolean;
+  /** Inclusive upper bound on `weightGrams`. */
+  maxWeightGrams?: number;
   /** Inclusive lower bound on `createdAtChain`. */
   createdAfter?: Date;
   /** Exclusive upper bound on `createdAtChain`. */

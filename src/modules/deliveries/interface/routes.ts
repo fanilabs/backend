@@ -11,6 +11,7 @@ import {
   assignDriverBodySchema,
   cancelDeliveryBodySchema,
   confirmDeliveryBodySchema,
+  cargoRequirementsQuerySchema,
   createDeliveryBodySchema,
   deliveryIdParamsSchema,
   getDeliveryResponseSchema,
@@ -48,6 +49,28 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
           ...(status && { status }),
           ...(createdAfter && { createdAfter: new Date(createdAfter) }),
           ...(createdBefore && { createdBefore: new Date(createdBefore) }),
+        });
+        void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
+      },
+    );
+
+    app.get(
+      '/deliveries/search/cargo-requirements',
+      {
+        preHandler: authenticate,
+        schema: {
+          querystring: cargoRequirementsQuerySchema,
+          response: { 200: listDeliveriesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { cargoCategory, fragile, maxWeightGrams } = request.query;
+        // Only unassigned (PENDING) shipments are candidates for new capacity.
+        const deliveries = await useCases.listDeliveries({
+          status: 'PENDING',
+          ...(cargoCategory && { cargoCategory }),
+          ...(fragile !== undefined && { fragile }),
+          ...(maxWeightGrams !== undefined && { maxWeightGrams }),
         });
         void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
       },

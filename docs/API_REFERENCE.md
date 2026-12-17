@@ -179,6 +179,7 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v1/deliveries` | List deliveries — public read model, optional `senderAddress`/`recipientAddress`/`driverAddress`/`status` query filters, plus optional `createdAfter` (inclusive) and `createdBefore` (exclusive) UTC ISO-8601 bounds on the on-chain creation time. Filters combine as an intersection; `createdAfter` must be earlier than `createdBefore` (otherwise `400 VALIDATION_ERROR`). Results are ordered by `createdAtChain` descending |
+| `GET` | `/api/v1/deliveries/search/cargo-requirements` | Find PENDING (unassigned) deliveries matching optional `cargoCategory`, `fragile` (`true`/`false`) and `maxWeightGrams` (inclusive limit) — for matching available carrying capacity. Filters intersect; `400 VALIDATION_ERROR` on invalid values |
 | `GET` | `/api/v1/deliveries/:chainDeliveryId` | Get one delivery by its on-chain id (`404` if not yet indexed) |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 

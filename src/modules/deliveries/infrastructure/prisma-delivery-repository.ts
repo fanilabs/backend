@@ -88,6 +88,9 @@ function buildListWhere(filter: Parameters<DeliveryRepository['list']>[0]): Pris
     ...(filter.recipientAddress && { recipientAddress: filter.recipientAddress }),
     ...(filter.driverAddress && { driverAddress: filter.driverAddress }),
     ...(filter.status && { status: filter.status }),
+    ...(filter.cargoCategory && { cargoCategory: filter.cargoCategory }),
+    ...(filter.fragile !== undefined && { fragile: filter.fragile }),
+    ...(filter.maxWeightGrams !== undefined && { weightGrams: { lte: filter.maxWeightGrams } }),
     ...(Object.keys(createdAtChain).length > 0 && { createdAtChain }),
   };
 }

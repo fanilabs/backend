@@ -83,6 +83,26 @@ export const listDeliveriesQuerySchema = z
   );
 export const listDeliveriesResponseSchema = z.object({ data: z.array(deliveryDto) });
 
+/**
+ * Query for `GET /deliveries/search/cargo-requirements`: finds PENDING
+ * deliveries that a vehicle with the given handling constraints can carry.
+ * Every field is optional and combines as an intersection with the others.
+ * `fragile` is a query-string boolean (`true` | `false`). `maxWeightGrams` is
+ * an inclusive limit: a shipment exactly at the limit is included.
+ *
+ * Example:
+ *   GET /deliveries/search/cargo-requirements?fragile=true&maxWeightGrams=5000
+ *   -> 200 { "data": [ ...PENDING, fragile deliveries with weightGrams <= 5000... ] }
+ */
+export const cargoRequirementsQuerySchema = z.object({
+  cargoCategory: cargoCategory.optional(),
+  fragile: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  maxWeightGrams: z.coerce.number().int().positive().optional(),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 
