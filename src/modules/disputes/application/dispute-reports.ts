@@ -10,8 +10,16 @@ interface EvidenceQueueItem {
   raisedAt: Date;
 }
 
+export interface DisputeAwardCounts {
+  fullSender: number;
+  split: number;
+  zeroSender: number;
+  unknown: number;
+}
+
 export interface DisputeReportReader {
   listWithoutEvidence(page: { limit: number; offset: number }): Promise<EvidenceQueueItem[]>;
+  countAwards(): Promise<DisputeAwardCounts>;
   summarizeResolutionTimes(): Promise<DisputeResolutionMonth[]>;
 }
 
@@ -25,6 +33,7 @@ export function createDisputeReports(reader: DisputeReportReader) {
         raisedAt: raisedAt.toISOString(),
       }));
     },
+    countAwards: () => reader.countAwards(),
     summarizeResolutionTimes: () => reader.summarizeResolutionTimes(),
   };
 }

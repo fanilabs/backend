@@ -215,3 +215,12 @@ export const evidenceQueueResponseSchema = z.object({
     raisedAt: z.string().datetime(),
   })),
 });
+
+export const disputeAwardCountsResponseSchema = z.object({
+  data: z.object({
+    fullSender: z.number().int().nonnegative().describe('Sender share of 10,000 basis points'),
+    split: z.number().int().nonnegative().describe('Sender share of 1 through 9,999 basis points'),
+    zeroSender: z.number().int().nonnegative().describe('Sender share of zero basis points'),
+    unknown: z.number().int().nonnegative().describe('Missing or out-of-range sender share'),
+  }),
+});

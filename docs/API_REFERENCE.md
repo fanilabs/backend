@@ -235,3 +235,11 @@ is stored.
 
 Optional query parameters are `limit` (1–200, default 50) and `offset`
 (0–2147483647, default 0).
+
+### Dispute award splits
+
+`GET /api/v1/disputes/reports/award-splits` takes no query parameters. It
+returns counts for resolved cases based on their stored `senderShareBps`.
+`fullSender` counts 10,000 basis points, `split` counts 1–9,999,
+`zeroSender` counts an explicit zero, and `unknown` counts missing or
+out-of-range shares. Empty categories return zero.
