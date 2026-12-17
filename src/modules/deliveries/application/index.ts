@@ -13,6 +13,11 @@ export {
   type SyncDeliveryFromEventDeps,
 } from './sync-delivery-from-event.js';
 export {
+  createLookupDeliveriesUseCase,
+  type DeliveryLookupResult,
+  type LookupDeliveriesDeps,
+} from './lookup-deliveries.js';
+export {
   createGetDeliveredWeightByCategoryUseCase,
   type GetDeliveredWeightByCategoryDeps,
 } from './get-delivered-weight-by-category.js';

@@ -22,6 +22,12 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
     async findByChainId(chainDeliveryId) {
       return deliveries.get(key(chainDeliveryId)) ?? null;
     },
+    async findManyByChainIds(chainDeliveryIds) {
+      const wanted = new Set(chainDeliveryIds.map((id) => id.toString()));
+      return [...deliveries.values()].filter((delivery) =>
+        wanted.has(delivery.chainDeliveryId.toString()),
+      );
+    },
     async list(filter) {
       return [...deliveries.values()].filter((delivery) => {
         if (filter.senderAddress && delivery.senderAddress !== filter.senderAddress) return false;

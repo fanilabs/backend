@@ -9,6 +9,7 @@ import {
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
   createListTimestampConflictsUseCase,
+  createLookupDeliveriesUseCase,
   createSyncDeliveryFromEventUseCase,
 } from './application/index.js';
 import {
@@ -58,6 +59,7 @@ export function createDeliveriesModule(prisma: PrismaClient): FastifyPluginAsync
     listDeliveries: createListDeliveriesUseCase({ deliveryRepository }),
     getDelivery: createGetDeliveryUseCase({ deliveryRepository }),
     listTimestampConflicts: createListTimestampConflictsUseCase({ deliveryRepository }),
+    lookupDeliveries: createLookupDeliveriesUseCase({ deliveryRepository }),
     getDeliveredWeightByCategory: createGetDeliveredWeightByCategoryUseCase({ deliveryRepository }),
     buildTransactions: createBuildDeliveryTransactionsUseCases({
       transactionBuilder: contractClient,

@@ -28,6 +28,8 @@ export interface DeliveryStatusPatch {
  */
 export interface DeliveryRepository {
   findByChainId(chainDeliveryId: bigint): Promise<Delivery | null>;
+  /** Returns only the deliveries that exist; unknown IDs are simply absent. */
+  findManyByChainIds(chainDeliveryIds: bigint[]): Promise<Delivery[]>;
   list(filter: DeliveryFilter): Promise<Delivery[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;

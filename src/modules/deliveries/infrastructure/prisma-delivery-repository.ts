@@ -91,6 +91,14 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       return record ? toDomain(record) : null;
     },
 
+    async findManyByChainIds(chainDeliveryIds) {
+      if (chainDeliveryIds.length === 0) return [];
+      const records = await prisma.delivery.findMany({
+        where: { chainDeliveryId: { in: chainDeliveryIds } },
+      });
+      return records.map(toDomain);
+    },
+
     async list(filter) {
       const records = await prisma.delivery.findMany({
         where: buildListWhere(filter),

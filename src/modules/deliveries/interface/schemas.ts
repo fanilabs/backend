@@ -107,6 +107,34 @@ export const deliveredWeightByCategoryResponseSchema = z.object({
   data: z.array(deliveredWeightByCategoryDto),
 });
 
+/** Upper bound on IDs per `POST /deliveries/lookup` call. */
+export const MAX_DELIVERY_LOOKUP_IDS = 50;
+
+/**
+ * `POST /deliveries/lookup` body: between 1 and 50 chain delivery IDs as
+ * decimal strings. Duplicates are allowed and each one gets its own result.
+ */
+export const lookupDeliveriesBodySchema = z.object({
+  chainDeliveryIds: z.array(chainDeliveryId).min(1).max(MAX_DELIVERY_LOOKUP_IDS),
+});
+
+/**
+ * One result per requested ID, in request order. `delivery` is `null` when no
+ * record exists for that ID, so a missing record is an explicit entry instead
+ * of an omission.
+ *
+ * Errors: `400 VALIDATION_ERROR` for an empty list, more than 50 IDs, or a
+ * non-numeric ID; `401 UNAUTHORIZED` without a valid bearer token.
+ */
+export const lookupDeliveriesResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      chainDeliveryId: z.string(),
+      delivery: deliveryDto.nullable(),
+    }),
+  ),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 
