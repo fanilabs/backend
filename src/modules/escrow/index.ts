@@ -6,6 +6,7 @@ import { BlockchainError } from '../../shared/errors/index.js';
 import { logger } from '../../shared/logger/index.js';
 import {
   createBuildEscrowTransactionsUseCases,
+  createGetEscrowLiabilitiesUseCase,
   createGetEscrowUseCase,
   createSyncEscrowFromEventUseCase,
 } from './application/index.js';
@@ -51,6 +52,7 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
 
   const useCases = {
     getEscrow: createGetEscrowUseCase({ escrowRepository }),
+    getEscrowLiabilities: createGetEscrowLiabilitiesUseCase({ escrowRepository }),
     buildTransactions: createBuildEscrowTransactionsUseCases({
       transactionBuilder: contractClient,
     }),

@@ -3,11 +3,13 @@ import { authenticate, ok } from '../../../shared/http/index.js';
 import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
+  createGetEscrowLiabilitiesUseCase,
   createGetEscrowUseCase,
 } from '../application/index.js';
 import {
   createEscrowBodySchema,
   escrowIdParamsSchema,
+  escrowLiabilitiesResponseSchema,
   getEscrowResponseSchema,
   refundEscrowBodySchema,
   releaseEscrowBodySchema,
@@ -16,6 +18,7 @@ import {
 
 export interface EscrowUseCases {
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
+  getEscrowLiabilities: ReturnType<typeof createGetEscrowLiabilitiesUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
 }
 
@@ -40,6 +43,29 @@ function serializeEscrow(escrow: Escrow) {
 
 export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsyncZod {
   return async function escrowRoutes(app) {
+    app.get(
+      '/escrow/liabilities',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 200: escrowLiabilitiesResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const liabilities = await useCases.getEscrowLiabilities();
+        void reply.status(200).send(
+          ok(
+            liabilities.map((liability) => ({
+              token: liability.token,
+              lockedAmount: liability.lockedAmount.toString(),
+              disputedAmount: liability.disputedAmount.toString(),
+            })),
+          ),
+        );
+      },
+    );
+
     app.get(
       '/escrow/:chainDeliveryId',
       { schema: { params: escrowIdParamsSchema, response: { 200: getEscrowResponseSchema } } },

@@ -1,4 +1,4 @@
-export type { ChainEscrowRecord, Escrow, EscrowStatus } from './entities.js';
+export type { ChainEscrowRecord, Escrow, EscrowStatus, TokenLiability } from './entities.js';
 export type {
   EscrowStatusPatch,
   EscrowRepository,

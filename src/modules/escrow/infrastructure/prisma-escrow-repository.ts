@@ -98,6 +98,31 @@ export function createPrismaEscrowRepository(prisma: PrismaClientOrTx): EscrowRe
       });
     },
 
+    async sumOutstandingByToken() {
+      // LOCKED is unresolved principal; PAUSED is principal frozen by a raised
+      // dispute (`disputedAmount`). Summed by Postgres per (token, status),
+      // then folded per token. Amounts are Decimal(39, 0), so every sum stays
+      // an exact bigint.
+      const grouped = await prisma.escrow.groupBy({
+        by: ['token', 'status'],
+        where: { status: { in: ['LOCKED', 'PAUSED'] } },
+        _sum: { amount: true },
+      });
+
+      const totals = new Map<string, { lockedAmount: bigint; disputedAmount: bigint }>();
+      for (const row of grouped) {
+        const current = totals.get(row.token) ?? { lockedAmount: 0n, disputedAmount: 0n };
+        const amount = row._sum.amount === null ? 0n : decimalToBigInt(row._sum.amount);
+        if (row.status === 'LOCKED') current.lockedAmount += amount;
+        else current.disputedAmount += amount;
+        totals.set(row.token, current);
+      }
+
+      return [...totals]
+        .map(([token, amounts]) => ({ token, ...amounts }))
+        .sort((a, b) => (a.token < b.token ? -1 : a.token > b.token ? 1 : 0));
+    },
+
     async updateStatus(chainDeliveryId, patch, secondaryOperation?: EscrowSecondaryOperation) {
       await executeWithRetry(async () => {
         await runTransaction(async (tx) => {
