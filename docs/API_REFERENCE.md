@@ -213,3 +213,11 @@ and `meta` with `page` and `limit`. Results are newest first, with descending
 chain fleet ID breaking timestamp ties. Advance `page` until a short or empty
 page is returned. Invalid inputs return `400 VALIDATION_ERROR`. Missing or
 invalid credentials return `401 UNAUTHORIZED`.
+
+### Find fleets by treasury wallet
+
+`GET /api/v1/fleets/by-treasury?treasuryAddress=<wallet>&page=1&limit=20`
+requires a bearer access token and a valid Stellar public key. It matches
+the stored treasury address exactly, including case. Pagination, ordering,
+and the response shape match the owner lookup. Invalid inputs return
+`400 VALIDATION_ERROR`. Missing or invalid credentials return `401 UNAUTHORIZED`.

@@ -44,6 +44,13 @@ export function createInMemoryFleetRepository(): FleetRepository & {
           || (a.chainFleetId > b.chainFleetId ? -1 : 1))
         .slice((page - 1) * limit, page * limit);
     },
+    async listFleetsByTreasury(treasuryAddress, { page = 1, limit = 20 } = {}) {
+      return [...fleets.values()]
+        .filter((fleet) => fleet.treasuryAddress === treasuryAddress)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          || (a.chainFleetId > b.chainFleetId ? -1 : 1))
+        .slice((page - 1) * limit, page * limit);
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),

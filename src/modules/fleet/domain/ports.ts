@@ -37,6 +37,7 @@ export interface FleetRepository {
     ownerAddress: string,
     options?: PaginationOptions,
   ): Promise<Fleet[]>;
+  listFleetsByTreasury(treasuryAddress: string, options?: PaginationOptions): Promise<Fleet[]>;
   create(record: ChainFleetRecord): Promise<Fleet>;
   updateTreasury(chainFleetId: bigint, treasuryAddress: string): Promise<void>;
   inviteDriver(chainFleetId: bigint, driverAddress: string, invitedAt: Date): Promise<void>;

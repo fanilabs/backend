@@ -44,6 +44,10 @@ export const ownerFleetQuerySchema = fleetPaginationSchema.extend({
   ownerAddress: stellarAddress,
 });
 
+export const treasuryFleetQuerySchema = fleetPaginationSchema.extend({
+  treasuryAddress: stellarAddress,
+});
+
 export const fleetLookupResponseSchema = z.object({
   data: z.array(fleetDto.omit({ drivers: true, totalActiveDrivers: true })),
   meta: z.object({ page: z.number().int(), limit: z.number().int() }),

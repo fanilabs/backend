@@ -6,6 +6,7 @@ import type {
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
 } from '../application/index.js';
+import type { createListFleetsByTreasuryUseCase } from '../application/list-fleets-by-treasury.js';
 import type { createListMyFleetsUseCase } from '../application/list-my-fleets.js';
 import {
   acceptFleetInviteBodySchema,
@@ -21,11 +22,13 @@ import {
   payoutAddressResponseSchema,
   registerFleetBodySchema,
   removeDriverFromFleetBodySchema,
+  treasuryFleetQuerySchema,
   transactionResponseSchema,
   updateFleetTreasuryBodySchema,
 } from './schemas.js';
 
 export interface FleetUseCases {
+  listFleetsByTreasury: ReturnType<typeof createListFleetsByTreasuryUseCase>;
   listMyFleets: ReturnType<typeof createListMyFleetsUseCase>;
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
@@ -82,6 +85,28 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
       async (request, reply) => {
         const { ownerAddress, page, limit } = request.query;
         const fleets = await useCases.listMyFleets(ownerAddress, { page, limit });
+        return reply.send(ok(fleets.map(serializeFleetSummary), { page, limit }));
+      },
+    );
+
+    app.get(
+      '/fleets/by-treasury',
+      {
+        preHandler: authenticate,
+        schema: {
+          description: 'List indexed fleets for an exact treasury wallet, newest first.',
+          security: [{ bearerAuth: [] }],
+          querystring: treasuryFleetQuerySchema,
+          response: {
+            200: fleetLookupResponseSchema,
+            400: fleetValidationErrorSchema,
+            401: fleetUnauthorizedSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const { treasuryAddress, page, limit } = request.query;
+        const fleets = await useCases.listFleetsByTreasury(treasuryAddress, { page, limit });
         return reply.send(ok(fleets.map(serializeFleetSummary), { page, limit }));
       },
     );

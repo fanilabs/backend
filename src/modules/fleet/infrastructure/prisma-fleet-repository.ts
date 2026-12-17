@@ -100,6 +100,16 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
       return records.map(toFleet);
     },
 
+    async listFleetsByTreasury(treasuryAddress, { page = 1, limit = 20 } = {}) {
+      const records = await prisma.fleet.findMany({
+        where: { treasuryAddress },
+        orderBy: [{ createdAt: 'desc' }, { chainFleetId: 'desc' }],
+        take: limit,
+        skip: (page - 1) * limit,
+      });
+      return records.map(toFleet);
+    },
+
     async create(record) {
       // `upsert`, not `create`: a replayed/redelivered `fleet_registered`
       // for a fleet this repository already indexed must not throw P2002 —

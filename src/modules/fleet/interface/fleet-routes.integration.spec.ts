@@ -84,6 +84,25 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     expect(ids.sort()).toEqual([firstId.toString(), secondId.toString()].sort());
   });
 
+  it('returns only fleets whose treasury exactly matches the wallet', async () => {
+    const treasuryAddress = Keypair.random().publicKey();
+    const firstId = await seedFleet(undefined, treasuryAddress);
+    const secondId = await seedFleet(undefined, treasuryAddress);
+    await seedFleet(undefined, treasuryAddress.toLowerCase());
+    await seedFleet(treasuryAddress);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/fleets/by-treasury?treasuryAddress=${treasuryAddress}`,
+      headers: readerHeaders,
+    });
+    expect(response.statusCode).toBe(200);
+    const { data } = response.json<SuccessBody<{ chainFleetId: string }[]>>();
+    expect(data.map((fleet) => fleet.chainFleetId).sort()).toEqual(
+      [firstId.toString(), secondId.toString()].sort(),
+    );
+  });
+
   it('gets a single fleet by chain fleet id', async () => {
     const chainFleetId = await seedFleet();
 
