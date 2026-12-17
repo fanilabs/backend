@@ -65,3 +65,15 @@ export const refundEscrowBodySchema = z.object({
   callerAddress: stellarAddress,
   chainDeliveryId,
 });
+
+export const disputedBalancesResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      /** `null` when the dispute has no resolvable initiating wallet. */
+      disputedBy: z.string().nullable(),
+      token: z.string(),
+      disputedAmount: z.string().max(100),
+      disputedCount: z.number().int(),
+    }),
+  ),
+});

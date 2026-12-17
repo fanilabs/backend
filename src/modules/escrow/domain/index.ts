@@ -11,3 +11,4 @@ export type {
   RefundEscrowTxInput,
 } from './ports.js';
 export { EscrowNotFoundError } from './errors.js';
+export type { DisputedBalanceRow, EscrowReportReader } from './ports.js';

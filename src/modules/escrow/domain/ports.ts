@@ -68,3 +68,20 @@ export interface EscrowTransactionBuilder {
   buildReleaseEscrow(input: ReleaseEscrowTxInput): Promise<string>;
   buildRefundEscrow(input: RefundEscrowTxInput): Promise<string>;
 }
+
+/** One `(disputedBy, token)` bucket of currently disputed (`PAUSED`) escrows.
+ * `disputedBy` is `null` when the dispute was recorded without a resolvable
+ * initiating wallet; such escrows are reported in their own bucket rather
+ * than dropped or merged into another. */
+export interface DisputedBalanceRow {
+  disputedBy: string | null;
+  token: string;
+  disputedAmount: bigint;
+  disputedCount: number;
+}
+
+/** Read-only aggregate queries over the escrow read model. Kept separate from
+ * `EscrowRepository` so the per-escrow CRUD/sync port stays focused. */
+export interface EscrowReportReader {
+  getDisputedBalances(): Promise<DisputedBalanceRow[]>;
+}

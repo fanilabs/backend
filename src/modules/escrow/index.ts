@@ -6,10 +6,12 @@ import { BlockchainError } from '../../shared/errors/index.js';
 import { logger } from '../../shared/logger/index.js';
 import {
   createBuildEscrowTransactionsUseCases,
+  createGetDisputedBalancesUseCase,
   createGetEscrowUseCase,
   createSyncEscrowFromEventUseCase,
 } from './application/index.js';
 import {
+  createPrismaEscrowReportReader,
   createPrismaEscrowRepository,
   createSorobanEscrowContractClient,
   subscribeEscrowEventSync,
@@ -49,11 +51,14 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
   });
   subscribeEscrowEventSync(syncEscrowFromEvent);
 
+  const escrowReportReader = createPrismaEscrowReportReader(prisma);
+
   const useCases = {
     getEscrow: createGetEscrowUseCase({ escrowRepository }),
     buildTransactions: createBuildEscrowTransactionsUseCases({
       transactionBuilder: contractClient,
     }),
+    getDisputedBalances: createGetDisputedBalancesUseCase({ escrowReportReader }),
   };
 
   return createEscrowRoutes(useCases);

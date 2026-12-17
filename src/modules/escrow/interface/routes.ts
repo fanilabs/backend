@@ -1,12 +1,14 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
 import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
+  createGetDisputedBalancesUseCase,
   createGetEscrowUseCase,
 } from '../application/index.js';
 import {
   createEscrowBodySchema,
+  disputedBalancesResponseSchema,
   escrowIdParamsSchema,
   getEscrowResponseSchema,
   refundEscrowBodySchema,
@@ -17,7 +19,11 @@ import {
 export interface EscrowUseCases {
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
+  getDisputedBalances: ReturnType<typeof createGetDisputedBalancesUseCase>;
 }
+
+/** Restricted operational reporting — gated to `ADMIN`, like analytics. */
+const adminOnly = [authenticate, requireRole('ADMIN')];
 
 function serializeEscrow(escrow: Escrow) {
   return {
@@ -48,6 +54,32 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
           chainDeliveryId: BigInt(request.params.chainDeliveryId),
         });
         void reply.status(200).send(ok(serializeEscrow(escrow)));
+      },
+    );
+
+    app.get(
+      '/escrow/disputed-balances',
+      {
+        preHandler: adminOnly,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Currently disputed principal grouped by initiating wallet (`disputedBy`) and token. A `null` disputedBy groups disputes with no resolvable initiating wallet.',
+          response: { 200: disputedBalancesResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const rows = await useCases.getDisputedBalances();
+        void reply.status(200).send(
+          ok(
+            rows.map((row) => ({
+              disputedBy: row.disputedBy,
+              token: row.token,
+              disputedAmount: row.disputedAmount.toString(),
+              disputedCount: row.disputedCount,
+            })),
+          ),
+        );
       },
     );
 

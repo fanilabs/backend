@@ -126,6 +126,30 @@ Empty dataset:
 { "data": { "total": 0 } }
 ```
 
+## Escrow reporting contract
+
+### Disputed balances by initiating wallet
+
+`GET /api/v1/escrow/disputed-balances` — **requires `ADMIN` role** (`401` without a token, `403` for other roles).
+
+Summarises escrows currently in dispute (`status = PAUSED`) grouped by `disputedBy` and `token`. Amounts are in each token's base units and must not be summed across tokens.
+
+- A row with `disputedBy: null` is a dispute recorded without a resolvable initiating wallet. It is reported in its own bucket, never dropped or merged into another wallet's total.
+- Rows are sorted by `token`, then `disputedBy` (the `null` bucket first).
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "disputedBy": "GABC...", "token": "CTOKEN...", "disputedAmount": "2500", "disputedCount": 2 },
+    { "disputedBy": null, "token": "CTOKEN...", "disputedAmount": "100", "disputedCount": 1 }
+  ]
+}
+```
+
+Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`.
+
 ## Implemented Today
 
 | Method | Path | Description |

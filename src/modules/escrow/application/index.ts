@@ -7,3 +7,7 @@ export {
   createSyncEscrowFromEventUseCase,
   type SyncEscrowFromEventDeps,
 } from './sync-escrow-from-event.js';
+export {
+  createGetDisputedBalancesUseCase,
+  type GetDisputedBalancesDeps,
+} from './get-disputed-balances.js';
