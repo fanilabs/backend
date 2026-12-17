@@ -197,3 +197,15 @@ The shared error handler (`src/shared/errors/error-handler.ts`) translates Prism
 | any other code | `500` | `INTERNAL_ERROR` | — | Unmapped Prisma codes are masked as generic `500` responses; raw database metadata is never returned to clients |
 
 Clients should treat `P2024` as a transient condition: honor the `Retry-After` header (in seconds) before retrying the request. All other mapped codes are deterministic and should not be retried without changing the request.
+
+## Escrow settlement review
+
+`GET /api/v1/escrow/missing-settlement-timestamps` requires an administrator bearer token.
+It returns released escrows missing `releasedAt` and refunded escrows missing
+`refundedAt`, ordered by ascending chain delivery ID. Each item contains `id`,
+`chainDeliveryId`, `status`, and `expectedTimestamp`, which names the field
+requiring repair. The operation is read-only.
+
+Optional query parameters are `limit` (1–200, default 50) and `offset`
+(0–2147483647, default 0). Invalid or unknown query parameters return 400.
+Missing or invalid authentication returns 401 and insufficient privileges return 403.

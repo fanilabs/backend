@@ -1,5 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
+import { reviewerReportErrors } from '../../../shared/validation/reviewer-report.js';
+import type { createListMissingSettlementTimestamps } from '../application/settlement-review.js';
 import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
@@ -12,6 +14,8 @@ import {
   refundEscrowBodySchema,
   releaseEscrowBodySchema,
   transactionResponseSchema,
+  settlementReviewQuerySchema,
+  settlementReviewResponseSchema,
 } from './schemas.js';
 
 export interface EscrowUseCases {
@@ -108,5 +112,22 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
         void reply.status(200).send(ok({ xdr: xdrEnvelope }));
       },
     );
+  };
+}
+
+export function createSettlementReviewRoutes(
+  listMissingSettlementTimestamps: ReturnType<typeof createListMissingSettlementTimestamps>,
+): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get('/escrow/missing-settlement-timestamps', {
+      onRequest: [authenticate, requireRole('ADMIN')],
+      schema: {
+        security: [{ bearerAuth: [] }],
+        querystring: settlementReviewQuerySchema,
+        response: { 200: settlementReviewResponseSchema, ...reviewerReportErrors },
+      },
+    }, async (request, reply) => {
+      void reply.send(ok(await listMissingSettlementTimestamps(request.query)));
+    });
   };
 }
