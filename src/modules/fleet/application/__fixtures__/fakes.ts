@@ -57,6 +57,12 @@ export function createInMemoryFleetRepository(): FleetRepository & {
         acceptedAt === null ? [] : [{ invitedAt, acceptedAt }],
       ) ?? null;
     },
+    async findMembershipRoster(chainFleetId) {
+      const fleet = fleets.get(key(chainFleetId));
+      return fleet?.drivers
+        .map(({ driverAddress, status }) => ({ driverAddress, status }))
+        .sort((a, b) => a.driverAddress.localeCompare(b.driverAddress)) ?? null;
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),

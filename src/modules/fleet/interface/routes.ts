@@ -1,4 +1,4 @@
-import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { jsonSchemaTransform, type FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
 import type { Fleet, FleetDriver, FleetWithDrivers } from '../domain/index.js';
 import type {
@@ -8,6 +8,7 @@ import type {
 } from '../application/index.js';
 import type { createListFleetsByTreasuryUseCase } from '../application/list-fleets-by-treasury.js';
 import type { createGetInvitationLatencyUseCase } from '../application/get-invitation-latency.js';
+import type { createExportMembershipRosterUseCase } from '../application/export-membership-roster.js';
 import type { createListMyFleetsUseCase } from '../application/list-my-fleets.js';
 import {
   acceptFleetInviteBodySchema,
@@ -17,6 +18,7 @@ import {
   fleetNotFoundSchema,
   indexedFleetIdParamsSchema,
   invitationLatencyResponseSchema,
+  membershipRosterResponseSchema,
   fleetUnauthorizedSchema,
   fleetValidationErrorSchema,
   ownerFleetQuerySchema,
@@ -34,6 +36,7 @@ import {
 export interface FleetUseCases {
   listFleetsByTreasury: ReturnType<typeof createListFleetsByTreasuryUseCase>;
   getInvitationLatency: ReturnType<typeof createGetInvitationLatencyUseCase>;
+  exportMembershipRoster: ReturnType<typeof createExportMembershipRosterUseCase>;
   listMyFleets: ReturnType<typeof createListMyFleetsUseCase>;
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
@@ -135,6 +138,51 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
       async (request, reply) => {
         const latency = await useCases.getInvitationLatency(BigInt(request.params.chainFleetId));
         return reply.send(ok(latency));
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/roster.csv',
+      {
+        preHandler: authenticate,
+        config: {
+          swaggerTransform: (input) => {
+            const { schema, url } = jsonSchemaTransform(input);
+            const response = schema.response as Record<number, unknown>;
+            return {
+              url,
+              schema: {
+                ...schema,
+                response: {
+                  ...response,
+                  200: {
+                    description: 'Fleet membership roster',
+                    content: { 'text/csv': { schema: response[200] } },
+                  },
+                },
+              },
+            };
+          },
+        },
+        schema: {
+          description: 'Download the recorded fleet membership roster as CSV.',
+          security: [{ bearerAuth: [] }],
+          params: indexedFleetIdParamsSchema,
+          response: {
+            200: membershipRosterResponseSchema,
+            400: fleetValidationErrorSchema,
+            401: fleetUnauthorizedSchema,
+            404: fleetNotFoundSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const chainFleetId = BigInt(request.params.chainFleetId);
+        const csv = await useCases.exportMembershipRoster(chainFleetId);
+        return reply
+          .type('text/csv; charset=utf-8')
+          .header('Content-Disposition', `attachment; filename="fleet-${chainFleetId}-roster.csv"`)
+          .send(csv);
       },
     );
 

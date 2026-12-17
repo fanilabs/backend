@@ -128,6 +128,23 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     });
   });
 
+  it('exports CSV headers for an empty roster and escapes persisted fields', async () => {
+    const chainFleetId = await seedFleet();
+    const url = `/api/v1/fleets/${chainFleetId}/roster.csv`;
+    const empty = await app.inject({ method: 'GET', url, headers: readerHeaders });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.headers['content-type']).toMatch(/^text\/csv/);
+    expect(empty.body).toBe('driverAddress,status\r\n');
+
+    const { id: fleetId } = await prisma.fleet.findUniqueOrThrow({ where: { chainFleetId } });
+    await prisma.fleetDriver.create({
+      data: { fleetId, driverAddress: 'driver,"quoted"\nline', status: 'ACTIVE' },
+    });
+    const populated = await app.inject({ method: 'GET', url, headers: readerHeaders });
+    expect(populated.statusCode).toBe(200);
+    expect(populated.body).toBe('driverAddress,status\r\n"driver,""quoted""\nline",ACTIVE\r\n');
+  });
+
   it('gets a single fleet by chain fleet id', async () => {
     const chainFleetId = await seedFleet();
 

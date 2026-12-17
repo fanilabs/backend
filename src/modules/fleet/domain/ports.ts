@@ -1,4 +1,4 @@
-import type { ChainFleetRecord, Fleet, FleetWithDrivers } from './entities.js';
+import type { ChainFleetRecord, Fleet, FleetDriver, FleetWithDrivers } from './entities.js';
 
 /**
  * The read model — written exclusively by `syncFleetFromEvent` reacting to
@@ -41,6 +41,9 @@ export interface FleetRepository {
   findAcceptedInvitations(
     chainFleetId: bigint,
   ): Promise<{ invitedAt: Date; acceptedAt: Date }[] | null>;
+  findMembershipRoster(
+    chainFleetId: bigint,
+  ): Promise<Pick<FleetDriver, 'driverAddress' | 'status'>[] | null>;
   create(record: ChainFleetRecord): Promise<Fleet>;
   updateTreasury(chainFleetId: bigint, treasuryAddress: string): Promise<void>;
   inviteDriver(chainFleetId: bigint, driverAddress: string, invitedAt: Date): Promise<void>;

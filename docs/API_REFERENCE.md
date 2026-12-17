@@ -236,3 +236,17 @@ average, minimum, and maximum are null.
 
 Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
 return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
+
+### Export a fleet membership roster
+
+`GET /api/v1/fleets/{chainFleetId}/roster.csv` requires a bearer access
+token and accepts the same chain fleet IDs as the latency endpoint. The
+response is a UTF-8 `text/csv` attachment with CRLF record endings and
+`driverAddress,status` as the first line, even when the fleet is empty.
+Rows are ordered by driver address and include every recorded membership,
+including removed memberships. The status column preserves the recorded
+`PENDING` or `ACTIVE` value. Fields containing commas, quotes, or line
+breaks are quoted, with embedded quotes doubled.
+
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.

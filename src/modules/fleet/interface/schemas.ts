@@ -79,6 +79,9 @@ export const invitationLatencyResponseSchema = z.object({
   }),
 });
 
+export const membershipRosterResponseSchema = z.string()
+  .describe('CSV with driverAddress and status columns, including a header row.');
+
 export const fleetIdParamsSchema = z.object({ chainFleetId });
 
 /**
