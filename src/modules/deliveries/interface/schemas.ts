@@ -119,6 +119,11 @@ export const deliveryMilestonesResponseSchema = z.object({
   }),
 });
 
+/** Pending, unassigned deliveries grouped by pickup location (origin). */
+export const unassignedByOriginResponseSchema = z.object({
+  data: z.array(z.object({ origin: z.string(), deliveries: z.array(deliveryDto) })),
+});
+
 export const transactionResponseSchema = z.object({
   data: z.object({ xdr: z.string().max(MAX_XDR_LENGTH) }),
 });

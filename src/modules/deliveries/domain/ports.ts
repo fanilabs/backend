@@ -4,6 +4,8 @@ export interface DeliveryFilter {
   senderAddress?: string;
   recipientAddress?: string;
   driverAddress?: string;
+  /** When true, only deliveries with no assigned driver match. */
+  unassigned?: boolean;
   status?: DeliveryStatus;
   cargoCategory?: CargoCategory;
   fragile?: boolean;

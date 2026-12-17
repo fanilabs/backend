@@ -1,7 +1,11 @@
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
-import { listRecordedMilestones, serializeDelivery } from '../domain/index.js';
+import {
+  groupDeliveriesByOrigin,
+  listRecordedMilestones,
+  serializeDelivery,
+} from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
   createGetDeliveryUseCase,
@@ -21,6 +25,7 @@ import {
   markInTransitBodySchema,
   raiseDisputeBodySchema,
   transactionResponseSchema,
+  unassignedByOriginResponseSchema,
 } from './schemas.js';
 
 export interface DeliveriesUseCases {
@@ -74,6 +79,23 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
           ...(maxWeightGrams !== undefined && { maxWeightGrams }),
         });
         void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
+      },
+    );
+
+    app.get(
+      '/deliveries/dispatch/unassigned',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: unassignedByOriginResponseSchema } },
+      },
+      async (_request, reply) => {
+        // Pending shipments with no driver. Assigning a driver removes them.
+        const deliveries = await useCases.listDeliveries({ status: 'PENDING', unassigned: true });
+        const groups = groupDeliveriesByOrigin(deliveries).map(({ origin, deliveries: grouped }) => ({
+          origin,
+          deliveries: grouped.map(serializeDelivery),
+        }));
+        void reply.status(200).send(ok(groups));
       },
     );
 

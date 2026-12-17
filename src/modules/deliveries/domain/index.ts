@@ -15,6 +15,7 @@ export type {
 } from './ports.js';
 export { DeliveryNotFoundError } from './errors.js';
 export { serializeDelivery, type SerializedDelivery } from './serialization.js';
+export { groupDeliveriesByOrigin, type DeliveriesByOrigin } from './dispatch.js';
 export {
   listRecordedMilestones,
   type DeliveryMilestone,
