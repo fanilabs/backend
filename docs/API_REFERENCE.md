@@ -209,3 +209,18 @@ requiring repair. The operation is read-only.
 Optional query parameters are `limit` (1–200, default 50) and `offset`
 (0–2147483647, default 0). Invalid or unknown query parameters return 400.
 Missing or invalid authentication returns 401 and insufficient privileges return 403.
+
+## Dispute reviewer reports
+
+These endpoints require an administrator bearer token. Invalid or unknown query
+parameters return 400. Missing or invalid authentication returns 401 and
+insufficient privileges return 403.
+
+### Resolution time by opening month
+
+`GET /api/v1/disputes/reports/resolution-times` takes no query parameters. It
+returns one row per UTC opening month with at least one measured resolution,
+ordered by month. Each row contains `openingMonth` (`YYYY-MM`),
+`sampleCount`, and `averageResolutionMs`, the arithmetic mean of
+`resolvedAt - raisedAt` in milliseconds. Open disputes and cases missing
+`resolvedAt` are excluded.
