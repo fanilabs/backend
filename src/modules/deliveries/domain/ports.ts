@@ -7,6 +7,11 @@ export interface DeliveryFilter {
   status?: DeliveryStatus;
 }
 
+export interface CompletedTripTimestamps {
+  transitStartedAt: Date;
+  deliveredAt: Date;
+}
+
 /** Count of shipments for one ordered origin -> destination pair. */
 export interface RouteCount {
   origin: string;
@@ -34,6 +39,12 @@ export interface DeliveryRepository {
    * matters: A -> B and B -> A are returned as separate corridors.
    */
   countByRoute(): Promise<RouteCount[]>;
+  /**
+   * Timestamps for trips that have completed: status DELIVERED with both
+   * `transitStartedAt` and `deliveredAt` set. Incomplete trips are never
+   * returned.
+   */
+  listCompletedTripTimestamps(): Promise<CompletedTripTimestamps[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;
 }

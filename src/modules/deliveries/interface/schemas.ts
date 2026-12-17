@@ -118,6 +118,26 @@ export const inboundSummaryResponseSchema = z.object({
   }),
 });
 
+/**
+ * `GET /deliveries/analytics/transit-durations`: median and 90th-percentile
+ * time from `transitStartedAt` to `deliveredAt`, across completed trips only.
+ * Durations are in milliseconds. `sampleSize` is the number of trips used, so
+ * clients can judge how much weight the percentiles carry.
+ *
+ * Example:
+ *   GET /deliveries/analytics/transit-durations
+ *   -> 200 { "data": { "sampleSize": 4, "medianMs": 5400000, "p90Ms": 16200000 } }
+ *
+ * With no completed trips: 200 { "data": { "sampleSize": 0, "medianMs": null, "p90Ms": null } }
+ */
+export const transitDurationsResponseSchema = z.object({
+  data: z.object({
+    sampleSize: z.number().int().nonnegative(),
+    medianMs: z.number().int().nonnegative().nullable(),
+    p90Ms: z.number().int().nonnegative().nullable(),
+  }),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 

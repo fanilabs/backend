@@ -44,6 +44,13 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
       }
       return [...counts.values()];
     },
+    async listCompletedTripTimestamps() {
+      return [...deliveries.values()].flatMap((delivery) =>
+        delivery.status === 'DELIVERED' && delivery.transitStartedAt && delivery.deliveredAt
+          ? [{ transitStartedAt: delivery.transitStartedAt, deliveredAt: delivery.deliveredAt }]
+          : [],
+      );
+    },
     async create(record) {
       const delivery: Delivery = { id: randomUUID(), ...record };
       deliveries.set(key(delivery.chainDeliveryId), delivery);

@@ -112,6 +112,22 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       }));
     },
 
+    async listCompletedTripTimestamps() {
+      const records = await prisma.delivery.findMany({
+        where: {
+          status: 'DELIVERED',
+          transitStartedAt: { not: null },
+          deliveredAt: { not: null },
+        },
+        select: { transitStartedAt: true, deliveredAt: true },
+      });
+      return records.flatMap((record) =>
+        record.transitStartedAt && record.deliveredAt
+          ? [{ transitStartedAt: record.transitStartedAt, deliveredAt: record.deliveredAt }]
+          : [],
+      );
+    },
+
     async create(record) {
       const created = await prisma.delivery.create({
         data: {

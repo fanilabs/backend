@@ -21,3 +21,8 @@ export {
   type SummarizeInboundDeliveriesDeps,
   type InboundDeliverySummary,
 } from './summarize-inbound-deliveries.js';
+export {
+  createSummarizeTransitDurationsUseCase,
+  type SummarizeTransitDurationsDeps,
+  type TransitDurationSummary,
+} from './summarize-transit-durations.js';

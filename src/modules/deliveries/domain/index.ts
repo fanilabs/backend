@@ -3,6 +3,7 @@ export type {
   DeliveryFilter,
   DeliveryStatusPatch,
   RouteCount,
+  CompletedTripTimestamps,
   DeliveryRepository,
   DeliveryContractReader,
   DeliveryTransactionBuilder,

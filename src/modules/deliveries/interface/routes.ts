@@ -7,9 +7,11 @@ import type {
   createCountDeliveriesByRouteUseCase,
   createGetDeliveryUseCase,
   createSummarizeInboundDeliveriesUseCase,
+  createSummarizeTransitDurationsUseCase,
   createListDeliveriesUseCase,
 } from '../application/index.js';
 import {
+  transitDurationsResponseSchema,
   inboundSummaryQuerySchema,
   inboundSummaryResponseSchema,
   routeCorridorsResponseSchema,
@@ -30,6 +32,7 @@ export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
   countDeliveriesByRoute: ReturnType<typeof createCountDeliveriesByRouteUseCase>;
   summarizeInboundDeliveries: ReturnType<typeof createSummarizeInboundDeliveriesUseCase>;
+  summarizeTransitDurations: ReturnType<typeof createSummarizeTransitDurationsUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
@@ -82,6 +85,18 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
         const summary = await useCases.summarizeInboundDeliveries({
           recipientAddress: request.query.recipientAddress,
         });
+        void reply.status(200).send(ok(summary));
+      },
+    );
+
+    app.get(
+      '/deliveries/analytics/transit-durations',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: transitDurationsResponseSchema } },
+      },
+      async (_request, reply) => {
+        const summary = await useCases.summarizeTransitDurations();
         void reply.status(200).send(ok(summary));
       },
     );
