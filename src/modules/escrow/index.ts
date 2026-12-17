@@ -9,6 +9,7 @@ import {
   createComputeHoldingDurationUseCase,
   createGetEscrowUseCase,
   createListEscrowRefundsUseCase,
+  createListUnfundedDeliveriesUseCase,
   createProduceFeeStatementUseCase,
   createSyncEscrowFromEventUseCase,
 } from './application/index.js';
@@ -63,6 +64,7 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
     produceFeeStatement: createProduceFeeStatementUseCase({ reconciliationReader }),
     listEscrowRefunds: createListEscrowRefundsUseCase({ reconciliationReader }),
     computeHoldingDuration: createComputeHoldingDurationUseCase({ reconciliationReader }),
+    listUnfundedDeliveries: createListUnfundedDeliveriesUseCase({ reconciliationReader }),
   };
 
   return createEscrowRoutes(useCases);

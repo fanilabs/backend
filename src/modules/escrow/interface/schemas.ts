@@ -176,3 +176,36 @@ const holdingDurationDto = z.object({
 
 export const holdingDurationResponseSchema = z.object({ data: z.array(holdingDurationDto) });
 
+/**
+ * Query for `GET /escrow/unfunded-deliveries`.
+ *
+ * `limit` is an integer from 1 to 200 (default 50). `after` is the
+ * `nextCursor` from the previous page, a decimal chain delivery ID; omit it
+ * for the first page. Results are ascending by chain delivery ID.
+ */
+export const unfundedDeliveriesQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int('limit must be an integer')
+    .min(1, 'limit must be at least 1')
+    .max(200, 'limit must be at most 200')
+    .optional()
+    .describe('Page size, 1 to 200. Defaults to 50.'),
+  after: z
+    .string()
+    .regex(/^\d+$/, 'after must be a non-negative integer string')
+    .max(128, 'after must be at most 128 characters')
+    .optional()
+    .describe('Return IDs greater than this chain delivery ID (the previous nextCursor).'),
+});
+
+/** Chain delivery IDs with a delivery but no escrow. `nextCursor` is the last
+ * ID on this page when more follow, otherwise `null`. */
+export const unfundedDeliveriesResponseSchema = z.object({
+  data: z.array(z.string()),
+  meta: z.object({
+    limit: z.number().int(),
+    nextCursor: z.string().nullable(),
+  }),
+});
+

@@ -12,6 +12,7 @@ export type {
   RefundedEscrowPageRequest,
   SettledEscrowTiming,
   SettledOutcome,
+  UnfundedDeliveryPageRequest,
   CreateEscrowTxInput,
   EscrowIdTxInput,
   ReleaseEscrowTxInput,

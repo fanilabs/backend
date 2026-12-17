@@ -7,6 +7,7 @@ import type {
   ReleasedEscrowFeeObservation,
   ReleasedEscrowFeeRange,
   SettledEscrowTiming,
+  UnfundedDeliveryPageRequest,
 } from '../domain/index.js';
 import { toDomain } from './prisma-escrow-repository.js';
 
@@ -79,6 +80,20 @@ export function createPrismaEscrowReconciliationReader(
           },
         ];
       });
+    },
+
+    async listDeliveryIdsWithoutEscrow(request: UnfundedDeliveryPageRequest): Promise<bigint[]> {
+      const { after, limit } = request;
+      const rows = await prisma.delivery.findMany({
+        where: {
+          escrow: { is: null },
+          ...(after !== undefined && { chainDeliveryId: { gt: after } }),
+        },
+        select: { chainDeliveryId: true },
+        orderBy: { chainDeliveryId: 'asc' },
+        take: limit,
+      });
+      return rows.map((row) => row.chainDeliveryId);
     },
   };
 }

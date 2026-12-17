@@ -61,6 +61,14 @@ export interface EscrowReconciliationReader {
   /** Creation and terminal timestamps of settled escrows only. Open balances
    * (`LOCKED`, `PAUSED`) are never returned. */
   listSettledEscrowTimings(): Promise<SettledEscrowTiming[]>;
+  /** Chain delivery IDs with a delivery row but no escrow row, ascending.
+   * Returns rows with `chainDeliveryId` strictly greater than `after`. */
+  listDeliveryIdsWithoutEscrow(request: UnfundedDeliveryPageRequest): Promise<bigint[]>;
+}
+
+export interface UnfundedDeliveryPageRequest {
+  limit: number;
+  after?: bigint;
 }
 
 export type SettledOutcome = 'RELEASED' | 'REFUNDED';

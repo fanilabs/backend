@@ -23,3 +23,9 @@ export {
   type ComputeHoldingDurationDeps,
   type HoldingDurationStats,
 } from './compute-holding-duration.js';
+export {
+  createListUnfundedDeliveriesUseCase,
+  type ListUnfundedDeliveriesDeps,
+  type ListUnfundedDeliveriesInput,
+  type ListUnfundedDeliveriesResult,
+} from './list-unfunded-deliveries.js';

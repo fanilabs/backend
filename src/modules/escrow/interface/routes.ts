@@ -6,6 +6,7 @@ import type {
   createGetEscrowUseCase,
   createComputeHoldingDurationUseCase,
   createListEscrowRefundsUseCase,
+  createListUnfundedDeliveriesUseCase,
   createProduceFeeStatementUseCase,
 } from '../application/index.js';
 import {
@@ -23,6 +24,8 @@ import {
   refundJournalResponseSchema,
   releaseEscrowBodySchema,
   transactionResponseSchema,
+  unfundedDeliveriesQuerySchema,
+  unfundedDeliveriesResponseSchema,
 } from './schemas.js';
 
 export interface EscrowUseCases {
@@ -31,6 +34,7 @@ export interface EscrowUseCases {
   produceFeeStatement: ReturnType<typeof createProduceFeeStatementUseCase>;
   listEscrowRefunds: ReturnType<typeof createListEscrowRefundsUseCase>;
   computeHoldingDuration: ReturnType<typeof createComputeHoldingDurationUseCase>;
+  listUnfundedDeliveries: ReturnType<typeof createListUnfundedDeliveriesUseCase>;
 }
 
 function serializeEscrow(escrow: Escrow) {
@@ -136,6 +140,34 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
       async (_request, reply) => {
         const stats = await useCases.computeHoldingDuration();
         void reply.status(200).send(ok(stats));
+      },
+    );
+
+    app.get(
+      '/escrow/unfunded-deliveries',
+      {
+        onRequest: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: unfundedDeliveriesQuerySchema,
+          response: { 200: unfundedDeliveriesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { limit, after } = request.query;
+        const page = await useCases.listUnfundedDeliveries({
+          ...(limit !== undefined && { limit }),
+          ...(after !== undefined && { after: BigInt(after) }),
+        });
+        void reply.status(200).send(
+          ok(
+            page.chainDeliveryIds.map((id) => id.toString()),
+            {
+              limit: page.limit,
+              nextCursor: page.nextCursor === null ? null : page.nextCursor.toString(),
+            },
+          ),
+        );
       },
     );
 
