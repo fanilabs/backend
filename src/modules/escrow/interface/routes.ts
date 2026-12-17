@@ -4,15 +4,21 @@ import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
   createGetEscrowUseCase,
+  createListEscrowRefundsUseCase,
   createProduceFeeStatementUseCase,
 } from '../application/index.js';
 import {
   createEscrowBodySchema,
   escrowIdParamsSchema,
   feeStatementQuerySchema,
+  decodeRefundJournalCursor,
+  encodeRefundJournalCursor,
+  feeStatementQuerySchema,
   feeStatementResponseSchema,
   getEscrowResponseSchema,
   refundEscrowBodySchema,
+  refundJournalQuerySchema,
+  refundJournalResponseSchema,
   releaseEscrowBodySchema,
   transactionResponseSchema,
 } from './schemas.js';
@@ -21,6 +27,7 @@ export interface EscrowUseCases {
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
   produceFeeStatement: ReturnType<typeof createProduceFeeStatementUseCase>;
+  listEscrowRefunds: ReturnType<typeof createListEscrowRefundsUseCase>;
 }
 
 function serializeEscrow(escrow: Escrow) {
@@ -83,6 +90,34 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
             })),
           ),
         );
+      },
+    );
+
+    app.get(
+      '/escrow/refunds',
+      {
+        onRequest: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: refundJournalQuerySchema,
+          response: { 200: refundJournalResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { limit, cursor } = request.query;
+        const page = await useCases.listEscrowRefunds({
+          ...(limit !== undefined && { limit }),
+          ...(cursor !== undefined && { after: decodeRefundJournalCursor(cursor) ?? undefined }),
+        });
+        const nextCursor = page.nextCursor ? encodeRefundJournalCursor(page.nextCursor) : null;
+        void reply
+          .status(200)
+          .send(
+            ok(
+              page.items.map(serializeEscrow),
+              { limit: page.limit, nextCursor },
+            ),
+          );
       },
     );
 

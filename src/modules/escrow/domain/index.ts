@@ -8,6 +8,8 @@ export type {
   EscrowReconciliationReader,
   ReleasedEscrowFeeObservation,
   ReleasedEscrowFeeRange,
+  RefundJournalCursor,
+  RefundedEscrowPageRequest,
   CreateEscrowTxInput,
   EscrowIdTxInput,
   ReleaseEscrowTxInput,

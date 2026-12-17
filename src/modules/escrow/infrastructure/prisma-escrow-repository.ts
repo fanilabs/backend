@@ -40,7 +40,7 @@ export async function executeWithRetry<T>(
   }
 }
 
-function toDomain(record: PrismaEscrow): Escrow {
+export function toDomain(record: PrismaEscrow): Escrow {
   return {
     id: record.id,
     chainDeliveryId: record.chainDeliveryId,

@@ -108,3 +108,56 @@ const feeStatementRowDto = z.object({
 });
 
 export const feeStatementResponseSchema = z.object({ data: z.array(feeStatementRowDto) });
+
+/**
+ * Opaque refund-journal cursor: `<refundedAt ISO 8601>|<escrow id>`, the
+ * position of the last row on the previous page. Splitting on the first `|`
+ * is safe because ISO timestamps never contain one.
+ */
+export function decodeRefundJournalCursor(
+  cursor: string,
+): { refundedAt: Date; id: string } | null {
+  const separatorIndex = cursor.indexOf('|');
+  if (separatorIndex < 0) return null;
+  const refundedAtText = cursor.slice(0, separatorIndex);
+  const id = cursor.slice(separatorIndex + 1);
+  if (!z.string().datetime().safeParse(refundedAtText).success) return null;
+  if (!z.string().uuid().safeParse(id).success) return null;
+  return { refundedAt: new Date(refundedAtText), id };
+}
+
+export function encodeRefundJournalCursor(position: { refundedAt: Date; id: string }): string {
+  return `${position.refundedAt.toISOString()}|${position.id}`;
+}
+
+/**
+ * Query for `GET /escrow/refunds`.
+ *
+ * `limit` is an integer from 1 to 200 (default 50). `cursor` is the
+ * `nextCursor` returned by the previous page; omit it for the first page.
+ * Malformed values are rejected with `400`.
+ */
+export const refundJournalQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int('limit must be an integer')
+    .min(1, 'limit must be at least 1')
+    .max(200, 'limit must be at most 200')
+    .optional()
+    .describe('Page size, 1 to 200. Defaults to 50.'),
+  cursor: z
+    .string()
+    .optional()
+    .refine((value) => value === undefined || decodeRefundJournalCursor(value) !== null, {
+      message: 'Invalid refund journal cursor',
+    })
+    .describe('Opaque cursor from the previous page nextCursor.'),
+});
+
+export const refundJournalResponseSchema = z.object({
+  data: z.array(escrowDto),
+  meta: z.object({
+    limit: z.number().int(),
+    nextCursor: z.string().nullable(),
+  }),
+});

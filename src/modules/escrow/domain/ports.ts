@@ -56,6 +56,21 @@ export interface EscrowReconciliationReader {
   listReleasedFeeObservations(
     range: ReleasedEscrowFeeRange,
   ): Promise<ReleasedEscrowFeeObservation[]>;
+  /** Refunded escrows ordered by `(refundedAt asc, id asc)`. */
+  listRefundedEscrows(request: RefundedEscrowPageRequest): Promise<Escrow[]>;
+}
+
+/** Position in the refund journal, after which the next page starts. */
+export interface RefundJournalCursor {
+  refundedAt: Date;
+  id: string;
+}
+
+export interface RefundedEscrowPageRequest {
+  /** Maximum rows to return. */
+  limit: number;
+  /** Rows strictly after this position in `(refundedAt, id)` order. */
+  after?: RefundJournalCursor;
 }
 
 export interface CreateEscrowTxInput {
