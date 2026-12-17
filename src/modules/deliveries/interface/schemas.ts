@@ -106,6 +106,19 @@ export const cargoRequirementsQuerySchema = z.object({
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 
+/** Ordered lifecycle milestones recorded for one delivery (chronological). */
+export const deliveryMilestonesResponseSchema = z.object({
+  data: z.object({
+    chainDeliveryId: z.string(),
+    milestones: z.array(
+      z.object({
+        milestone: z.enum(['CREATED', 'TRANSIT_STARTED', 'DELIVERED']),
+        occurredAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
 export const transactionResponseSchema = z.object({
   data: z.object({ xdr: z.string().max(MAX_XDR_LENGTH) }),
 });

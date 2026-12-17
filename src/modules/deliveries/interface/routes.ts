@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
-import { serializeDelivery } from '../domain/index.js';
+import { listRecordedMilestones, serializeDelivery } from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
   createGetDeliveryUseCase,
@@ -14,6 +14,7 @@ import {
   cargoRequirementsQuerySchema,
   createDeliveryBodySchema,
   deliveryIdParamsSchema,
+  deliveryMilestonesResponseSchema,
   getDeliveryResponseSchema,
   listDeliveriesQuerySchema,
   listDeliveriesResponseSchema,
@@ -87,6 +88,29 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
           chainDeliveryId: BigInt(request.params.chainDeliveryId),
         });
         void reply.status(200).send(ok(serializeDelivery(delivery)));
+      },
+    );
+
+    app.get(
+      '/deliveries/:chainDeliveryId/milestones',
+      {
+        preHandler: authenticate,
+        schema: {
+          params: deliveryIdParamsSchema,
+          response: { 200: deliveryMilestonesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const delivery = await useCases.getDelivery({
+          chainDeliveryId: BigInt(request.params.chainDeliveryId),
+        });
+        const milestones = listRecordedMilestones(delivery).map(({ milestone, occurredAt }) => ({
+          milestone,
+          occurredAt: occurredAt.toISOString(),
+        }));
+        void reply
+          .status(200)
+          .send(ok({ chainDeliveryId: delivery.chainDeliveryId.toString(), milestones }));
       },
     );
 
