@@ -115,6 +115,22 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       return records;
     },
 
+    async sumDeliveredWeightByCategory() {
+      const grouped = await prisma.delivery.groupBy({
+        by: ['cargoCategory'],
+        where: { status: 'DELIVERED' },
+        _sum: { weightGrams: true },
+        _count: { _all: true },
+      });
+      return grouped.map((row) => ({
+        cargoCategory: row.cargoCategory,
+        // Prisma returns the Int sum as a JS number; widen to bigint at the
+        // boundary so totals beyond one shipment's range stay exact.
+        deliveredWeightGrams: BigInt(row._sum.weightGrams ?? 0),
+        shipmentCount: row._count._all,
+      }));
+    },
+
     async create(record) {
       const created = await prisma.delivery.create({
         data: {

@@ -87,6 +87,26 @@ export const timestampConflictDto = z.object({
 });
 export const timestampConflictsResponseSchema = z.object({ data: z.array(timestampConflictDto) });
 
+/**
+ * `GET /deliveries/stats/delivered-weight-by-category`.
+ *
+ * One entry per cargo category, always all five, in a fixed order. Only
+ * `DELIVERED` shipments count. `deliveredWeightGrams` is a decimal string
+ * because the sum can exceed the safe integer range, and `shipmentCount` is
+ * the number of delivered shipments in that category. Categories with no
+ * deliveries report `"0"` and `0`.
+ *
+ * Errors: `401 UNAUTHORIZED` without a valid bearer token.
+ */
+export const deliveredWeightByCategoryDto = z.object({
+  cargoCategory,
+  deliveredWeightGrams: z.string().regex(/^\d+$/),
+  shipmentCount: z.number().int().nonnegative(),
+});
+export const deliveredWeightByCategoryResponseSchema = z.object({
+  data: z.array(deliveredWeightByCategoryDto),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 

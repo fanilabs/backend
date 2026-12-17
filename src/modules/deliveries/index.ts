@@ -5,6 +5,7 @@ import { getSorobanClient } from '../../blockchain/index.js';
 import { BlockchainError } from '../../shared/errors/index.js';
 import {
   createBuildDeliveryTransactionsUseCases,
+  createGetDeliveredWeightByCategoryUseCase,
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
   createListTimestampConflictsUseCase,
@@ -57,6 +58,7 @@ export function createDeliveriesModule(prisma: PrismaClient): FastifyPluginAsync
     listDeliveries: createListDeliveriesUseCase({ deliveryRepository }),
     getDelivery: createGetDeliveryUseCase({ deliveryRepository }),
     listTimestampConflicts: createListTimestampConflictsUseCase({ deliveryRepository }),
+    getDeliveredWeightByCategory: createGetDeliveredWeightByCategoryUseCase({ deliveryRepository }),
     buildTransactions: createBuildDeliveryTransactionsUseCases({
       transactionBuilder: contractClient,
     }),

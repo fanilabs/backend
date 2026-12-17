@@ -1,4 +1,11 @@
-export type { CargoCategory, ChainDeliveryRecord, Delivery, DeliveryStatus } from './entities.js';
+export { CARGO_CATEGORIES } from './entities.js';
+export type {
+  CargoCategory,
+  CategoryWeightTotal,
+  ChainDeliveryRecord,
+  Delivery,
+  DeliveryStatus,
+} from './entities.js';
 export type {
   DeliveryFilter,
   DeliveryStatusPatch,

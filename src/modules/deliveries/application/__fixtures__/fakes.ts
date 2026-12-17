@@ -43,6 +43,24 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
           deliveredAt,
         }));
     },
+    async sumDeliveredWeightByCategory() {
+      const totals = new Map<string, { deliveredWeightGrams: bigint; shipmentCount: number }>();
+      for (const delivery of deliveries.values()) {
+        if (delivery.status !== 'DELIVERED') continue;
+        const current = totals.get(delivery.cargoCategory) ?? {
+          deliveredWeightGrams: 0n,
+          shipmentCount: 0,
+        };
+        totals.set(delivery.cargoCategory, {
+          deliveredWeightGrams: current.deliveredWeightGrams + BigInt(delivery.weightGrams),
+          shipmentCount: current.shipmentCount + 1,
+        });
+      }
+      return [...totals].map(([cargoCategory, total]) => ({
+        cargoCategory: cargoCategory as Delivery['cargoCategory'],
+        ...total,
+      }));
+    },
     async create(record) {
       const delivery: Delivery = { id: randomUUID(), ...record };
       deliveries.set(key(delivery.chainDeliveryId), delivery);

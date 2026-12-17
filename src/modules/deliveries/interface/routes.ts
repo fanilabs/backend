@@ -4,6 +4,7 @@ import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
 import { serializeDelivery } from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
+  createGetDeliveredWeightByCategoryUseCase,
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
   createListTimestampConflictsUseCase,
@@ -13,6 +14,7 @@ import {
   cancelDeliveryBodySchema,
   confirmDeliveryBodySchema,
   createDeliveryBodySchema,
+  deliveredWeightByCategoryResponseSchema,
   deliveryIdParamsSchema,
   getDeliveryResponseSchema,
   listDeliveriesQuerySchema,
@@ -27,6 +29,7 @@ export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
   listTimestampConflicts: ReturnType<typeof createListTimestampConflictsUseCase>;
+  getDeliveredWeightByCategory: ReturnType<typeof createGetDeliveredWeightByCategoryUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
 
@@ -70,6 +73,29 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
             conflicts.map((conflict) => ({
               chainDeliveryId: conflict.chainDeliveryId.toString(),
               fields: conflict.fields,
+            })),
+          ),
+        );
+      },
+    );
+
+    app.get(
+      '/deliveries/stats/delivered-weight-by-category',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 200: deliveredWeightByCategoryResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const totals = await useCases.getDeliveredWeightByCategory();
+        void reply.status(200).send(
+          ok(
+            totals.map((total) => ({
+              cargoCategory: total.cargoCategory,
+              deliveredWeightGrams: total.deliveredWeightGrams.toString(),
+              shipmentCount: total.shipmentCount,
             })),
           ),
         );

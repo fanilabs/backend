@@ -180,6 +180,7 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 |---|---|---|
 | `GET` | `/api/v1/deliveries` | List deliveries — public read model, optional `senderAddress`/`recipientAddress`/`driverAddress`/`status` query filters |
 | `GET` | `/api/v1/deliveries/:chainDeliveryId` | Get one delivery by its on-chain id (`404` if not yet indexed) |
+| `GET` | `/api/v1/deliveries/stats/delivered-weight-by-category` | Delivered weight and shipment count per cargo category, for freight capacity planning. Only `DELIVERED` shipments count. Returns all five categories in a fixed order as `{ "data": [{ "cargoCategory", "deliveredWeightGrams", "shipmentCount" }] }`; `deliveredWeightGrams` is a decimal string because totals can exceed the safe integer range. Categories with no deliveries report `"0"` and `0`. `401` without a valid token. |
 | `GET` | `/api/v1/deliveries/data-quality/timestamp-conflicts` | **ADMIN only.** Data-quality report of deliveries whose milestone timestamps are out of order. Returns `{ "data": [{ "chainDeliveryId", "fields": [earlier, later] }] }`, one entry per violated pair among `createdAtChain`, `transitStartedAt`, `deliveredAt`; `fields` is in the order the events must occur, so the stored values are reversed. Empty dataset returns `{ "data": [] }`. `401` without a valid token, `403` for non-admin callers. |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 
