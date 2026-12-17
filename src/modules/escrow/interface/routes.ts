@@ -4,6 +4,7 @@ import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
   createCountEscrowsByAmountBandUseCase,
+  createGetDailyNetFundingUseCase,
   createGetDisputedBalancesUseCase,
   createGetEscrowUseCase,
   createGetWalletStatementUseCase,
@@ -15,6 +16,8 @@ import {
   disputedBalancesResponseSchema,
   escrowIdParamsSchema,
   getEscrowResponseSchema,
+  netFundingQuerySchema,
+  netFundingResponseSchema,
   refundEscrowBodySchema,
   releaseEscrowBodySchema,
   transactionResponseSchema,
@@ -28,6 +31,7 @@ export interface EscrowUseCases {
   getDisputedBalances: ReturnType<typeof createGetDisputedBalancesUseCase>;
   getWalletStatement: ReturnType<typeof createGetWalletStatementUseCase>;
   countByAmountBand: ReturnType<typeof createCountEscrowsByAmountBandUseCase>;
+  getDailyNetFunding: ReturnType<typeof createGetDailyNetFundingUseCase>;
 }
 
 /** Restricted operational reporting — gated to `ADMIN`, like analytics. */
@@ -138,6 +142,30 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
               lower: row.lower.toString(),
               upper: row.upper === null ? null : row.upper.toString(),
               count: row.count,
+            })),
+          ),
+        );
+      },
+    );
+
+    app.get(
+      '/escrow/net-funding',
+      {
+        schema: {
+          querystring: netFundingQuerySchema,
+          response: { 200: netFundingResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const rows = await useCases.getDailyNetFunding(request.query);
+        void reply.status(200).send(
+          ok(
+            rows.map((row) => ({
+              date: row.date,
+              token: row.token,
+              enteredAmount: row.enteredAmount.toString(),
+              exitedAmount: row.exitedAmount.toString(),
+              netAmount: row.netAmount.toString(),
             })),
           ),
         );

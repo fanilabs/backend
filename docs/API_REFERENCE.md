@@ -210,6 +210,34 @@ Success (`200`):
 }
 ```
 
+### Daily net escrow funding
+
+`GET /api/v1/escrow/net-funding?from=YYYY-MM-DD&to=YYYY-MM-DD[&token=C...]` — public.
+
+For each UTC day and token, reports:
+
+- `enteredAmount`: principal of escrows **created** that day (funding in);
+- `exitedAmount`: principal **released or refunded** that day (funding out);
+- `netAmount`: `enteredAmount − exitedAmount`, a signed integer string.
+
+A same-day funding followed by a full refund therefore nets to `"0"`. All amounts are in the token's base units and must not be summed across tokens.
+
+- `from` and `to` are inclusive. The range may span at most 366 days.
+- `token` is optional; omit it to get every token.
+- Only days with activity appear, sorted by `date` then `token`.
+- Validation errors (`400 VALIDATION_ERROR`): malformed or non-existent dates, `to` before `from`, a range longer than 366 days, or a malformed token address.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "date": "2026-12-01", "token": "CTOKEN...", "enteredAmount": "5000", "exitedAmount": "1200", "netAmount": "3800" },
+    { "date": "2026-12-02", "token": "CTOKEN...", "enteredAmount": "300", "exitedAmount": "300", "netAmount": "0" }
+  ]
+}
+```
+
 ## Implemented Today
 
 | Method | Path | Description |

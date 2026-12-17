@@ -89,6 +89,8 @@ export interface EscrowReportReader {
   /** Escrow count per band, in the same order as `bands`. Counts every escrow
    * of `token` regardless of status. */
   countEscrowsByAmountBands(token: string, bands: AmountBand[]): Promise<number[]>;
+  /** Principal in (escrow creation) and out (release / refund) per day and token. */
+  getPrincipalMovementsByDay(query: PrincipalMovementQuery): Promise<PrincipalMovementRow[]>;
 }
 
 export type EscrowParticipantRole = 'SENDER' | 'RECIPIENT' | 'DRIVER';
@@ -110,4 +112,22 @@ export interface WalletEscrowRecord {
 export interface AmountBand {
   lower: bigint;
   upper: bigint | null;
+}
+
+/** One day's principal movement for one token. `direction` IN = principal
+ * entering escrow (escrow created), OUT = principal leaving (released or
+ * refunded). `day` is the UTC calendar day formatted `YYYY-MM-DD`. */
+export interface PrincipalMovementRow {
+  day: string;
+  token: string;
+  direction: 'IN' | 'OUT';
+  amount: bigint;
+}
+
+export interface PrincipalMovementQuery {
+  /** Inclusive lower bound, UTC midnight of the first day. */
+  from: Date;
+  /** Exclusive upper bound, UTC midnight after the last day. */
+  toExclusive: Date;
+  token?: string;
 }

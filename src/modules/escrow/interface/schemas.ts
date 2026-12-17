@@ -155,3 +155,51 @@ export const amountBandCountsResponseSchema = z.object({
     }),
   ),
 });
+
+const MAX_NET_FUNDING_SPAN_DAYS = 366;
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be a YYYY-MM-DD date')
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+  }, 'Not a real calendar date');
+
+export const netFundingQuerySchema = z
+  .object({
+    from: isoDate,
+    to: isoDate,
+    token: tokenAddress.optional(),
+  })
+  .superRefine((query, ctx) => {
+    // Skip the range check when either date already failed its own validation.
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(query.from) || !/^\d{4}-\d{2}-\d{2}$/.test(query.to)) return;
+    const fromMs = Date.parse(`${query.from}T00:00:00.000Z`);
+    const toMs = Date.parse(`${query.to}T00:00:00.000Z`);
+    if (Number.isNaN(fromMs) || Number.isNaN(toMs)) return;
+    if (toMs < fromMs) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['to'],
+        message: 'to must be on or after from',
+      });
+    } else if ((toMs - fromMs) / (24 * 60 * 60 * 1000) + 1 > MAX_NET_FUNDING_SPAN_DAYS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['to'],
+        message: `date range must be at most ${MAX_NET_FUNDING_SPAN_DAYS} days`,
+      });
+    }
+  });
+
+export const netFundingResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      date: z.string(),
+      token: z.string(),
+      enteredAmount: z.string().max(100),
+      exitedAmount: z.string().max(100),
+      netAmount: z.string().max(101),
+    }),
+  ),
+});

@@ -1,11 +1,20 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { decimalToBigInt } from '../../../shared/database/index.js';
 import type {
   AmountBand,
   DisputedBalanceRow,
   EscrowReportReader,
+  PrincipalMovementQuery,
+  PrincipalMovementRow,
   WalletEscrowRecord,
 } from '../domain/index.js';
+
+interface MovementSqlRow {
+  day: string;
+  token: string;
+  direction: 'IN' | 'OUT';
+  amount: string;
+}
 
 export function createPrismaEscrowReportReader(prisma: PrismaClient): EscrowReportReader {
   return {
@@ -52,6 +61,48 @@ export function createPrismaEscrowReportReader(prisma: PrismaClient): EscrowRepo
           amount: decimalToBigInt(row.amount),
           status: row.status,
           createdAtChain: row.createdAtChain,
+        }),
+      );
+    },
+
+    async getPrincipalMovementsByDay(query: PrincipalMovementQuery) {
+      const tokenClause =
+        query.token === undefined ? Prisma.empty : Prisma.sql`AND token = ${query.token}`;
+      const dayOf = (column: string) => Prisma.raw(`to_char(${column}, 'YYYY-MM-DD')`);
+
+      // Three buckets of the same escrow rows: creation is principal in;
+      // release and refund are principal out. `SUM(...)::text` keeps the sum
+      // an exact integer string. Column names are the @map'd DB columns.
+      const rows = await prisma.$queryRaw<MovementSqlRow[]>`
+        SELECT ${dayOf('created_at_chain')} AS day, token, 'IN' AS direction,
+               SUM(amount)::text AS amount
+        FROM escrows
+        WHERE created_at_chain >= ${query.from} AND created_at_chain < ${query.toExclusive}
+          ${tokenClause}
+        GROUP BY 1, 2
+        UNION ALL
+        SELECT ${dayOf('released_at')} AS day, token, 'OUT' AS direction,
+               SUM(amount)::text AS amount
+        FROM escrows
+        WHERE released_at IS NOT NULL
+          AND released_at >= ${query.from} AND released_at < ${query.toExclusive}
+          ${tokenClause}
+        GROUP BY 1, 2
+        UNION ALL
+        SELECT ${dayOf('refunded_at')} AS day, token, 'OUT' AS direction,
+               SUM(amount)::text AS amount
+        FROM escrows
+        WHERE refunded_at IS NOT NULL
+          AND refunded_at >= ${query.from} AND refunded_at < ${query.toExclusive}
+          ${tokenClause}
+        GROUP BY 1, 2
+      `;
+      return rows.map(
+        (row): PrincipalMovementRow => ({
+          day: row.day,
+          token: row.token,
+          direction: row.direction,
+          amount: BigInt(row.amount),
         }),
       );
     },

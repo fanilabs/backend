@@ -22,3 +22,9 @@ export {
   type CountEscrowsByAmountBandDeps,
   type CountEscrowsByAmountBandInput,
 } from './count-escrows-by-amount-band.js';
+export {
+  createGetDailyNetFundingUseCase,
+  type DailyNetFundingRow,
+  type GetDailyNetFundingDeps,
+  type GetDailyNetFundingInput,
+} from './get-daily-net-funding.js';
