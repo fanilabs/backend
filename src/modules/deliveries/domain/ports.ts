@@ -7,6 +7,11 @@ export interface DeliveryFilter {
   status?: DeliveryStatus;
 }
 
+export interface SenderShipmentDate {
+  senderAddress: string;
+  createdAtChain: Date;
+}
+
 export interface CompletedTripTimestamps {
   transitStartedAt: Date;
   deliveredAt: Date;
@@ -45,6 +50,8 @@ export interface DeliveryRepository {
    * returned.
    */
   listCompletedTripTimestamps(): Promise<CompletedTripTimestamps[]>;
+  /** One row per delivery: the sender and when the shipment was created on-chain. */
+  listSenderShipmentDates(): Promise<SenderShipmentDate[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;
 }

@@ -51,6 +51,12 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
           : [],
       );
     },
+    async listSenderShipmentDates() {
+      return [...deliveries.values()].map((delivery) => ({
+        senderAddress: delivery.senderAddress,
+        createdAtChain: delivery.createdAtChain,
+      }));
+    },
     async create(record) {
       const delivery: Delivery = { id: randomUUID(), ...record };
       deliveries.set(key(delivery.chainDeliveryId), delivery);

@@ -7,10 +7,12 @@ import type {
   createCountDeliveriesByRouteUseCase,
   createGetDeliveryUseCase,
   createSummarizeInboundDeliveriesUseCase,
+  createSummarizeSenderCohortsUseCase,
   createSummarizeTransitDurationsUseCase,
   createListDeliveriesUseCase,
 } from '../application/index.js';
 import {
+  senderCohortsResponseSchema,
   transitDurationsResponseSchema,
   inboundSummaryQuerySchema,
   inboundSummaryResponseSchema,
@@ -33,6 +35,7 @@ export interface DeliveriesUseCases {
   countDeliveriesByRoute: ReturnType<typeof createCountDeliveriesByRouteUseCase>;
   summarizeInboundDeliveries: ReturnType<typeof createSummarizeInboundDeliveriesUseCase>;
   summarizeTransitDurations: ReturnType<typeof createSummarizeTransitDurationsUseCase>;
+  summarizeSenderCohorts: ReturnType<typeof createSummarizeSenderCohortsUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
@@ -98,6 +101,18 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
       async (_request, reply) => {
         const summary = await useCases.summarizeTransitDurations();
         void reply.status(200).send(ok(summary));
+      },
+    );
+
+    app.get(
+      '/deliveries/analytics/sender-cohorts',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: senderCohortsResponseSchema } },
+      },
+      async (_request, reply) => {
+        const cohorts = await useCases.summarizeSenderCohorts();
+        void reply.status(200).send(ok(cohorts));
       },
     );
 

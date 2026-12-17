@@ -9,6 +9,7 @@ import {
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
   createSummarizeInboundDeliveriesUseCase,
+  createSummarizeSenderCohortsUseCase,
   createSummarizeTransitDurationsUseCase,
   createSyncDeliveryFromEventUseCase,
 } from './application/index.js';
@@ -60,6 +61,7 @@ export function createDeliveriesModule(prisma: PrismaClient): FastifyPluginAsync
     countDeliveriesByRoute: createCountDeliveriesByRouteUseCase({ deliveryRepository }),
     summarizeInboundDeliveries: createSummarizeInboundDeliveriesUseCase({ deliveryRepository }),
     summarizeTransitDurations: createSummarizeTransitDurationsUseCase({ deliveryRepository }),
+    summarizeSenderCohorts: createSummarizeSenderCohortsUseCase({ deliveryRepository }),
     getDelivery: createGetDeliveryUseCase({ deliveryRepository }),
     buildTransactions: createBuildDeliveryTransactionsUseCases({
       transactionBuilder: contractClient,

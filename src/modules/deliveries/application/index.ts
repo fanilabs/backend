@@ -26,3 +26,9 @@ export {
   type SummarizeTransitDurationsDeps,
   type TransitDurationSummary,
 } from './summarize-transit-durations.js';
+export {
+  createSummarizeSenderCohortsUseCase,
+  type SummarizeSenderCohortsDeps,
+  type SenderCohort,
+  type SenderCohortMember,
+} from './summarize-sender-cohorts.js';

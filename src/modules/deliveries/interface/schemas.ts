@@ -138,6 +138,37 @@ export const transitDurationsResponseSchema = z.object({
   }),
 });
 
+/**
+ * `GET /deliveries/analytics/sender-cohorts`: senders grouped by the UTC month
+ * of their first shipment. Each sender reports `subsequentActiveMonths`, the
+ * number of later calendar months in which they shipped again. Multiple
+ * shipments by one sender within one month count once.
+ *
+ * Example:
+ *   GET /deliveries/analytics/sender-cohorts
+ *   -> 200 { "data": [
+ *        { "firstShipmentMonth": "2026-01", "senderCount": 2,
+ *          "senders": [
+ *            { "senderAddress": "G...A", "subsequentActiveMonths": 0 },
+ *            { "senderAddress": "G...B", "subsequentActiveMonths": 2 } ] } ] }
+ *
+ * An empty dataset responds `200` with `{ "data": [] }`.
+ */
+export const senderCohortsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      firstShipmentMonth: z.string().regex(/^\d{4}-\d{2}$/),
+      senderCount: z.number().int().nonnegative(),
+      senders: z.array(
+        z.object({
+          senderAddress: z.string(),
+          subsequentActiveMonths: z.number().int().nonnegative(),
+        }),
+      ),
+    }),
+  ),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 

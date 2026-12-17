@@ -4,6 +4,7 @@ export type {
   DeliveryStatusPatch,
   RouteCount,
   CompletedTripTimestamps,
+  SenderShipmentDate,
   DeliveryRepository,
   DeliveryContractReader,
   DeliveryTransactionBuilder,

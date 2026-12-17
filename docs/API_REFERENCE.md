@@ -182,6 +182,7 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 | `GET` | `/api/v1/deliveries/analytics/corridors` | Shipment counts per ordered origin → destination pair (`{ data: [{ origin, destination, count }] }`). `A → B` and `B → A` are separate corridors; an empty dataset returns `{ "data": [] }` |
 | `GET` | `/api/v1/deliveries/analytics/inbound` | Inbound delivery counts for a `recipientAddress` wallet, grouped by every status (`{ data: { recipientAddress, counts } }`). Wallets appearing only as sender are excluded; a wallet with no inbound deliveries returns zeros |
 | `GET` | `/api/v1/deliveries/analytics/transit-durations` | Median and p90 of `deliveredAt − transitStartedAt` in milliseconds for completed trips (`{ data: { sampleSize, medianMs, p90Ms } }`). Incomplete trips are excluded; with no completed trips, `sampleSize` is `0` and both percentiles are `null` |
+| `GET` | `/api/v1/deliveries/analytics/sender-cohorts` | Senders grouped by the UTC month of their first shipment, each with `subsequentActiveMonths` (later calendar months with at least one shipment; several shipments in one month count once). `{ data: [{ firstShipmentMonth, senderCount, senders }] }`; empty dataset returns `{ "data": [] }` |
 | `GET` | `/api/v1/deliveries/:chainDeliveryId` | Get one delivery by its on-chain id (`404` if not yet indexed) |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 

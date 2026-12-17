@@ -128,6 +128,12 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       );
     },
 
+    async listSenderShipmentDates() {
+      return prisma.delivery.findMany({
+        select: { senderAddress: true, createdAtChain: true },
+      });
+    },
+
     async create(record) {
       const created = await prisma.delivery.create({
         data: {
