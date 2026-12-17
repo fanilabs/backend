@@ -229,3 +229,15 @@ evidence records. The queue is ordered by `raisedAt` ascending, then by numeric
 chain delivery ID. The first stored evidence item removes the case from the queue.
 Unexpected query parameters return 400. Missing or invalid credentials return
 401, and a non-admin account receives 403.
+
+## Dispute case journal
+
+`GET /api/v1/disputes/{chainDeliveryId}/journal` has the same public access
+as dispute detail. It accepts a decimal chain delivery ID of up to 19 digits
+in the range 0 to 9223372036854775807 and no query parameters. HTTP 200 returns
+`data.chainDeliveryId` and `data.events`, with ISO 8601 UTC timestamps. Event
+types are `opened`, `evidence_submitted` (includes `evidenceId`), and
+`resolved` (included when a resolution timestamp is recorded). Events are
+ordered by timestamp ascending. At the same time, opening comes first,
+then evidence ordered by ID ascending, then resolution. Invalid IDs or
+unexpected query parameters return 400. A missing indexed dispute returns 404.

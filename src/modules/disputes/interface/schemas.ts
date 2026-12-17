@@ -212,3 +212,26 @@ export const evidenceQueueResponseSchema = z.object({
     raisedAt: z.string().datetime(),
   })),
 });
+
+export const disputeJournalParamsSchema = z.object({
+  chainDeliveryId: chainDeliveryId.max(19).refine(
+    (value) => /^\d+$/.test(value) && BigInt(value) <= 9_223_372_036_854_775_807n,
+    { message: 'chainDeliveryId must fit in a signed 64-bit integer' },
+  ).describe('Non-negative integer string from 0 through 9223372036854775807.'),
+});
+
+const journalTimestamp = z.string().datetime();
+export const disputeJournalResponseSchema = z.object({
+  data: z.object({
+    chainDeliveryId,
+    events: z.array(z.discriminatedUnion('type', [
+      z.object({ type: z.literal('opened'), timestamp: journalTimestamp }),
+      z.object({
+        type: z.literal('evidence_submitted'),
+        timestamp: journalTimestamp,
+        evidenceId: z.string().uuid(),
+      }),
+      z.object({ type: z.literal('resolved'), timestamp: journalTimestamp }),
+    ])),
+  }),
+});

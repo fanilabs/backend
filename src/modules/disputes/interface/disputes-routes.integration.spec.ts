@@ -171,6 +171,45 @@ describe.skipIf(!dbAvailable)('dispute routes (integration)', () => {
     expect(await readQueue()).toEqual([later.toString()]);
   });
 
+  it('orders simultaneous journal events by type and evidence ID', async () => {
+    const chainDeliveryId = await seedDispute();
+    const timestamp = new Date('2026-02-10T00:00:00Z');
+    const dispute = await prisma.dispute.update({
+      where: { chainDeliveryId },
+      data: { raisedAt: timestamp, resolvedAt: timestamp, status: 'RESOLVED_PAYOUT' },
+    });
+    const earlierId = '10000000-0000-4000-a000-000000000001';
+    const laterId = '20000000-0000-4000-a000-000000000001';
+    const afterResolutionId = '30000000-0000-4000-a000-000000000001';
+    await prisma.evidence.createMany({
+      data: [laterId, earlierId, afterResolutionId].map((id) => ({
+        id,
+        disputeId: dispute.id,
+        createdAt: id === afterResolutionId ? new Date(timestamp.getTime() + 1) : timestamp,
+        hash: id.replaceAll('-', '').padEnd(64, '0'),
+        storageUrl: 'unused',
+        contentType: 'image/png',
+        uploadedBy: dispute.raisedBy,
+      })),
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/disputes/${chainDeliveryId}/journal`,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toEqual({
+      chainDeliveryId: chainDeliveryId.toString(),
+      events: [
+        { type: 'opened', timestamp: timestamp.toISOString() },
+        { type: 'evidence_submitted', timestamp: timestamp.toISOString(), evidenceId: earlierId },
+        { type: 'evidence_submitted', timestamp: timestamp.toISOString(), evidenceId: laterId },
+        { type: 'resolved', timestamp: timestamp.toISOString() },
+        { type: 'evidence_submitted', timestamp: new Date(timestamp.getTime() + 1).toISOString(), evidenceId: afterResolutionId },
+      ],
+    });
+  });
+
   it('gets a single dispute by chain delivery id, with an empty evidence list', async () => {
     const chainDeliveryId = await seedDispute();
 

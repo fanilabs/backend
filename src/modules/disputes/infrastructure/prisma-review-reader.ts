@@ -1,9 +1,26 @@
 import type { EvidenceQueueReader } from '../application/list-disputes-awaiting-evidence.js';
+import type { DisputeJournalReader } from '../application/get-dispute-journal.js';
 import type { PrismaClient } from '@prisma/client';
 import type { ResolutionTimeReader } from '../application/get-resolution-times.js';
 
-export function createPrismaDisputeReviewReader(prisma: PrismaClient): ResolutionTimeReader & EvidenceQueueReader {
+export function createPrismaDisputeReviewReader(
+  prisma: PrismaClient,
+): ResolutionTimeReader & EvidenceQueueReader & DisputeJournalReader {
   return {
+    findJournal(chainDeliveryId) {
+      return prisma.dispute.findUnique({
+        where: { chainDeliveryId },
+        select: {
+          raisedAt: true,
+          resolvedAt: true,
+          evidence: {
+            orderBy: { id: 'asc' },
+            select: { id: true, createdAt: true },
+          },
+        },
+      });
+    },
+
     listDisputesAwaitingEvidence() {
       return prisma.dispute.findMany({
         where: { status: 'OPEN', evidence: { none: {} } },
