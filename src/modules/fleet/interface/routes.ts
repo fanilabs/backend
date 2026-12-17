@@ -1,15 +1,20 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
-import type { FleetDriver, FleetWithDrivers } from '../domain/index.js';
+import type { Fleet, FleetDriver, FleetWithDrivers } from '../domain/index.js';
 import type {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
 } from '../application/index.js';
+import type { createListMyFleetsUseCase } from '../application/list-my-fleets.js';
 import {
   acceptFleetInviteBodySchema,
   addDriverToFleetBodySchema,
   fleetIdParamsSchema,
+  fleetLookupResponseSchema,
+  fleetUnauthorizedSchema,
+  fleetValidationErrorSchema,
+  ownerFleetQuerySchema,
   getFleetQuerySchema,
   getFleetResponseSchema,
   payoutAddressParamsSchema,
@@ -21,6 +26,7 @@ import {
 } from './schemas.js';
 
 export interface FleetUseCases {
+  listMyFleets: ReturnType<typeof createListMyFleetsUseCase>;
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
   buildTransactions: ReturnType<typeof createBuildFleetTransactionsUseCases>;
@@ -37,7 +43,7 @@ function serializeFleetDriver(driver: FleetDriver) {
   };
 }
 
-function serializeFleet(fleet: FleetWithDrivers) {
+function serializeFleetSummary(fleet: Fleet) {
   return {
     id: fleet.id,
     chainFleetId: fleet.chainFleetId.toString(),
@@ -45,6 +51,12 @@ function serializeFleet(fleet: FleetWithDrivers) {
     treasuryAddress: fleet.treasuryAddress,
     createdAt: fleet.createdAt.toISOString(),
     updatedAt: fleet.updatedAt.toISOString(),
+  };
+}
+
+function serializeFleet(fleet: FleetWithDrivers) {
+  return {
+    ...serializeFleetSummary(fleet),
     drivers: fleet.drivers.map(serializeFleetDriver),
     totalActiveDrivers: fleet.totalActiveDrivers,
   };
@@ -52,6 +64,28 @@ function serializeFleet(fleet: FleetWithDrivers) {
 
 export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZod {
   return async function fleetRoutes(app) {
+    app.get(
+      '/fleets',
+      {
+        preHandler: authenticate,
+        schema: {
+          description: 'List indexed fleets for an exact owner wallet, newest first.',
+          security: [{ bearerAuth: [] }],
+          querystring: ownerFleetQuerySchema,
+          response: {
+            200: fleetLookupResponseSchema,
+            400: fleetValidationErrorSchema,
+            401: fleetUnauthorizedSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const { ownerAddress, page, limit } = request.query;
+        const fleets = await useCases.listMyFleets(ownerAddress, { page, limit });
+        return reply.send(ok(fleets.map(serializeFleetSummary), { page, limit }));
+      },
+    );
+
     app.get(
       '/fleets/:chainFleetId',
       {

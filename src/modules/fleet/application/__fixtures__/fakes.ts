@@ -37,6 +37,13 @@ export function createInMemoryFleetRepository(): FleetRepository & {
       const row = fleets.get(key(chainFleetId));
       return row ? toFleetWithDrivers(row) : null;
     },
+    async listFleetsByOwner(ownerAddress, { page = 1, limit = 20 } = {}) {
+      return [...fleets.values()]
+        .filter((fleet) => fleet.ownerAddress === ownerAddress)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          || (a.chainFleetId > b.chainFleetId ? -1 : 1))
+        .slice((page - 1) * limit, page * limit);
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),

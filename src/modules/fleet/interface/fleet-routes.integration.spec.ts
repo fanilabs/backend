@@ -21,8 +21,16 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
   const prisma = new PrismaClient();
   const createdChainIds: bigint[] = [];
 
+  let readerId: string;
+  let readerHeaders: { authorization: string };
+
   beforeAll(async () => {
     app = await buildApp();
+    const user = await prisma.user.create({
+      data: { email: `${randomUUID()}@example.com`, passwordHash: 'fixture' },
+    });
+    readerId = user.id;
+    readerHeaders = { authorization: `Bearer ${signAccessToken({ sub: user.id, role: user.role })}` };
   });
 
   afterAll(async () => {
@@ -30,6 +38,7 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     if (createdChainIds.length > 0) {
       await prisma.fleet.deleteMany({ where: { chainFleetId: { in: createdChainIds } } });
     }
+    if (readerId) await prisma.user.delete({ where: { id: readerId } });
     await prisma.$disconnect();
     await disconnectPrisma();
   });
@@ -40,17 +49,40 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     return id;
   }
 
-  async function seedFleet() {
+  async function seedFleet(
+    ownerAddress = `GOWNER-${randomUUID()}`,
+    treasuryAddress = `GTREASURY-${randomUUID()}`,
+  ) {
     const chainFleetId = nextChainId();
     await prisma.fleet.create({
       data: {
         chainFleetId,
-        ownerAddress: `GOWNER-${randomUUID()}`,
-        treasuryAddress: `GTREASURY-${randomUUID()}`,
+        ownerAddress,
+        treasuryAddress,
       },
     });
     return chainFleetId;
   }
+
+  it('retrieves all fleets for one owner across pages', async () => {
+    const ownerAddress = Keypair.random().publicKey();
+    const firstId = await seedFleet(ownerAddress);
+    const secondId = await seedFleet(ownerAddress);
+    await seedFleet();
+
+    const ids: string[] = [];
+    for (const page of [1, 2, 3]) {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/v1/fleets?ownerAddress=${ownerAddress}&page=${page}&limit=1`,
+        headers: readerHeaders,
+      });
+      expect(response.statusCode).toBe(200);
+      const { data } = response.json<SuccessBody<{ chainFleetId: string }[]>>();
+      ids.push(...data.map((fleet) => fleet.chainFleetId));
+    }
+    expect(ids.sort()).toEqual([firstId.toString(), secondId.toString()].sort());
+  });
 
   it('gets a single fleet by chain fleet id', async () => {
     const chainFleetId = await seedFleet();

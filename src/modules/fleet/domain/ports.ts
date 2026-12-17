@@ -30,8 +30,7 @@ export interface FleetRepository {
     chainFleetId: bigint,
     options?: FindFleetOptions,
   ): Promise<FleetWithDrivers | null>;
-  /** Lists every fleet whose `ownerAddress` matches one of the given
-   * addresses, newest first, paginated. Used by `GET /fleets` so a fleet
+  /** Lists every fleet whose `ownerAddress` matches the given address, newest first, paginated. Used by `GET /fleets` so a fleet
    * manager can discover the fleets they own without knowing every
    * `chainFleetId` out-of-band. */
   listFleetsByOwner(

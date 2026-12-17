@@ -90,33 +90,14 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
 
     async listFleetsByOwner(ownerAddress, options) {
       const limit = options?.limit ?? 20;
-      const offset = options?.offset ?? 0;
-
+      const page = options?.page ?? 1;
       const records = await prisma.fleet.findMany({
         where: { ownerAddress },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { chainFleetId: 'desc' }],
         take: limit,
-        skip: offset,
-        include: {
-          drivers: {
-            where: { removedAt: null },
-            take: 100,
-            orderBy: { invitedAt: 'desc' },
-          },
-        },
+        skip: (page - 1) * limit,
       });
-
-      // Active driver counts are computed per fleet from the full, unfiltered
-      // membership so they stay correct regardless of the bounded `drivers`
-      // include above.
-      return Promise.all(
-        records.map(async (record) => {
-          const totalActiveDrivers = await prisma.fleetDriver.count({
-            where: { fleetId: record.id, status: 'ACTIVE', removedAt: null },
-          });
-          return toFleetWithDrivers(record, totalActiveDrivers);
-        }),
-      );
+      return records.map(toFleet);
     },
 
     async create(record) {

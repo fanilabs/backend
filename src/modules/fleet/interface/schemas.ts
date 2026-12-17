@@ -35,6 +35,28 @@ const fleetDto = z.object({
   totalActiveDrivers: z.number().int(),
 });
 
+const fleetPaginationSchema = z.object({
+  page: z.coerce.number().int().min(1).max(10_000_000).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const ownerFleetQuerySchema = fleetPaginationSchema.extend({
+  ownerAddress: stellarAddress,
+});
+
+export const fleetLookupResponseSchema = z.object({
+  data: z.array(fleetDto.omit({ drivers: true, totalActiveDrivers: true })),
+  meta: z.object({ page: z.number().int(), limit: z.number().int() }),
+});
+
+const fleetErrorSchema = (code: string, description: string) => z.object({
+  error: z.object({ code: z.literal(code), message: z.string(), details: z.unknown().optional() }),
+  requestId: z.string(),
+}).describe(description);
+
+export const fleetValidationErrorSchema = fleetErrorSchema('VALIDATION_ERROR', 'Invalid request');
+export const fleetUnauthorizedSchema = fleetErrorSchema('UNAUTHORIZED', 'Authentication required');
+
 export const fleetIdParamsSchema = z.object({ chainFleetId });
 
 /**

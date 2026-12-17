@@ -197,3 +197,19 @@ The shared error handler (`src/shared/errors/error-handler.ts`) translates Prism
 | any other code | `500` | `INTERNAL_ERROR` | — | Unmapped Prisma codes are masked as generic `500` responses; raw database metadata is never returned to clients |
 
 Clients should treat `P2024` as a transient condition: honor the `Retry-After` header (in seconds) before retrying the request. All other mapped codes are deterministic and should not be retried without changing the request.
+
+## Fleet queries
+
+### Find fleets by owner wallet
+
+`GET /api/v1/fleets?ownerAddress=<wallet>&page=1&limit=20` requires a bearer
+access token. The owner wallet must be a valid Stellar public key and is
+matched exactly. The one-based page defaults to 1 (maximum 10,000,000).
+The page size defaults to 20 and accepts 1 through 100.
+
+The response contains `data` with fleet summaries (local `id`, decimal string
+`chainFleetId`, `ownerAddress`, `treasuryAddress`, `createdAt`, and `updatedAt`)
+and `meta` with `page` and `limit`. Results are newest first, with descending
+chain fleet ID breaking timestamp ties. Advance `page` until a short or empty
+page is returned. Invalid inputs return `400 VALIDATION_ERROR`. Missing or
+invalid credentials return `401 UNAUTHORIZED`.

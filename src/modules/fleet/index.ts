@@ -14,6 +14,7 @@ import {
   createSorobanFleetContractClient,
   subscribeFleetEventSync,
 } from './infrastructure/index.js';
+import { createListMyFleetsUseCase } from './application/list-my-fleets.js';
 import { createFleetRoutes } from './interface/routes.js';
 import type { FleetContractReader, FleetTransactionBuilder } from './domain/index.js';
 
@@ -47,6 +48,7 @@ export function createFleetModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   subscribeFleetEventSync(syncFleetFromEvent);
 
   const useCases = {
+    listMyFleets: createListMyFleetsUseCase(fleetRepository),
     getFleet: createGetFleetUseCase({ fleetRepository }),
     getPayoutAddress: createGetPayoutAddressUseCase({ contractReader: contractClient }),
     buildTransactions: createBuildFleetTransactionsUseCases({
