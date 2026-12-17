@@ -77,3 +77,18 @@ export const disputedBalancesResponseSchema = z.object({
     }),
   ),
 });
+
+export const walletParamsSchema = z.object({ address: stellarAddress });
+
+export const walletStatementResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      chainDeliveryId: z.string(),
+      token: z.string(),
+      amount: z.string().max(100),
+      status: escrowStatus,
+      createdAtChain: z.string().datetime(),
+      roles: z.array(z.enum(['SENDER', 'RECIPIENT', 'DRIVER'])).min(1),
+    }),
+  ),
+});

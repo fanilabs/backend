@@ -5,6 +5,7 @@ import type {
   createBuildEscrowTransactionsUseCases,
   createGetDisputedBalancesUseCase,
   createGetEscrowUseCase,
+  createGetWalletStatementUseCase,
 } from '../application/index.js';
 import {
   createEscrowBodySchema,
@@ -14,12 +15,15 @@ import {
   refundEscrowBodySchema,
   releaseEscrowBodySchema,
   transactionResponseSchema,
+  walletParamsSchema,
+  walletStatementResponseSchema,
 } from './schemas.js';
 
 export interface EscrowUseCases {
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
   getDisputedBalances: ReturnType<typeof createGetDisputedBalancesUseCase>;
+  getWalletStatement: ReturnType<typeof createGetWalletStatementUseCase>;
 }
 
 /** Restricted operational reporting — gated to `ADMIN`, like analytics. */
@@ -77,6 +81,31 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
               token: row.token,
               disputedAmount: row.disputedAmount.toString(),
               disputedCount: row.disputedCount,
+            })),
+          ),
+        );
+      },
+    );
+
+    app.get(
+      '/escrow/wallets/:address/statement',
+      {
+        schema: {
+          params: walletParamsSchema,
+          response: { 200: walletStatementResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const rows = await useCases.getWalletStatement(request.params.address);
+        void reply.status(200).send(
+          ok(
+            rows.map((row) => ({
+              chainDeliveryId: row.chainDeliveryId.toString(),
+              token: row.token,
+              amount: row.amount.toString(),
+              status: row.status,
+              createdAtChain: row.createdAtChain.toISOString(),
+              roles: row.roles,
             })),
           ),
         );

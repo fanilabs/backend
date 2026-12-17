@@ -1,6 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
 import { decimalToBigInt } from '../../../shared/database/index.js';
-import type { DisputedBalanceRow, EscrowReportReader } from '../domain/index.js';
+import type {
+  DisputedBalanceRow,
+  EscrowReportReader,
+  WalletEscrowRecord,
+} from '../domain/index.js';
 
 export function createPrismaEscrowReportReader(prisma: PrismaClient): EscrowReportReader {
   return {
@@ -20,6 +24,33 @@ export function createPrismaEscrowReportReader(prisma: PrismaClient): EscrowRepo
           token: row.token,
           disputedAmount: row._sum.amount === null ? 0n : decimalToBigInt(row._sum.amount),
           disputedCount: row._count._all,
+        }),
+      );
+    },
+
+    async findEscrowsForWallet(address) {
+      // Single query with an OR across the three participant columns, so an
+      // escrow matching several roles is returned exactly once.
+      const rows = await prisma.escrow.findMany({
+        where: {
+          OR: [
+            { senderAddress: address },
+            { recipientAddress: address },
+            { driverAddress: address },
+          ],
+        },
+        orderBy: [{ createdAtChain: 'asc' }, { chainDeliveryId: 'asc' }],
+      });
+      return rows.map(
+        (row): WalletEscrowRecord => ({
+          chainDeliveryId: row.chainDeliveryId,
+          senderAddress: row.senderAddress,
+          recipientAddress: row.recipientAddress,
+          driverAddress: row.driverAddress,
+          token: row.token,
+          amount: decimalToBigInt(row.amount),
+          status: row.status,
+          createdAtChain: row.createdAtChain,
         }),
       );
     },

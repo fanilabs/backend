@@ -150,6 +150,31 @@ Success (`200`):
 
 Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`.
 
+### Wallet escrow statement
+
+`GET /api/v1/escrow/wallets/:address/statement` — public, like `GET /escrow/:chainDeliveryId`.
+
+Returns every escrow in which the Stellar address `:address` is the sender, recipient or driver. Each escrow appears **once**: `roles` lists every role the address holds on it (`SENDER`, `RECIPIENT`, `DRIVER`), so an address occupying two roles on the same escrow receives one row with both roles.
+
+Rows are sorted by `createdAtChain` ascending, then `chainDeliveryId`. The response is not paginated. A malformed `:address` returns `400 VALIDATION_ERROR`; an address with no escrows returns `200` with `"data": []`.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    {
+      "chainDeliveryId": "42",
+      "token": "CTOKEN...",
+      "amount": "2500",
+      "status": "RELEASED",
+      "createdAtChain": "2026-12-01T10:00:00.000Z",
+      "roles": ["SENDER", "DRIVER"]
+    }
+  ]
+}
+```
+
 ## Implemented Today
 
 | Method | Path | Description |

@@ -11,3 +11,8 @@ export {
   createGetDisputedBalancesUseCase,
   type GetDisputedBalancesDeps,
 } from './get-disputed-balances.js';
+export {
+  createGetWalletStatementUseCase,
+  type GetWalletStatementDeps,
+  type WalletStatementRow,
+} from './get-wallet-statement.js';

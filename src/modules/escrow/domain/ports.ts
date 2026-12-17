@@ -84,4 +84,20 @@ export interface DisputedBalanceRow {
  * `EscrowRepository` so the per-escrow CRUD/sync port stays focused. */
 export interface EscrowReportReader {
   getDisputedBalances(): Promise<DisputedBalanceRow[]>;
+  /** Every escrow where `address` is the sender, recipient or driver. */
+  findEscrowsForWallet(address: string): Promise<WalletEscrowRecord[]>;
+}
+
+export type EscrowParticipantRole = 'SENDER' | 'RECIPIENT' | 'DRIVER';
+
+/** An escrow in which a wallet appears in at least one participant role. */
+export interface WalletEscrowRecord {
+  chainDeliveryId: bigint;
+  senderAddress: string;
+  recipientAddress: string;
+  driverAddress: string;
+  token: string;
+  amount: bigint;
+  status: EscrowStatus;
+  createdAtChain: Date;
 }
