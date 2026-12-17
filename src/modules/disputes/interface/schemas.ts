@@ -205,3 +205,13 @@ export const resolutionTimesResponseSchema = z.object({
     averageResolutionMs: z.number().describe('Mean of resolvedAt minus raisedAt in milliseconds'),
   })),
 });
+
+export { reportPageQuerySchema as evidenceQueueQuerySchema } from '../../../shared/validation/reviewer-report.js';
+
+export const evidenceQueueResponseSchema = z.object({
+  data: z.array(z.object({
+    id: z.string(),
+    chainDeliveryId: chainId,
+    raisedAt: z.string().datetime(),
+  })),
+});

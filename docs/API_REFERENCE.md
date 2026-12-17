@@ -224,3 +224,14 @@ ordered by month. Each row contains `openingMonth` (`YYYY-MM`),
 `sampleCount`, and `averageResolutionMs`, the arithmetic mean of
 `resolvedAt - raisedAt` in milliseconds. Open disputes and cases missing
 `resolvedAt` are excluded.
+
+### Disputes waiting for evidence
+
+`GET /api/v1/disputes/reports/waiting-for-evidence` returns open disputes
+with zero stored evidence items. Each item contains `id`, `chainDeliveryId`,
+and `raisedAt`. The oldest cases appear first, with ties ordered by ascending
+chain delivery ID. A case leaves the queue as soon as its first evidence record
+is stored.
+
+Optional query parameters are `limit` (1–200, default 50) and `offset`
+(0–2147483647, default 0).

@@ -3,6 +3,15 @@ import type { DisputeReportReader, DisputeResolutionMonth } from '../application
 
 export function createPrismaDisputeReportReader(prisma: PrismaClient): DisputeReportReader {
   return {
+    listWithoutEvidence({ limit, offset }) {
+      return prisma.dispute.findMany({
+        where: { status: 'OPEN', evidence: { none: {} } },
+        select: { id: true, chainDeliveryId: true, raisedAt: true },
+        orderBy: [{ raisedAt: 'asc' }, { chainDeliveryId: 'asc' }],
+        skip: offset,
+        take: limit,
+      });
+    },
     summarizeResolutionTimes() {
       // Prisma stores these TIMESTAMP(3) columns as UTC wall-clock values.
       return prisma.$queryRaw<DisputeResolutionMonth[]>`
