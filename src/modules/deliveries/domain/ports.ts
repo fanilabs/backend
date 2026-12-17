@@ -5,6 +5,10 @@ export interface DeliveryFilter {
   recipientAddress?: string;
   driverAddress?: string;
   status?: DeliveryStatus;
+  /** Inclusive lower bound on `createdAtChain`. */
+  createdAfter?: Date;
+  /** Exclusive upper bound on `createdAtChain`. */
+  createdBefore?: Date;
 }
 
 export interface DeliveryStatusPatch {

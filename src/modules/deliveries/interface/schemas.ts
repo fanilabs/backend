@@ -58,12 +58,29 @@ const deliveryDto = z.object({
  *   GET /deliveries?driverAddress=G...&status=DELIVERED
  *   -> 200 { "data": [] }
  */
-export const listDeliveriesQuerySchema = z.object({
-  senderAddress: stellarAddress.optional(),
-  recipientAddress: stellarAddress.optional(),
-  driverAddress: stellarAddress.optional(),
-  status: deliveryStatus.optional(),
-});
+export const listDeliveriesQuerySchema = z
+  .object({
+    senderAddress: stellarAddress.optional(),
+    recipientAddress: stellarAddress.optional(),
+    driverAddress: stellarAddress.optional(),
+    status: deliveryStatus.optional(),
+    /** Inclusive lower bound on `createdAtChain` (UTC ISO-8601, e.g. `2024-01-15T00:00:00Z`). */
+    createdAfter: z.string().datetime().optional(),
+    /** Exclusive upper bound on `createdAtChain` (UTC ISO-8601). */
+    createdBefore: z.string().datetime().optional(),
+  })
+  // An interval whose lower bound is not strictly before its upper bound
+  // (inclusive start, exclusive end) can never match a row, so reject it.
+  .refine(
+    (query) =>
+      query.createdAfter === undefined ||
+      query.createdBefore === undefined ||
+      new Date(query.createdAfter).getTime() < new Date(query.createdBefore).getTime(),
+    {
+      message: 'createdAfter must be earlier than createdBefore',
+      path: ['createdBefore'],
+    },
+  );
 export const listDeliveriesResponseSchema = z.object({ data: z.array(deliveryDto) });
 
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });

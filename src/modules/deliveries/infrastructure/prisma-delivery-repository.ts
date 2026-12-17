@@ -74,13 +74,21 @@ function toDomain(record: PrismaDelivery): Delivery {
  * constrained. When no filter matches, the query returns an empty array
  * (`data: []`) — a successful empty collection, not a 404. The 404 is
  * reserved for a single delivery lookup by an unknown chain ID.
+ *
+ * `createdAfter` / `createdBefore` bound `createdAtChain` as a half-open
+ * interval: `>= createdAfter` and `< createdBefore`.
  */
 function buildListWhere(filter: Parameters<DeliveryRepository['list']>[0]): Prisma.DeliveryWhereInput {
+  const createdAtChain: Prisma.DateTimeFilter = {};
+  if (filter.createdAfter) createdAtChain.gte = filter.createdAfter;
+  if (filter.createdBefore) createdAtChain.lt = filter.createdBefore;
+
   return {
     ...(filter.senderAddress && { senderAddress: filter.senderAddress }),
     ...(filter.recipientAddress && { recipientAddress: filter.recipientAddress }),
     ...(filter.driverAddress && { driverAddress: filter.driverAddress }),
     ...(filter.status && { status: filter.status }),
+    ...(Object.keys(createdAtChain).length > 0 && { createdAtChain }),
   };
 }
 

@@ -39,12 +39,15 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
         },
       },
       async (request, reply) => {
-        const { senderAddress, recipientAddress, driverAddress, status } = request.query;
+        const { senderAddress, recipientAddress, driverAddress, status, createdAfter, createdBefore } =
+          request.query;
         const deliveries = await useCases.listDeliveries({
           ...(senderAddress && { senderAddress }),
           ...(recipientAddress && { recipientAddress }),
           ...(driverAddress && { driverAddress }),
           ...(status && { status }),
+          ...(createdAfter && { createdAfter: new Date(createdAfter) }),
+          ...(createdBefore && { createdBefore: new Date(createdBefore) }),
         });
         void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
       },

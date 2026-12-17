@@ -30,6 +30,8 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
         }
         if (filter.driverAddress && delivery.driverAddress !== filter.driverAddress) return false;
         if (filter.status && delivery.status !== filter.status) return false;
+        if (filter.createdAfter && delivery.createdAtChain < filter.createdAfter) return false;
+        if (filter.createdBefore && delivery.createdAtChain >= filter.createdBefore) return false;
         return true;
       });
     },
