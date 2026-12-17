@@ -16,3 +16,9 @@ export {
   type GetWalletStatementDeps,
   type WalletStatementRow,
 } from './get-wallet-statement.js';
+export {
+  createCountEscrowsByAmountBandUseCase,
+  type AmountBandCount,
+  type CountEscrowsByAmountBandDeps,
+  type CountEscrowsByAmountBandInput,
+} from './count-escrows-by-amount-band.js';

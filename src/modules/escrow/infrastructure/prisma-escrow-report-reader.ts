@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { decimalToBigInt } from '../../../shared/database/index.js';
 import type {
+  AmountBand,
   DisputedBalanceRow,
   EscrowReportReader,
   WalletEscrowRecord,
@@ -52,6 +53,24 @@ export function createPrismaEscrowReportReader(prisma: PrismaClient): EscrowRepo
           status: row.status,
           createdAtChain: row.createdAtChain,
         }),
+      );
+    },
+
+    async countEscrowsByAmountBands(token, bands) {
+      // One indexed count per band; band counts are capped by the request
+      // schema, so this stays a small, fixed number of queries.
+      return Promise.all(
+        bands.map((band) =>
+          prisma.escrow.count({
+            where: {
+              token,
+              amount: {
+                gte: band.lower.toString(),
+                ...(band.upper !== null && { lt: band.upper.toString() }),
+              },
+            },
+          }),
+        ),
       );
     },
   };

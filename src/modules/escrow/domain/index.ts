@@ -13,3 +13,4 @@ export type {
 export { EscrowNotFoundError } from './errors.js';
 export type { DisputedBalanceRow, EscrowReportReader } from './ports.js';
 export type { EscrowParticipantRole, WalletEscrowRecord } from './ports.js';
+export type { AmountBand } from './ports.js';

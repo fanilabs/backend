@@ -7,6 +7,7 @@ import { logger } from '../../shared/logger/index.js';
 import {
   createBuildEscrowTransactionsUseCases,
   createGetDisputedBalancesUseCase,
+  createCountEscrowsByAmountBandUseCase,
   createGetEscrowUseCase,
   createGetWalletStatementUseCase,
   createSyncEscrowFromEventUseCase,
@@ -61,6 +62,7 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
     }),
     getDisputedBalances: createGetDisputedBalancesUseCase({ escrowReportReader }),
     getWalletStatement: createGetWalletStatementUseCase({ escrowReportReader }),
+    countByAmountBand: createCountEscrowsByAmountBandUseCase({ escrowReportReader }),
   };
 
   return createEscrowRoutes(useCases);

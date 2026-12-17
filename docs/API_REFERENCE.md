@@ -175,6 +175,41 @@ Success (`200`):
 }
 ```
 
+### Escrow counts by amount band
+
+`POST /api/v1/escrow/amount-bands` — public. Counts escrows of a single `token` that fall into each caller-specified amount band. Counts include escrows of every status.
+
+Request body:
+
+```json
+{
+  "token": "CTOKEN...",
+  "bands": [
+    { "lower": "0", "upper": "1000" },
+    { "lower": "1000", "upper": "10000" },
+    { "lower": "10000", "upper": null }
+  ]
+}
+```
+
+- Bands are **lower-inclusive and upper-exclusive**: `[lower, upper)`. Adjacent bands such as `[0, 1000)` and `[1000, 10000)` do not overlap.
+- `upper: null` (or omitted) means the band has no upper bound.
+- Amounts are non-negative integer strings in the token's base units.
+- Between 1 and 50 bands per request. Bands may be sent in any order; results are returned in request order.
+- Validation errors (`400 VALIDATION_ERROR`): an `upper` not greater than its `lower`; overlapping bands (including two bands with the same `lower`, or an unbounded band followed by another band); malformed amounts or token address; an empty or oversized `bands` array.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "lower": "0", "upper": "1000", "count": 14 },
+    { "lower": "1000", "upper": "10000", "count": 3 },
+    { "lower": "10000", "upper": null, "count": 0 }
+  ]
+}
+```
+
 ## Implemented Today
 
 | Method | Path | Description |

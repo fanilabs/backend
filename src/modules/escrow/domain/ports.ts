@@ -86,6 +86,9 @@ export interface EscrowReportReader {
   getDisputedBalances(): Promise<DisputedBalanceRow[]>;
   /** Every escrow where `address` is the sender, recipient or driver. */
   findEscrowsForWallet(address: string): Promise<WalletEscrowRecord[]>;
+  /** Escrow count per band, in the same order as `bands`. Counts every escrow
+   * of `token` regardless of status. */
+  countEscrowsByAmountBands(token: string, bands: AmountBand[]): Promise<number[]>;
 }
 
 export type EscrowParticipantRole = 'SENDER' | 'RECIPIENT' | 'DRIVER';
@@ -100,4 +103,11 @@ export interface WalletEscrowRecord {
   amount: bigint;
   status: EscrowStatus;
   createdAtChain: Date;
+}
+
+/** A half-open amount interval `[lower, upper)` in token base units.
+ * `upper: null` means the band has no upper bound. */
+export interface AmountBand {
+  lower: bigint;
+  upper: bigint | null;
 }

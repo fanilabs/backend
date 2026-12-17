@@ -92,3 +92,66 @@ export const walletStatementResponseSchema = z.object({
     }),
   ),
 });
+
+const MAX_AMOUNT_BANDS = 50;
+const bandAmount = z.string().regex(/^\d+$/, 'Must be a non-negative integer string');
+
+const amountBandSchema = z.object({
+  lower: bandAmount,
+  /** Omit or send `null` for an unbounded upper edge. */
+  upper: bandAmount.nullable().optional(),
+});
+
+export const amountBandsBodySchema = z
+  .object({
+    token: tokenAddress,
+    bands: z.array(amountBandSchema).min(1).max(MAX_AMOUNT_BANDS),
+  })
+  .superRefine((body, ctx) => {
+    // Zod runs this refinement even when a field-level regex already failed,
+    // so skip any band whose amounts are not digit strings instead of calling
+    // BigInt on them (which would throw and surface as a 500).
+    const isAmount = (value: string | null | undefined): value is string =>
+      typeof value === 'string' && /^\d+$/.test(value);
+    if (!body.bands.every((band) => isAmount(band.lower) && (band.upper == null || isAmount(band.upper)))) {
+      return;
+    }
+    const parsed = body.bands.map((band, index) => {
+      const lower = BigInt(band.lower);
+      const upper = band.upper === undefined || band.upper === null ? null : BigInt(band.upper);
+      if (upper !== null && upper <= lower) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['bands', index],
+          message: 'upper must be greater than lower',
+        });
+      }
+      return { index, lower, upper };
+    });
+    // Lower-inclusive, upper-exclusive: [a, b) and [b, c) are adjacent, not
+    // overlapping. Overlap means a band's upper edge extends past the next
+    // band's lower edge, or a band is unbounded above while another follows.
+    const sorted = parsed.slice().sort((a, b) => (a.lower < b.lower ? -1 : a.lower > b.lower ? 1 : 0));
+    for (let i = 0; i + 1 < sorted.length; i += 1) {
+      const current = sorted[i];
+      const next = sorted[i + 1];
+      const overlaps = current.upper === null || current.upper > next.lower;
+      if (overlaps) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['bands', next.index],
+          message: 'bands must not overlap',
+        });
+      }
+    }
+  });
+
+export const amountBandCountsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      lower: z.string(),
+      upper: z.string().nullable(),
+      count: z.number().int(),
+    }),
+  ),
+});

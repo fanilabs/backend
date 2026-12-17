@@ -3,11 +3,14 @@ import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
 import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
+  createCountEscrowsByAmountBandUseCase,
   createGetDisputedBalancesUseCase,
   createGetEscrowUseCase,
   createGetWalletStatementUseCase,
 } from '../application/index.js';
 import {
+  amountBandCountsResponseSchema,
+  amountBandsBodySchema,
   createEscrowBodySchema,
   disputedBalancesResponseSchema,
   escrowIdParamsSchema,
@@ -24,6 +27,7 @@ export interface EscrowUseCases {
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
   getDisputedBalances: ReturnType<typeof createGetDisputedBalancesUseCase>;
   getWalletStatement: ReturnType<typeof createGetWalletStatementUseCase>;
+  countByAmountBand: ReturnType<typeof createCountEscrowsByAmountBandUseCase>;
 }
 
 /** Restricted operational reporting — gated to `ADMIN`, like analytics. */
@@ -106,6 +110,34 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
               status: row.status,
               createdAtChain: row.createdAtChain.toISOString(),
               roles: row.roles,
+            })),
+          ),
+        );
+      },
+    );
+
+    app.post(
+      '/escrow/amount-bands',
+      {
+        schema: {
+          body: amountBandsBodySchema,
+          response: { 200: amountBandCountsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const rows = await useCases.countByAmountBand({
+          token: request.body.token,
+          bands: request.body.bands.map((band) => ({
+            lower: BigInt(band.lower),
+            upper: band.upper === undefined || band.upper === null ? null : BigInt(band.upper),
+          })),
+        });
+        void reply.status(200).send(
+          ok(
+            rows.map((row) => ({
+              lower: row.lower.toString(),
+              upper: row.upper === null ? null : row.upper.toString(),
+              count: row.count,
             })),
           ),
         );
