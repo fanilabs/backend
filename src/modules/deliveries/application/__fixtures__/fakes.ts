@@ -33,6 +33,17 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
         return true;
       });
     },
+    async countByRoute() {
+      const counts = new Map<string, { origin: string; destination: string; count: number }>();
+      for (const delivery of deliveries.values()) {
+        const id = `${delivery.origin}\u0000${delivery.destination}`;
+        const existing = counts.get(id);
+        if (existing) existing.count += 1;
+        else
+          counts.set(id, { origin: delivery.origin, destination: delivery.destination, count: 1 });
+      }
+      return [...counts.values()];
+    },
     async create(record) {
       const delivery: Delivery = { id: randomUUID(), ...record };
       deliveries.set(key(delivery.chainDeliveryId), delivery);

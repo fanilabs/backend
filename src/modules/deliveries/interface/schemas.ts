@@ -66,6 +66,28 @@ export const listDeliveriesQuerySchema = z.object({
 });
 export const listDeliveriesResponseSchema = z.object({ data: z.array(deliveryDto) });
 
+/**
+ * `GET /deliveries/analytics/corridors`: one entry per ordered
+ * origin -> destination pair that has at least one delivery. Direction is
+ * significant: `Lagos -> Accra` and `Accra -> Lagos` are separate corridors.
+ *
+ * Example:
+ *   GET /deliveries/analytics/corridors
+ *   -> 200 { "data": [ { "origin": "Accra", "destination": "Lagos", "count": 3 },
+ *                      { "origin": "Lagos", "destination": "Accra", "count": 5 } ] }
+ *
+ * An empty dataset responds `200` with `{ "data": [] }`.
+ */
+export const routeCorridorsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      origin: z.string().max(256),
+      destination: z.string().max(256),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
 

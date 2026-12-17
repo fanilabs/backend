@@ -2,6 +2,7 @@ export type { CargoCategory, ChainDeliveryRecord, Delivery, DeliveryStatus } fro
 export type {
   DeliveryFilter,
   DeliveryStatusPatch,
+  RouteCount,
   DeliveryRepository,
   DeliveryContractReader,
   DeliveryTransactionBuilder,

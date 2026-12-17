@@ -1,5 +1,9 @@
 export { createListDeliveriesUseCase, type ListDeliveriesDeps } from './list-deliveries.js';
 export {
+  createCountDeliveriesByRouteUseCase,
+  type CountDeliveriesByRouteDeps,
+} from './count-deliveries-by-route.js';
+export {
   createGetDeliveryUseCase,
   type GetDeliveryDeps,
   type GetDeliveryInput,

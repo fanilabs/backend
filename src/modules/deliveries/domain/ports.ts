@@ -7,6 +7,13 @@ export interface DeliveryFilter {
   status?: DeliveryStatus;
 }
 
+/** Count of shipments for one ordered origin -> destination pair. */
+export interface RouteCount {
+  origin: string;
+  destination: string;
+  count: number;
+}
+
 export interface DeliveryStatusPatch {
   status: DeliveryStatus;
   driverAddress?: string;
@@ -22,6 +29,11 @@ export interface DeliveryStatusPatch {
 export interface DeliveryRepository {
   findByChainId(chainDeliveryId: bigint): Promise<Delivery | null>;
   list(filter: DeliveryFilter): Promise<Delivery[]>;
+  /**
+   * Groups deliveries by their ordered (origin, destination) pair. Direction
+   * matters: A -> B and B -> A are returned as separate corridors.
+   */
+  countByRoute(): Promise<RouteCount[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;
 }

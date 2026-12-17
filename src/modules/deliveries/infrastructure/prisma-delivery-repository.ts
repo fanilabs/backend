@@ -99,6 +99,19 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       return records.map(toDomain);
     },
 
+    async countByRoute() {
+      const groups = await prisma.delivery.groupBy({
+        by: ['origin', 'destination'],
+        _count: { _all: true },
+        orderBy: [{ origin: 'asc' }, { destination: 'asc' }],
+      });
+      return groups.map((group) => ({
+        origin: group.origin,
+        destination: group.destination,
+        count: group._count._all,
+      }));
+    },
+
     async create(record) {
       const created = await prisma.delivery.create({
         data: {

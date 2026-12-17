@@ -4,10 +4,12 @@ import { authenticate, ok } from '../../../shared/http/index.js';
 import { serializeDelivery } from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
+  createCountDeliveriesByRouteUseCase,
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
 } from '../application/index.js';
 import {
+  routeCorridorsResponseSchema,
   assignDriverBodySchema,
   cancelDeliveryBodySchema,
   confirmDeliveryBodySchema,
@@ -23,6 +25,7 @@ import {
 
 export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
+  countDeliveriesByRoute: ReturnType<typeof createCountDeliveriesByRouteUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
@@ -47,6 +50,18 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
           ...(status && { status }),
         });
         void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
+      },
+    );
+
+    app.get(
+      '/deliveries/analytics/corridors',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: routeCorridorsResponseSchema } },
+      },
+      async (_request, reply) => {
+        const corridors = await useCases.countDeliveriesByRoute();
+        void reply.status(200).send(ok(corridors));
       },
     );
 
