@@ -4,6 +4,7 @@ import {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
   createSetDisputeReviewDueUseCase,
+  createPreviewUserRoleChangeUseCase,
   createUpdateUserRoleUseCase,
 } from './application/index.js';
 import {
@@ -11,6 +12,7 @@ import {
   createPrismaAdminUnitOfWork,
   createPrismaAuditLogRepository,
   createPrismaDisputeReviewReader,
+  createPrismaUserRoleRepository,
 } from './infrastructure/index.js';
 import { createAdminRoutes } from './interface/routes.js';
 import { invalidateAuthContext } from '../../shared/cache/index.js';
@@ -28,6 +30,9 @@ export function createAdminModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const useCases = {
     listOpenDisputes: createListOpenDisputesUseCase({ disputeReviewReader }),
     setDisputeReviewDue: createSetDisputeReviewDueUseCase({ unitOfWork: disputeUnitOfWork }),
+    previewUserRoleChange: createPreviewUserRoleChangeUseCase({
+      userRoleRepository: createPrismaUserRoleRepository(prisma),
+    }),
     updateUserRole: createUpdateUserRoleUseCase({
       unitOfWork,
       // #369: role changes must evict the shared auth guard's cached

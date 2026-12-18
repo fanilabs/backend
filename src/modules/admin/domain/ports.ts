@@ -1,4 +1,11 @@
-import type { AdminUser, AuditLogEntry, DisputeReviewItem, UserRole } from './entities.js';
+import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeReviewItem,
+  DisputeReviewNote,
+  RegistrationVerificationRecord,
+  UserRole,
+} from './entities.js';
 
 /**
  * Reads `disputes`/`deliveries`/`evidence` directly for an admin-focused
@@ -116,6 +123,15 @@ export interface AuditLogRepository {
 }
 
 /**
+ * Reads signup and email-verification timestamps for accounts created at or
+ * after `since`, for the registration verification-lag report. Returns raw
+ * per-account rows; cohorting and aggregation happen in the use case.
+ */
+export interface RegistrationVerificationReader {
+  listRegisteredSince(since: Date): Promise<RegistrationVerificationRecord[]>;
+}
+
+/**
  * Invalidates a user's existing sessions — called by `updateUserRole` after
  * a role change (security issue #12), same "genuinely shared identity
  * state" rationale as `UserRoleRepository` above. Deliberately narrower
@@ -158,4 +174,21 @@ export interface SessionRevoker {
  */
 export interface AuthCacheInvalidator {
   invalidateUser(userId: string): Promise<void>;
+}
+
+export interface AddDisputeReviewNoteInput {
+  chainDeliveryId: bigint;
+  authorId: string;
+  authorLabel: string;
+  body: string;
+}
+
+/**
+ * Persists private administrator review notes. Adapters must never expose
+ * these rows outside the admin module: participant-facing dispute responses
+ * read the `disputes` module's own models and must stay free of them.
+ */
+export interface DisputeReviewNoteRepository {
+  /** Returns `null` when no dispute has `chainDeliveryId`. */
+  add(input: AddDisputeReviewNoteInput): Promise<DisputeReviewNote | null>;
 }

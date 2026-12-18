@@ -23,3 +23,9 @@ export class LastAdministratorError extends ConflictError {
     super('Cannot demote the last administrator');
   }
 }
+
+export class DisputeNotFoundError extends NotFoundError {
+  constructor() {
+    super('Dispute not found');
+  }
+}

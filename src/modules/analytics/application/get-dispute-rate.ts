@@ -19,8 +19,8 @@ export interface DisputeRateResult {
 
 /** Creates a use case that returns delivery totals and the fraction ever disputed. */
 export function createGetDisputeRateUseCase(deps: GetDisputeRateDeps) {
-  return async function getDisputeRate(): Promise<DisputeRateResult> {
-    const { totalDeliveries, disputedCount } = await deps.analyticsReader.getDeliveryFunnelCounts();
+  return async function getDisputeRate(window?: { from?: Date; to?: Date }): Promise<DisputeRateResult> {
+    const { totalDeliveries, disputedCount } = await deps.analyticsReader.getDeliveryFunnelCounts(window);
     return {
       totalDeliveries,
       disputedCount,
