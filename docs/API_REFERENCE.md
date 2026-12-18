@@ -258,6 +258,9 @@ Success (`200`):
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions, and email a password-changed confirmation to the account address (sent only after the change commits; a failed reset sends nothing) |
 | `POST` | `/api/v1/auth/request-login-link` | Passwordless sign-in. Body `{ email }`. Always returns `200 { "data": {} }`; emails a single-use link (15 min TTL) only if the address belongs to an account with a verified email. Unknown and unverified addresses get the identical response. |
 | `POST` | `/api/v1/auth/redeem-login-link` | Body `{ token }`. Atomically consumes a login link and returns the same `{ accessToken, refreshToken, user }` payload as `POST /auth/login`. Replaying a redeemed, expired, or unknown link returns `401 UNAUTHORIZED`. |
+| `POST` | `/api/v1/auth/service-credentials` | ADMIN only. Issue a scoped machine credential (`name`, `scopes[]`, `expiresAt` — future, at most 365 days out). Returns `{ "data": { id, name, scopes, expiresAt, token } }` (`201`); `token` is shown once and only its hash is stored |
+| `DELETE` | `/api/v1/auth/service-credentials/:id` | ADMIN only. Revoke one machine credential (`200`, `{ "data": {} }`); sibling credentials are unaffected; idempotent; `404` for unknown ids |
+| `POST` | `/api/v1/auth/service-credentials/authenticate` | Present a machine credential (`credential`); returns `{ "data": { id, name, scopes, expiresAt } }`. Unknown, revoked and expired credentials all return `401` |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |

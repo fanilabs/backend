@@ -192,8 +192,29 @@ model User {
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
   raisedDisputes           Dispute[]
+  serviceCredentials       ServiceCredential[]
 
   @@map("users")
+}
+
+/// Admin-issued machine credential for backend integrations (issue #842).
+/// Scoped and expiring; individually revocable. Only the SHA-256 hash of the
+/// secret is persisted — the raw token is returned exactly once at issuance.
+model ServiceCredential {
+  id          String    @id @default(uuid())
+  name        String    @db.VarChar(100)
+  tokenHash   String    @unique @map("token_hash")
+  scopes      String[]
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([createdById])
+  @@map("service_credentials")
 }
 
 model RefreshToken {
