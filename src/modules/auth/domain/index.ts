@@ -8,8 +8,10 @@ export type {
   VerifiedRefreshToken,
   Mailer,
   Clock,
+  AuthContextInvalidator,
 } from './ports.js';
 export {
+  AccountDeactivatedError,
   EmailAlreadyRegisteredError,
   InvalidCredentialsError,
   InvalidRefreshTokenError,

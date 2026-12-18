@@ -4,7 +4,11 @@ import type {
   TokenService,
   UserRepository,
 } from '../domain/index.js';
-import { InvalidRefreshTokenError, UserNotFoundError } from '../domain/index.js';
+import {
+  AccountDeactivatedError,
+  InvalidRefreshTokenError,
+  UserNotFoundError,
+} from '../domain/index.js';
 
 export interface RefreshSessionDeps {
   refreshTokenRepository: RefreshTokenRepository;
@@ -48,6 +52,11 @@ export function createRefreshSessionUseCase(deps: RefreshSessionDeps) {
     const user = await deps.userRepository.findById(verified.userId);
     if (!user) {
       throw new UserNotFoundError();
+    }
+    // Deactivation revokes every refresh token, but a token created by a login
+    // that raced with deactivation can still be live; this check closes that gap.
+    if (user.deactivatedAt !== null) {
+      throw new AccountDeactivatedError();
     }
 
     await deps.refreshTokenRepository.revoke(record.id);

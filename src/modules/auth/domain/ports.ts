@@ -25,6 +25,21 @@ export interface UserRepository {
    * token's remaining lifetime.
    */
   incrementTokenVersion(id: string): Promise<void>;
+  /**
+   * Marks the account deactivated and bumps tokenVersion in one write, so
+   * already-issued access tokens stop working with the same statement that
+   * blocks new sessions.
+   */
+  deactivate(id: string, at: Date): Promise<void>;
+}
+
+/**
+ * Evicts the shared auth guard's cached role/tokenVersion entry for a user
+ * (see `shared/http/plugins/auth-guard.ts`). Must never throw — the
+ * deactivation has already committed by the time this runs.
+ */
+export interface AuthContextInvalidator {
+  invalidateUser(userId: string): Promise<void>;
 }
 
 export interface RefreshTokenRepository {

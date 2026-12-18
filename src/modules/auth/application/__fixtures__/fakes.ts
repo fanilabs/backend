@@ -46,6 +46,7 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
         role: input.role,
         tokenVersion: 0,
         emailVerifiedAt: null,
+        deactivatedAt: null,
         createdAt: new Date(),
       };
       users.set(user.id, user);
@@ -62,6 +63,13 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
     async incrementTokenVersion(id) {
       const user = users.get(id);
       if (user) user.tokenVersion += 1;
+    },
+    async deactivate(id, at) {
+      const user = users.get(id);
+      if (user) {
+        user.deactivatedAt = at;
+        user.tokenVersion += 1;
+      }
     },
   };
 }
@@ -235,6 +243,7 @@ export function buildUser(overrides: Partial<User> = {}): User {
     role: 'CUSTOMER' as UserRole,
     tokenVersion: 0,
     emailVerifiedAt: null,
+    deactivatedAt: null,
     createdAt: new Date(),
     ...overrides,
   };

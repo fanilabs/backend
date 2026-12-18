@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
+  createDeactivateAccountUseCase,
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
@@ -19,6 +20,7 @@ import {
   selectMailer,
 } from './infrastructure/index.js';
 import { createAuthRoutes } from './interface/routes.js';
+import { invalidateAuthContext } from '../../shared/cache/index.js';
 
 /**
  * Module composition root: wires the real infrastructure adapters into the
@@ -58,6 +60,14 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       clock: { now: () => new Date() },
     }),
     logout: createLogoutUseCase({ refreshTokenRepository, tokenService }),
+    deactivateAccount: createDeactivateAccountUseCase({
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      // `invalidateAuthContext` never throws (it logs and degrades to the cache TTL).
+      authContextInvalidator: { invalidateUser: invalidateAuthContext },
+      clock: { now: () => new Date() },
+    }),
     verifyEmail: createVerifyEmailUseCase({ userRepository, tokenService }),
     requestPasswordReset: createRequestPasswordResetUseCase({
       userRepository,

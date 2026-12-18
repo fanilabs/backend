@@ -62,6 +62,10 @@ export const logoutBodySchema = z.object({
   refreshToken: opaqueToken,
 });
 
+export const deactivateAccountBodySchema = z.object({
+  password: loginPassword,
+});
+
 export const verifyEmailBodySchema = z.object({
   token: opaqueToken,
 });

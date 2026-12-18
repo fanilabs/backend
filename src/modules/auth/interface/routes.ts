@@ -1,6 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ok } from '../../../shared/http/index.js';
+import { authenticate, ok } from '../../../shared/http/index.js';
+import { UnauthorizedError } from '../../../shared/errors/index.js';
 import type {
+  createDeactivateAccountUseCase,
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
@@ -10,6 +12,7 @@ import type {
   createVerifyEmailUseCase,
 } from '../application/index.js';
 import {
+  deactivateAccountBodySchema,
   emptyDataResponseSchema,
   loginBodySchema,
   loginResponseSchema,
@@ -28,6 +31,7 @@ export interface AuthUseCases {
   login: ReturnType<typeof createLoginUseCase>;
   refreshSession: ReturnType<typeof createRefreshSessionUseCase>;
   logout: ReturnType<typeof createLogoutUseCase>;
+  deactivateAccount: ReturnType<typeof createDeactivateAccountUseCase>;
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
@@ -80,6 +84,25 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       { schema: { body: logoutBodySchema, response: { 200: emptyDataResponseSchema } } },
       async (request, reply) => {
         await useCases.logout(request.body);
+        void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/deactivate',
+      {
+        preHandler: authenticate,
+        schema: { body: deactivateAccountBodySchema, response: { 200: emptyDataResponseSchema } },
+      },
+      async (request, reply) => {
+        // Unreachable in practice: `authenticate` throws before the handler runs.
+        if (!request.user) {
+          throw new UnauthorizedError('Authentication required');
+        }
+        await useCases.deactivateAccount({
+          userId: request.user.id,
+          password: request.body.password,
+        });
         void reply.status(200).send(ok({}));
       },
     );

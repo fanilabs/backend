@@ -9,6 +9,7 @@ function toDomain(record: PrismaUser): User {
     role: record.role,
     tokenVersion: record.tokenVersion,
     emailVerifiedAt: record.emailVerifiedAt,
+    deactivatedAt: record.deactivatedAt,
     createdAt: record.createdAt,
   };
 }
@@ -44,6 +45,12 @@ export function createPrismaUserRepository(prisma: PrismaClient): UserRepository
     },
     async incrementTokenVersion(id) {
       await prisma.user.update({ where: { id }, data: { tokenVersion: { increment: 1 } } });
+    },
+    async deactivate(id, at) {
+      await prisma.user.update({
+        where: { id },
+        data: { deactivatedAt: at, tokenVersion: { increment: 1 } },
+      });
     },
   };
 }
