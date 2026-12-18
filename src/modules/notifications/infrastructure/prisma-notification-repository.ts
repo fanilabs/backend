@@ -1,7 +1,7 @@
 import type { Notification as PrismaNotification, Prisma, PrismaClient } from '@prisma/client';
 import type { Notification, NotificationRepository } from '../domain/index.js';
 
-function toDomain(record: PrismaNotification): Notification {
+export function toDomain(record: PrismaNotification): Notification {
   return {
     id: record.id,
     userId: record.userId,

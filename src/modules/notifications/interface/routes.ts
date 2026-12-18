@@ -2,19 +2,25 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type { Notification, NotificationPreference } from '../domain/index.js';
 import type {
+  createCreateDailyNotificationDigestUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createSetNotificationDigestSubscriptionUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from '../application/index.js';
 import {
+  createNotificationDigestBodySchema,
   getNotificationResponseSchema,
   listNotificationsQuerySchema,
   listNotificationsResponseSchema,
   markNotificationsReadResponseSchema,
+  notificationDigestResponseSchema,
+  notificationDigestSubscriptionResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
+  updateNotificationDigestSubscriptionBodySchema,
   updateNotificationPreferencesBodySchema,
 } from './schemas.js';
 
@@ -24,6 +30,10 @@ export interface NotificationsUseCases {
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
+  createDailyNotificationDigest: ReturnType<typeof createCreateDailyNotificationDigestUseCase>;
+  setNotificationDigestSubscription: ReturnType<
+    typeof createSetNotificationDigestSubscriptionUseCase
+  >;
 }
 
 function serializeNotification(notification: Notification) {
@@ -155,6 +165,53 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           updates: request.body.preferences,
         });
         void reply.status(200).send(ok(preferences.map(serializePreference)));
+      },
+    );
+
+    // #809 — opt-in daily notification digest
+
+    app.put(
+      '/notifications/digest-subscription',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          body: updateNotificationDigestSubscriptionBodySchema,
+          response: { 200: notificationDigestSubscriptionResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const subscription = await useCases.setNotificationDigestSubscription({
+          userId: requireUser(request).id,
+          enabled: request.body.enabled,
+        });
+        void reply.status(200).send(ok({ enabled: subscription.enabled }));
+      },
+    );
+
+    app.post(
+      '/notifications/digests',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          body: createNotificationDigestBodySchema,
+          response: { 200: notificationDigestResponseSchema, 201: notificationDigestResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { digest, created } = await useCases.createDailyNotificationDigest({
+          userId: requireUser(request).id,
+          digestDate: new Date(`${request.body.date}T00:00:00.000Z`),
+        });
+        void reply.status(created ? 201 : 200).send(
+          ok({
+            id: digest.id,
+            date: request.body.date,
+            itemCount: digest.notifications.length,
+            items: digest.notifications.map(serializeNotification),
+          }),
+        );
       },
     );
   };

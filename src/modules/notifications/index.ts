@@ -4,18 +4,22 @@ import type { Worker } from 'bullmq';
 import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
+  createCreateDailyNotificationDigestUseCase,
   createDispatchNotificationsFromEventUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
   createSendNotificationUseCase,
+  createSetNotificationDigestSubscriptionUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from './application/index.js';
 import {
   createNotificationJobScheduler,
   createNotificationsWorker,
   createPrismaDeliveryPartyLookup,
+  createPrismaNotificationDigestRepository,
+  createPrismaNotificationDigestSubscriptionRepository,
   createPrismaNotificationPreferenceRepository,
   createPrismaNotificationRepository,
   createPrismaUserContactLookup,
@@ -51,6 +55,10 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
   });
   subscribeNotificationsEventDispatch(dispatchNotificationsFromEvent);
 
+  const notificationDigestRepository = createPrismaNotificationDigestRepository(prisma);
+  const notificationDigestSubscriptionRepository =
+    createPrismaNotificationDigestSubscriptionRepository(prisma);
+
   const useCases = {
     listNotifications: createListNotificationsUseCase({ notificationRepository }),
     getNotification: createGetNotificationUseCase({ notificationRepository }),
@@ -60,6 +68,13 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     }),
     updateNotificationPreferences: createUpdateNotificationPreferencesUseCase({
       notificationPreferenceRepository,
+    }),
+    createDailyNotificationDigest: createCreateDailyNotificationDigestUseCase({
+      notificationDigestRepository,
+      notificationDigestSubscriptionRepository,
+    }),
+    setNotificationDigestSubscription: createSetNotificationDigestSubscriptionUseCase({
+      notificationDigestSubscriptionRepository,
     }),
   };
 

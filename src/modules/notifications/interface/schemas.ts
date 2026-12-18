@@ -109,3 +109,45 @@ export const updateNotificationPreferencesBodySchema = z.object({
 export const notificationPreferencesResponseSchema = z.object({
   data: z.array(notificationPreferenceDto),
 });
+
+/** Daily digest request date: a real calendar day in `YYYY-MM-DD` form. */
+const digestDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD')
+  .refine(
+    (value) => {
+      // Date.parse returns NaN (never throws) for out-of-range fields like 2026-13-01;
+      // the round-trip then rejects rolled-over days such as 2026-02-30.
+      const time = Date.parse(`${value}T00:00:00.000Z`);
+      return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+    },
+    { message: 'date must be a real calendar day' },
+  );
+
+/** POST /notifications/digests body — the completed UTC day to batch. */
+export const createNotificationDigestBodySchema = z.object({
+  date: digestDateSchema,
+});
+
+/**
+ * POST /notifications/digests response. `201` when this request created the
+ * batch, `200` when it already existed (a retry or repeat request).
+ */
+export const notificationDigestResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    /** The digested UTC day as `YYYY-MM-DD`, echoing the request. */
+    date: z.string(),
+    itemCount: z.number().int().nonnegative(),
+    items: z.array(notificationDto),
+  }),
+});
+
+/** PUT /notifications/digest-subscription body — opt in (`true`) or out (`false`). */
+export const updateNotificationDigestSubscriptionBodySchema = z.object({
+  enabled: z.boolean(),
+});
+
+export const notificationDigestSubscriptionResponseSchema = z.object({
+  data: z.object({ enabled: z.boolean() }),
+});
