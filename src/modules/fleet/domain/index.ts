@@ -1,5 +1,6 @@
 export type {
   ChainFleetRecord,
+  DriverTier,
   Fleet,
   FleetDriver,
   FleetDriverStatus,
@@ -11,8 +12,10 @@ export type {
   AddDriverToFleetTxInput,
   FindFleetOptions,
   FleetContractReader,
+  FleetPage,
   FleetRepository,
   FleetTransactionBuilder,
+  OffsetPaginationOptions,
   RegisterFleetTxInput,
   RemoveDriverFromFleetTxInput,
   UpdateFleetTreasuryTxInput,
