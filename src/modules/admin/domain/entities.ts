@@ -1,6 +1,6 @@
-import type { DisputeStatus, UserRole } from '@prisma/client';
+import type { DisputeStatus, TemporaryRoleGrantStatus, UserRole } from '@prisma/client';
 
-export type { DisputeStatus, UserRole };
+export type { DisputeStatus, TemporaryRoleGrantStatus, UserRole };
 
 export interface DisputeReviewItem {
   chainDeliveryId: bigint;
@@ -14,6 +14,17 @@ export interface AdminUser {
   id: string;
   email: string;
   role: UserRole;
+}
+
+export interface TemporaryRoleGrant {
+  id: string;
+  userId: string;
+  role: UserRole;
+  fallbackRole: UserRole;
+  expiresAt: Date;
+  status: TemporaryRoleGrantStatus;
+  createdAt: Date;
+  endedAt: Date | null;
 }
 
 export interface AuditLogEntry {

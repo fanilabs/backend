@@ -2,6 +2,9 @@ import type { PrismaClient } from '@prisma/client';
 import type { AdminUnitOfWork } from '../domain/index.js';
 import { createPrismaAuditLogRepository } from './prisma-audit-log-repository.js';
 import { createPrismaSessionRevoker } from './prisma-session-revoker.js';
+import {
+  createPrismaTemporaryRoleGrantRepository,
+} from './prisma-temporary-role-grant-repository.js';
 import { createPrismaUserRoleRepository } from './prisma-user-role-repository.js';
 
 /**
@@ -21,6 +24,7 @@ export function createPrismaAdminUnitOfWork(prisma: PrismaClient): AdminUnitOfWo
           userRoleRepository: createPrismaUserRoleRepository(tx),
           auditLogRepository: createPrismaAuditLogRepository(tx),
           sessionRevoker: createPrismaSessionRevoker(tx),
+          temporaryRoleGrantRepository: createPrismaTemporaryRoleGrantRepository(tx),
         }),
       );
     },

@@ -1,4 +1,10 @@
-import type { AdminUser, AuditLogEntry, DisputeReviewItem, UserRole } from './entities.js';
+import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeReviewItem,
+  TemporaryRoleGrant,
+  UserRole,
+} from './entities.js';
 
 /**
  * Reads `disputes`/`deliveries`/`evidence` directly for an admin-focused
@@ -43,6 +49,7 @@ export interface AdminTransactionScope {
   userRoleRepository: UserRoleRepository;
   auditLogRepository: AuditLogRepository;
   sessionRevoker: SessionRevoker;
+  temporaryRoleGrantRepository: TemporaryRoleGrantRepository;
 }
 
 /** Runs `work` inside a single database transaction, handing it
@@ -50,6 +57,32 @@ export interface AdminTransactionScope {
  * one unit of work. */
 export interface AdminUnitOfWork {
   run<T>(work: (scope: AdminTransactionScope) => Promise<T>): Promise<T>;
+}
+
+export interface CreateTemporaryRoleGrantInput {
+  userId: string;
+  role: UserRole;
+  fallbackRole: UserRole;
+  expiresAt: Date;
+}
+
+/**
+ * Temporary role grants (scheduled expiry). Only an ACTIVE grant can be
+ * acted on; every other transition is one-way. A manual role change
+ * supersedes the active grant, so expiry never overrides an admin decision
+ * made after the grant.
+ */
+export interface TemporaryRoleGrantRepository {
+  create(input: CreateTemporaryRoleGrantInput): Promise<TemporaryRoleGrant>;
+  /** Ends any ACTIVE grant for the user as SUPERSEDED. */
+  supersedeActiveForUser(userId: string, endedAt: Date): Promise<void>;
+  /** ACTIVE grants whose `expiresAt` is at or before `now`, oldest first. */
+  findDueActive(now: Date, limit: number): Promise<TemporaryRoleGrant[]>;
+  /**
+   * Moves an ACTIVE grant to `status`. Returns `false` if it was no longer
+   * ACTIVE (another transaction ended it first).
+   */
+  endGrant(grantId: string, status: 'EXPIRED' | 'SUPERSEDED', endedAt: Date): Promise<boolean>;
 }
 
 export interface RecordAuditLogInput {

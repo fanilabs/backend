@@ -3,6 +3,8 @@ export type {
   AuditLogEntry,
   DisputeReviewItem,
   DisputeStatus,
+  TemporaryRoleGrant,
+  TemporaryRoleGrantStatus,
   UserRole,
 } from './entities.js';
 export type {
@@ -10,14 +12,18 @@ export type {
   AdminUnitOfWork,
   AuditLogRepository,
   AuthCacheInvalidator,
+  CreateTemporaryRoleGrantInput,
   DisputeReviewReader,
   ListAuditLogFilter,
   RecordAuditLogInput,
   SessionRevoker,
+  TemporaryRoleGrantRepository,
   UserRoleRepository,
 } from './ports.js';
 export {
   AdminUserNotFoundError,
   CannotChangeOwnRoleError,
+  FallbackRoleMatchesRoleError,
   LastAdministratorError,
+  TemporaryRoleExpiryInPastError,
 } from './errors.js';

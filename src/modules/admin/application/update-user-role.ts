@@ -42,7 +42,12 @@ export interface UpdateUserRoleInput {
 export function createUpdateUserRoleUseCase(deps: UpdateUserRoleDeps) {
   return async function updateUserRole(input: UpdateUserRoleInput): Promise<AdminUser> {
     const updated = await deps.unitOfWork.run(
-      async ({ userRoleRepository, auditLogRepository, sessionRevoker }) => {
+      async ({
+        userRoleRepository,
+        auditLogRepository,
+        sessionRevoker,
+        temporaryRoleGrantRepository,
+      }) => {
         const target = await userRoleRepository.findById(input.userId);
         if (!target) throw new AdminUserNotFoundError();
 
@@ -58,6 +63,10 @@ export function createUpdateUserRoleUseCase(deps: UpdateUserRoleDeps) {
         }
 
         await userRoleRepository.updateRole(input.userId, input.role);
+
+        // A deliberate manual change wins over any pending temporary grant:
+        // end it now so scheduled expiry can't revert this decision later.
+        await temporaryRoleGrantRepository.supersedeActiveForUser(input.userId, new Date());
 
         // Security issue #12: a role change must take effect immediately, not
         // just for future logins/refreshes — see `SessionRevoker`'s doc

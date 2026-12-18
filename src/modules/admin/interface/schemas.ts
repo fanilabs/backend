@@ -50,6 +50,32 @@ export const updateUserRoleResponseSchema = z.object({
   data: z.object({ id: z.string().uuid(), email: z.string().max(254), role: userRole }),
 });
 
+/**
+ * `expiresAt` must be in the future (checked by the use case, not here, so
+ * the schema stays deterministic). On expiry the role reverts to
+ * `fallbackRole` unless a manual role change was made in the meantime.
+ */
+export const grantTemporaryRoleBodySchema = z
+  .object({
+    role: userRole,
+    fallbackRole: userRole,
+    expiresAt: z.string().datetime(),
+  })
+  .refine((body) => body.role !== body.fallbackRole, {
+    message: 'fallbackRole must differ from role',
+    path: ['fallbackRole'],
+  });
+export const grantTemporaryRoleResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    userId: z.string().uuid(),
+    role: userRole,
+    fallbackRole: userRole,
+    expiresAt: z.string().datetime(),
+    status: z.enum(['ACTIVE', 'EXPIRED', 'SUPERSEDED']),
+  }),
+});
+
 export const listAuditLogQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).optional(),
   before: z.string().uuid().optional(),

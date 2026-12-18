@@ -8,6 +8,8 @@ import type {
   DisputeReviewItem,
   DisputeReviewReader,
   SessionRevoker,
+  TemporaryRoleGrant,
+  TemporaryRoleGrantRepository,
   UserRoleRepository,
 } from '../../domain/index.js';
 
@@ -206,7 +208,64 @@ export type InMemoryAdminScope = {
   userRoleRepository: ReturnType<typeof createInMemoryUserRoleRepository>;
   auditLogRepository: ReturnType<typeof createInMemoryAuditLogRepository>;
   sessionRevoker: ReturnType<typeof createFakeSessionRevoker>;
+  temporaryRoleGrantRepository?: ReturnType<typeof createInMemoryTemporaryRoleGrantRepository>;
 };
+
+export function createInMemoryTemporaryRoleGrantRepository(): TemporaryRoleGrantRepository & {
+  all(): TemporaryRoleGrant[];
+  snapshot(): TemporaryRoleGrant[];
+  restore(grants: TemporaryRoleGrant[]): void;
+} {
+  const grants: TemporaryRoleGrant[] = [];
+  return {
+    all() {
+      return grants;
+    },
+    snapshot() {
+      return grants.map((grant) => ({ ...grant }));
+    },
+    restore(saved) {
+      grants.length = 0;
+      grants.push(...saved.map((grant) => ({ ...grant })));
+    },
+    async create(input) {
+      const grant: TemporaryRoleGrant = {
+        id: randomUUID(),
+        userId: input.userId,
+        role: input.role,
+        fallbackRole: input.fallbackRole,
+        expiresAt: input.expiresAt,
+        status: 'ACTIVE',
+        createdAt: new Date(),
+        endedAt: null,
+      };
+      grants.push(grant);
+      return { ...grant };
+    },
+    async supersedeActiveForUser(userId, endedAt) {
+      for (const grant of grants) {
+        if (grant.userId === userId && grant.status === 'ACTIVE') {
+          grant.status = 'SUPERSEDED';
+          grant.endedAt = endedAt;
+        }
+      }
+    },
+    async findDueActive(now, limit) {
+      return grants
+        .filter((grant) => grant.status === 'ACTIVE' && grant.expiresAt <= now)
+        .sort((a, b) => a.expiresAt.getTime() - b.expiresAt.getTime())
+        .slice(0, limit)
+        .map((grant) => ({ ...grant }));
+    },
+    async endGrant(grantId, status, endedAt) {
+      const grant = grants.find((candidate) => candidate.id === grantId);
+      if (!grant || grant.status !== 'ACTIVE') return false;
+      grant.status = status;
+      grant.endedAt = endedAt;
+      return true;
+    },
+  };
+}
 
 /**
  * In-memory `AdminUnitOfWork` — snapshots the three in-memory adapters,
@@ -214,18 +273,25 @@ export type InMemoryAdminScope = {
  * the unit of work rolls back the same way Prisma's `$transaction` does
  * (#276). Lets the use-case spec assert atomicity without a database.
  */
-export function createInMemoryAdminUnitOfWork(scope: InMemoryAdminScope): AdminUnitOfWork {
+export function createInMemoryAdminUnitOfWork(input: InMemoryAdminScope): AdminUnitOfWork {
+  const scope = {
+    ...input,
+    temporaryRoleGrantRepository:
+      input.temporaryRoleGrantRepository ?? createInMemoryTemporaryRoleGrantRepository(),
+  };
   return {
     async run(work) {
       const usersBefore = scope.userRoleRepository.snapshot();
       const auditBefore = scope.auditLogRepository.snapshot();
       const revokedBefore = scope.sessionRevoker.allRevoked();
+      const grantsBefore = scope.temporaryRoleGrantRepository.snapshot();
       try {
         return await work(scope);
       } catch (error) {
         scope.userRoleRepository.restore(usersBefore);
         scope.auditLogRepository.restore(auditBefore);
         scope.sessionRevoker.restore(revokedBefore);
+        scope.temporaryRoleGrantRepository.restore(grantsBefore);
         throw error;
       }
     },

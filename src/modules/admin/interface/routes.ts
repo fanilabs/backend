@@ -1,12 +1,20 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
-import type { AdminUser, AuditLogEntry, DisputeReviewItem } from '../domain/index.js';
 import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeReviewItem,
+  TemporaryRoleGrant,
+} from '../domain/index.js';
+import type {
+  createGrantTemporaryRoleUseCase,
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
   createUpdateUserRoleUseCase,
 } from '../application/index.js';
 import {
+  grantTemporaryRoleBodySchema,
+  grantTemporaryRoleResponseSchema,
   listAuditLogQuerySchema,
   listAuditLogResponseSchema,
   listOpenDisputesQuerySchema,
@@ -19,6 +27,7 @@ import {
 export interface AdminUseCases {
   listOpenDisputes: ReturnType<typeof createListOpenDisputesUseCase>;
   updateUserRole: ReturnType<typeof createUpdateUserRoleUseCase>;
+  grantTemporaryRole: ReturnType<typeof createGrantTemporaryRoleUseCase>;
   listAuditLog: ReturnType<typeof createListAuditLogUseCase>;
 }
 
@@ -34,6 +43,17 @@ function serializeDispute(item: DisputeReviewItem) {
 
 function serializeUser(user: AdminUser) {
   return { id: user.id, email: user.email, role: user.role };
+}
+
+function serializeTemporaryRoleGrant(grant: TemporaryRoleGrant) {
+  return {
+    id: grant.id,
+    userId: grant.userId,
+    role: grant.role,
+    fallbackRole: grant.fallbackRole,
+    expiresAt: grant.expiresAt.toISOString(),
+    status: grant.status,
+  };
 }
 
 function serializeAuditLogEntry(entry: AuditLogEntry) {
@@ -93,6 +113,37 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
           role: request.body.role,
         });
         void reply.status(200).send(ok(serializeUser(user)));
+      },
+    );
+
+    app.post(
+      '/admin/users/:id/temporary-role',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description: [
+            'Requires ADMIN role. Sets `role` now and reverts to `fallbackRole` at `expiresAt`',
+            '(ISO-8601 UTC, must be in the future). Replaces any active temporary grant for the user.',
+            'A manual role change made after the grant cancels the scheduled revert.',
+            'Errors: 400 VALIDATION_ERROR (malformed body, `fallbackRole` equal to `role`, or',
+            '`expiresAt` not in the future); 403 FORBIDDEN (own account); 404 NOT_FOUND (unknown',
+            'user); 409 CONFLICT (last administrator demoted).',
+          ].join(' '),
+          params: userIdParamsSchema,
+          body: grantTemporaryRoleBodySchema,
+          response: { 200: grantTemporaryRoleResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { grant } = await useCases.grantTemporaryRole({
+          actorId: requireUser(request).id,
+          userId: request.params.id,
+          role: request.body.role,
+          fallbackRole: request.body.fallbackRole,
+          expiresAt: new Date(request.body.expiresAt),
+        });
+        void reply.status(200).send(ok(serializeTemporaryRoleGrant(grant)));
       },
     );
 
