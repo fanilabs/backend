@@ -10,6 +10,8 @@ export type {
   EvidenceRepository,
   EvidenceStorage,
   RaiseDisputeTxInput,
+  ResolutionOutcomeReader,
+  ResolutionOutcomeRecord,
   ResolveDisputeSplitFundsTxInput,
   ResolveDisputeTxInput,
   WalletOwnershipRepository,

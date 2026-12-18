@@ -164,6 +164,25 @@ export const getCaseJournalResponseSchema = z.object({
   }),
 });
 
+/**
+ * Admin-only per-resolver report (#778). `averageSenderShareBps` is `null`
+ * when a resolver has no observed shares. `missingShareObservationCount`
+ * says how many of that resolver's resolved cases are left out of the average.
+ */
+export const resolverOutcomesResponseSchema = z.object({
+  data: z.object({
+    resolvers: z.array(
+      z.object({
+        resolverId: stellarAddress,
+        resolutionCount: z.number().int().nonnegative(),
+        shareObservationCount: z.number().int().nonnegative(),
+        missingShareObservationCount: z.number().int().nonnegative(),
+        averageSenderShareBps: z.number().nullable(),
+      }),
+    ),
+  }),
+});
+
 export const raiseDisputeBodySchema = z.object({
   callerAddress: stellarAddress,
   chainDeliveryId,

@@ -186,6 +186,7 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 
 | Method | Path | Description |
 |---|---|---|
+| `GET` | `/api/v1/disputes/resolver-outcomes` | **ADMIN only.** Per-resolver report over resolved disputes. Open disputes are excluded. For each `resolverId` (the account that resolved the case): `resolutionCount`, `shareObservationCount` (resolved cases with a recorded `senderShareBps`), `missingShareObservationCount` (resolved cases with none, left out of the average), and `averageSenderShareBps` (mean over observed shares, 2 decimals, `null` if none). Sorted by `resolverId`. |
 | `GET` | `/api/v1/disputes/:chainDeliveryId/journal` | Chronological case journal — the opening (`DISPUTE_OPENED`, `occurredAt` = `raisedAt`), every evidence submission (`EVIDENCE_SUBMITTED`, `occurredAt` = evidence `createdAt`, with `evidenceId` and `hash`), and the resolution (`DISPUTE_RESOLVED`, `occurredAt` = `resolvedAt`, with `status`) when one exists. Events are sorted by `occurredAt`; ties are ordered opening → evidence (by `evidenceId`) → resolution, so the same case always returns the same sequence. `404` if the dispute is not indexed. |
 
 Response: `{ "data": { "disputeId", "chainDeliveryId", "events": [ { "type", "occurredAt", ... } ] } }`.

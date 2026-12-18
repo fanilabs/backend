@@ -5,12 +5,14 @@ import type {
   EvidenceWithVerification,
   GetCaseJournalResult,
   GetDisputeResult,
+  GetResolverOutcomesResult,
 } from '../application/index.js';
 import type {
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createGetResolverOutcomesUseCase,
   createUploadEvidenceUseCase,
 } from '../application/index.js';
 import {
@@ -20,6 +22,7 @@ import {
   evidenceIdParamsSchema,
   getCaseJournalResponseSchema,
   getDisputeResponseSchema,
+  resolverOutcomesResponseSchema,
   raiseDisputeBodySchema,
   resolveDisputeBodySchema,
   resolveDisputeSplitFundsBodySchema,
@@ -30,6 +33,7 @@ import {
 export interface DisputeUseCases {
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
   getCaseJournal: ReturnType<typeof createGetCaseJournalUseCase>;
+  getResolverOutcomes: ReturnType<typeof createGetResolverOutcomesUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
@@ -85,6 +89,18 @@ function serializeCaseJournalEvent(event: CaseJournalEvent) {
     default:
       return base;
   }
+}
+
+function serializeResolverOutcomes(result: GetResolverOutcomesResult) {
+  return {
+    resolvers: result.resolvers.map((resolver) => ({
+      resolverId: resolver.resolverId,
+      resolutionCount: resolver.resolutionCount,
+      shareObservationCount: resolver.shareObservationCount,
+      missingShareObservationCount: resolver.missingShareObservationCount,
+      averageSenderShareBps: resolver.averageSenderShareBps,
+    })),
+  };
 }
 
 function serializeCaseJournal(result: GetCaseJournalResult) {
@@ -146,6 +162,22 @@ export function createDisputeRoutes(
           chainDeliveryId: request.params.chainDeliveryId,
         });
         void reply.status(200).send(ok(serializeCaseJournal(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/resolver-outcomes',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description: 'Requires ADMIN role.',
+          response: { 200: resolverOutcomesResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const result = await useCases.getResolverOutcomes();
+        void reply.status(200).send(ok(serializeResolverOutcomes(result)));
       },
     );
 

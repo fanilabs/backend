@@ -9,6 +9,7 @@ import {
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createGetResolverOutcomesUseCase,
   createSyncDisputeFromEventUseCase,
   createUploadEvidenceUseCase,
 } from './application/index.js';
@@ -16,6 +17,7 @@ import {
   createLocalEvidenceStorage,
   createPrismaDisputeRepository,
   createPrismaEvidenceRepository,
+  createPrismaResolutionOutcomeReader,
   createPrismaWalletOwnershipRepository,
   createSorobanDisputeContractClient,
   createSorobanEscrowStateReader,
@@ -115,6 +117,9 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
     getCaseJournal: createGetCaseJournalUseCase({
       disputeRepository,
       evidenceRepository,
+    }),
+    getResolverOutcomes: createGetResolverOutcomesUseCase({
+      resolutionOutcomeReader: createPrismaResolutionOutcomeReader(prisma),
     }),
     uploadEvidence: createUploadEvidenceUseCase({
       disputeRepository,

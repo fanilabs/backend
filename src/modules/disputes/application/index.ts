@@ -14,6 +14,13 @@ export {
   type CaseJournalEvent,
 } from './get-case-journal.js';
 export {
+  createGetResolverOutcomesUseCase,
+  aggregateResolverOutcomes,
+  type GetResolverOutcomesDeps,
+  type GetResolverOutcomesResult,
+  type ResolverOutcome,
+} from './get-resolver-outcomes.js';
+export {
   createBuildDisputeTransactionsUseCases,
   type BuildDisputeTransactionsDeps,
 } from './build-dispute-transactions.js';
