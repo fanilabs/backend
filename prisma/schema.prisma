@@ -193,6 +193,7 @@ model User {
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
   raisedDisputes           Dispute[]
+  disputeReviewNotes       DisputeReviewNote[]
   serviceCredentials       ServiceCredential[]
 
   @@map("users")
@@ -411,13 +412,35 @@ model Dispute {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  delivery Delivery   @relation(fields: [chainDeliveryId], references: [chainDeliveryId])
-  evidence Evidence[]
-  raiser   User?      @relation(fields: [raisedByUserId], references: [id], onDelete: SetNull)
+  delivery    Delivery            @relation(fields: [chainDeliveryId], references: [chainDeliveryId])
+  evidence    Evidence[]
+  reviewNotes DisputeReviewNote[]
+  raiser      User?               @relation(fields: [raisedByUserId], references: [id], onDelete: SetNull)
 
   @@index([raisedByUserId])
   @@index([status, raisedAt, chainDeliveryId])
   @@map("disputes")
+}
+
+/// Private administrator review notes on a dispute. Only the admin module
+/// reads or writes these rows; participant-facing dispute responses must not
+/// include them. `authorLabel` snapshots the author's email at write time so
+/// authorship survives the author's account being deleted (`authorId` is then
+/// set to null, matching `AuditLog`).
+model DisputeReviewNote {
+  id          String   @id @default(uuid())
+  disputeId   String   @map("dispute_id")
+  authorId    String?  @map("author_id")
+  authorLabel String   @map("author_label")
+  body        String   @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([disputeId, createdAt(sort: Desc)])
+  @@index([authorId])
+  @@map("dispute_review_notes")
 }
 
 /// Only the 32-byte hash is recorded on-chain (dispute_resolution_contract

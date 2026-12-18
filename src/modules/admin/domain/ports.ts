@@ -2,6 +2,7 @@ import type {
   AdminUser,
   AuditLogEntry,
   DisputeReviewItem,
+  DisputeReviewNote,
   RegistrationVerificationRecord,
   UserRole,
 } from './entities.js';
@@ -146,4 +147,21 @@ export interface SessionRevoker {
  */
 export interface AuthCacheInvalidator {
   invalidateUser(userId: string): Promise<void>;
+}
+
+export interface AddDisputeReviewNoteInput {
+  chainDeliveryId: bigint;
+  authorId: string;
+  authorLabel: string;
+  body: string;
+}
+
+/**
+ * Persists private administrator review notes. Adapters must never expose
+ * these rows outside the admin module: participant-facing dispute responses
+ * read the `disputes` module's own models and must stay free of them.
+ */
+export interface DisputeReviewNoteRepository {
+  /** Returns `null` when no dispute has `chainDeliveryId`. */
+  add(input: AddDisputeReviewNoteInput): Promise<DisputeReviewNote | null>;
 }

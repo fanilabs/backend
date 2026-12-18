@@ -27,6 +27,15 @@ export interface AuditLogEntry {
   createdAt: Date;
 }
 
+export interface DisputeReviewNote {
+  id: string;
+  chainDeliveryId: bigint;
+  authorId: string | null;
+  authorLabel: string;
+  body: string;
+  createdAt: Date;
+}
+
 /** One account's signup and verification timestamps — the only two fields
  * the registration verification-lag report reads from `users`. */
 export interface RegistrationVerificationRecord {

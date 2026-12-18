@@ -2,15 +2,18 @@ export type {
   AdminUser,
   AuditLogEntry,
   DisputeReviewItem,
+  DisputeReviewNote,
   DisputeStatus,
   RegistrationVerificationRecord,
   UserRole,
 } from './entities.js';
 export type {
+  AddDisputeReviewNoteInput,
   AdminTransactionScope,
   AdminUnitOfWork,
   AuditLogRepository,
   AuthCacheInvalidator,
+  DisputeReviewNoteRepository,
   DisputeReviewReader,
   ListAuditLogFilter,
   RecordAuditLogInput,
@@ -21,5 +24,6 @@ export type {
 export {
   AdminUserNotFoundError,
   CannotChangeOwnRoleError,
+  DisputeNotFoundError,
   LastAdministratorError,
 } from './errors.js';
