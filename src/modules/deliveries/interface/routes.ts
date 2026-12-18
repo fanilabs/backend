@@ -10,11 +10,19 @@ import type {
   createBuildDeliveryTransactionsUseCases,
   createGetDeliveredWeightByCategoryUseCase,
   createGetDeliveryUseCase,
+  createSummarizeInboundDeliveriesUseCase,
+  createSummarizeSenderCohortsUseCase,
+  createSummarizeTransitDurationsUseCase,
   createListDeliveriesUseCase,
   createListTimestampConflictsUseCase,
   createLookupDeliveriesUseCase,
 } from '../application/index.js';
 import {
+  senderCohortsResponseSchema,
+  transitDurationsResponseSchema,
+  inboundSummaryQuerySchema,
+  inboundSummaryResponseSchema,
+  routeCorridorsResponseSchema,
   assignDriverBodySchema,
   cancelDeliveryBodySchema,
   confirmDeliveryBodySchema,
@@ -37,6 +45,10 @@ import {
 
 export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
+  countDeliveriesByRoute: ReturnType<typeof createCountDeliveriesByRouteUseCase>;
+  summarizeInboundDeliveries: ReturnType<typeof createSummarizeInboundDeliveriesUseCase>;
+  summarizeTransitDurations: ReturnType<typeof createSummarizeTransitDurationsUseCase>;
+  summarizeSenderCohorts: ReturnType<typeof createSummarizeSenderCohortsUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
   listTimestampConflicts: ReturnType<typeof createListTimestampConflictsUseCase>;
   lookupDeliveries: ReturnType<typeof createLookupDeliveriesUseCase>;

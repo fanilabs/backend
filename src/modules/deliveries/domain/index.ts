@@ -9,6 +9,9 @@ export type {
 export type {
   DeliveryFilter,
   DeliveryStatusPatch,
+  RouteCount,
+  CompletedTripTimestamps,
+  SenderShipmentDate,
   DeliveryRepository,
   DeliveryContractReader,
   DeliveryTransactionBuilder,

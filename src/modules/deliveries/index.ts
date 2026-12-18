@@ -57,6 +57,10 @@ export function createDeliveriesModule(prisma: PrismaClient): FastifyPluginAsync
 
   const useCases = {
     listDeliveries: createListDeliveriesUseCase({ deliveryRepository }),
+    countDeliveriesByRoute: createCountDeliveriesByRouteUseCase({ deliveryRepository }),
+    summarizeInboundDeliveries: createSummarizeInboundDeliveriesUseCase({ deliveryRepository }),
+    summarizeTransitDurations: createSummarizeTransitDurationsUseCase({ deliveryRepository }),
+    summarizeSenderCohorts: createSummarizeSenderCohortsUseCase({ deliveryRepository }),
     getDelivery: createGetDeliveryUseCase({ deliveryRepository }),
     listTimestampConflicts: createListTimestampConflictsUseCase({ deliveryRepository }),
     lookupDeliveries: createLookupDeliveriesUseCase({ deliveryRepository }),
