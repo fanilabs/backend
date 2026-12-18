@@ -249,6 +249,7 @@ Success (`200`):
 | `POST` | `/api/v1/auth/login` | Exchange credentials for an access + refresh token pair |
 | `POST` | `/api/v1/auth/refresh` | Rotate a refresh token for a new access + refresh pair; the presented token is revoked |
 | `POST` | `/api/v1/auth/logout` | Revoke a refresh token (idempotent — unknown/already-revoked tokens still return success) |
+| `POST` | `/api/v1/auth/deactivate` | Self-service deactivation (bearer auth; body `{ "password" }`, re-verified). Sets `deactivatedAt`, revokes all refresh tokens and invalidates access tokens. Deactivated accounts get `403 FORBIDDEN` on login and refresh. Wrong password → `401 UNAUTHORIZED`. Data is kept. |
 | `POST` | `/api/v1/auth/revoke-other-sessions` | Body `{ refreshToken }`. Revokes every other active refresh session of the token's account and keeps the presented session. Returns `{ "data": { "revokedCount": 2 } }`; repeating the call returns `revokedCount: 0`. Invalid, expired or revoked tokens return `401 UNAUTHORIZED`. |
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |

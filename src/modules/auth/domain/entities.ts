@@ -13,6 +13,8 @@ export interface User {
    * auth guard can reject stale ones. */
   tokenVersion: number;
   emailVerifiedAt: Date | null;
+  /** Non-null once the account has been self-deactivated (`users.deactivated_at`). */
+  deactivatedAt: Date | null;
   createdAt: Date;
 }
 

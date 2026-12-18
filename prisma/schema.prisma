@@ -162,6 +162,12 @@ model User {
   /// doesn't force every signed-in user to re-authenticate.
   tokenVersion    Int       @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  /// Set by self-service deactivation (`POST /auth/deactivate`). A
+  /// deactivated account cannot log in or refresh a session; the row is kept
+  /// (never deleted) so historical records stay attached to it. Non-null
+  /// means deactivated.
+  deactivatedAt   DateTime? @map("deactivated_at")
+
   /// Private pickup origin prefilled into new shipments. Only ever returned
   /// to the owner (`GET /users/me`); never exposed on public or counterparty
   /// reads. Changing it does not touch existing `Delivery` rows, which carry
