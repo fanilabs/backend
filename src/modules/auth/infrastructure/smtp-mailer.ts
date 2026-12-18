@@ -33,5 +33,15 @@ export function createSmtpMailer(settings: SmtpSettings): Mailer {
           'If you did not request this, you can safely ignore this email.\n',
       });
     },
+    async sendLoginLinkEmail(to, token) {
+      await client.send({
+        to,
+        subject: 'FaniLab sign-in link',
+        text:
+          'Someone requested a sign-in link for your FaniLab account.\n\n' +
+          `Sign-in token (single use, expires in 15 minutes): ${token}\n\n` +
+          'If you did not request this, you can safely ignore this email.\n',
+      });
+    },
   };
 }

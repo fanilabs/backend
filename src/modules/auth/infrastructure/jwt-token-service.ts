@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { getConfig } from '../../../shared/config/index.js';
 import {
@@ -83,6 +83,10 @@ export function createJwtTokenService(): TokenService {
         throw new Error('Token is not a valid email verification token');
       }
       return { userId: decoded.sub };
+    },
+
+    issueLoginLinkToken() {
+      return randomBytes(32).toString('base64url');
     },
 
     issuePasswordResetToken(user) {

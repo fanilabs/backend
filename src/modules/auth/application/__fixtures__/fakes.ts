@@ -177,6 +177,9 @@ export function createFakeTokenService(): TokenService {
       }
       return { userId: decoded.payload.sub };
     },
+    issueLoginLinkToken() {
+      return encodeFakeToken('login', { jti: randomUUID() });
+    },
     issuePasswordResetToken(user) {
       return encodeFakeToken('reset', { sub: user.id, pwFingerprint: user.passwordHash });
     },
@@ -201,9 +204,17 @@ export function createFakeTokenService(): TokenService {
 }
 
 export function createFakeMailer(): Mailer & {
-  sent: Array<{ kind: 'verification' | 'password-reset'; to: string; token: string }>;
+  sent: Array<{
+    kind: 'verification' | 'password-reset' | 'login-link';
+    to: string;
+    token: string;
+  }>;
 } {
-  const sent: Array<{ kind: 'verification' | 'password-reset'; to: string; token: string }> = [];
+  const sent: Array<{
+    kind: 'verification' | 'password-reset' | 'login-link';
+    to: string;
+    token: string;
+  }> = [];
   return {
     sent,
     async sendVerificationEmail(to, token) {
@@ -211,6 +222,9 @@ export function createFakeMailer(): Mailer & {
     },
     async sendPasswordResetEmail(to, token) {
       sent.push({ kind: 'password-reset', to, token });
+    },
+    async sendLoginLinkEmail(to, token) {
+      sent.push({ kind: 'login-link', to, token });
     },
   };
 }

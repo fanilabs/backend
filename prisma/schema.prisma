@@ -167,6 +167,7 @@ model User {
 
   wallets                  WalletAddress[]
   refreshTokens            RefreshToken[]
+  loginLinkTokens          LoginLinkToken[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   auditLogs                AuditLog[]
@@ -190,6 +191,24 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+/// A single-use, short-lived passwordless sign-in link. Only the SHA-256 hash
+/// of the raw token is stored; `consumedAt` is set atomically on redemption so
+/// a replayed link is rejected.
+model LoginLinkToken {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("login_link_tokens")
 }
 
 /// A Stellar address linked to a local account. A user may link more than

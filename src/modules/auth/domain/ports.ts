@@ -38,6 +38,17 @@ export interface RefreshTokenRepository {
   revokeAllForUser(userId: string): Promise<void>;
 }
 
+export interface LoginLinkTokenRepository {
+  create(input: { userId: string; tokenHash: string; expiresAt: Date }): Promise<void>;
+  /**
+   * Atomically marks the link as consumed. Resolves to the owning user's id
+   * only if the link exists, is unexpired, and was not already consumed;
+   * otherwise resolves to null. Atomicity is what makes replay fail even
+   * under concurrent redemption attempts.
+   */
+  consume(tokenHash: string, now: Date): Promise<string | null>;
+}
+
 export interface PasswordHasher {
   hash(plain: string): Promise<string>;
   compare(plain: string, hash: string): Promise<boolean>;
@@ -76,6 +87,9 @@ export interface TokenService {
   issueEmailVerificationToken(user: Pick<User, 'id' | 'email'>): string;
   verifyEmailVerificationToken(token: string): { userId: string };
 
+  /** Opaque, unguessable token for a passwordless sign-in link. Persisted only as `hashToken(token)`. */
+  issueLoginLinkToken(): string;
+
   issuePasswordResetToken(user: Pick<User, 'id' | 'passwordHash'>): string;
   verifyPasswordResetToken(token: string, currentPasswordHash: string): { userId: string };
   /** Reads the claimed subject without verifying the signature — used only
@@ -87,6 +101,7 @@ export interface TokenService {
 export interface Mailer {
   sendVerificationEmail(to: string, token: string): Promise<void>;
   sendPasswordResetEmail(to: string, token: string): Promise<void>;
+  sendLoginLinkEmail(to: string, token: string): Promise<void>;
 }
 
 export interface Clock {

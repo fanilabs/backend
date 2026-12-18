@@ -75,6 +75,14 @@ export const resetPasswordBodySchema = z.object({
   newPassword: password,
 });
 
+export const requestLoginLinkBodySchema = z.object({
+  email,
+});
+
+export const redeemLoginLinkBodySchema = z.object({
+  token: opaqueToken,
+});
+
 export const emptyDataResponseSchema = z.object({
   data: z.object({}),
 });

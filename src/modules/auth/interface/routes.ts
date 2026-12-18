@@ -3,21 +3,26 @@ import { ok } from '../../../shared/http/index.js';
 import type {
   createLoginUseCase,
   createLogoutUseCase,
+  createRedeemLoginLinkUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
+  createRequestLoginLinkUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createVerifyEmailUseCase,
+  type LoginResult,
 } from '../application/index.js';
 import {
   emptyDataResponseSchema,
   loginBodySchema,
   loginResponseSchema,
   logoutBodySchema,
+  redeemLoginLinkBodySchema,
   refreshBodySchema,
   refreshResponseSchema,
   registerBodySchema,
   registerResponseSchema,
+  requestLoginLinkBodySchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
   verifyEmailBodySchema,
@@ -31,6 +36,19 @@ export interface AuthUseCases {
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
+  requestLoginLink: ReturnType<typeof createRequestLoginLinkUseCase>;
+  redeemLoginLink: ReturnType<typeof createRedeemLoginLinkUseCase>;
+}
+
+/** Shapes a session result for the wire: `emailVerifiedAt` becomes an ISO string or null. */
+function toSessionPayload(result: LoginResult) {
+  return {
+    ...result,
+    user: {
+      ...result.user,
+      emailVerifiedAt: result.user.emailVerifiedAt?.toISOString() ?? null,
+    },
+  };
 }
 
 /**
@@ -54,15 +72,30 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       { schema: { body: loginBodySchema, response: { 200: loginResponseSchema } } },
       async (request, reply) => {
         const result = await useCases.login(request.body);
-        void reply.status(200).send(
-          ok({
-            ...result,
-            user: {
-              ...result.user,
-              emailVerifiedAt: result.user.emailVerifiedAt?.toISOString() ?? null,
-            },
-          }),
-        );
+        void reply.status(200).send(ok(toSessionPayload(result)));
+      },
+    );
+
+    app.post(
+      '/auth/request-login-link',
+      {
+        schema: {
+          body: requestLoginLinkBodySchema,
+          response: { 200: emptyDataResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        await useCases.requestLoginLink(request.body);
+        void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/redeem-login-link',
+      { schema: { body: redeemLoginLinkBodySchema, response: { 200: loginResponseSchema } } },
+      async (request, reply) => {
+        const result = await useCases.redeemLoginLink(request.body);
+        void reply.status(200).send(ok(toSessionPayload(result)));
       },
     );
 

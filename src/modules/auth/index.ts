@@ -5,8 +5,10 @@ import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
   createLoginUseCase,
   createLogoutUseCase,
+  createRedeemLoginLinkUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
+  createRequestLoginLinkUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createVerifyEmailUseCase,
@@ -14,6 +16,7 @@ import {
 import {
   createBcryptPasswordHasher,
   createJwtTokenService,
+  createPrismaLoginLinkTokenRepository,
   createPrismaRefreshTokenRepository,
   createPrismaUserRepository,
   selectMailer,
@@ -31,6 +34,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const config = getConfig();
   const userRepository = createPrismaUserRepository(prisma);
   const refreshTokenRepository = createPrismaRefreshTokenRepository(prisma);
+  const loginLinkTokenRepository = createPrismaLoginLinkTokenRepository(prisma);
   const passwordHasher = createBcryptPasswordHasher();
   const tokenService = createJwtTokenService();
   // Selects the configured provider: `logger` in dev/test, the real
@@ -69,6 +73,20 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+    }),
+    requestLoginLink: createRequestLoginLinkUseCase({
+      userRepository,
+      loginLinkTokenRepository,
+      tokenService,
+      mailer,
+      clock: { now: () => new Date() },
+    }),
+    redeemLoginLink: createRedeemLoginLinkUseCase({
+      userRepository,
+      loginLinkTokenRepository,
+      refreshTokenRepository,
+      tokenService,
+      clock: { now: () => new Date() },
     }),
   };
 

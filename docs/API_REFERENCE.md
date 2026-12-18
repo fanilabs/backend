@@ -140,6 +140,8 @@ Empty dataset:
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |
+| `POST` | `/api/v1/auth/request-login-link` | Passwordless sign-in. Body `{ email }`. Always returns `200 { "data": {} }`; emails a single-use link (15 min TTL) only if the address belongs to an account with a verified email. Unknown and unverified addresses get the identical response. |
+| `POST` | `/api/v1/auth/redeem-login-link` | Body `{ token }`. Atomically consumes a login link and returns the same `{ accessToken, refreshToken, user }` payload as `POST /auth/login`. Replaying a redeemed, expired, or unknown link returns `401 UNAUTHORIZED`. |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |

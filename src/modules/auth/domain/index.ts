@@ -2,6 +2,7 @@ export type { User, UserRole, RefreshTokenRecord } from './entities.js';
 export type {
   UserRepository,
   RefreshTokenRepository,
+  LoginLinkTokenRepository,
   PasswordHasher,
   TokenService,
   IssuedRefreshToken,
@@ -15,5 +16,6 @@ export {
   InvalidRefreshTokenError,
   InvalidVerificationTokenError,
   InvalidPasswordResetTokenError,
+  InvalidLoginLinkError,
   UserNotFoundError,
 } from './errors.js';
