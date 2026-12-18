@@ -1,4 +1,4 @@
-import type { UserRecord, WalletAddressRecord } from './entities.js';
+import type { UserRecord, WalletAddressRecord, WalletLinkEventRecord } from './entities.js';
 
 export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
@@ -16,6 +16,15 @@ export interface WalletAddressRepository {
   }): Promise<WalletAddressRecord>;
   remove(id: string): Promise<void>;
   setPrimary(userId: string, walletId: string): Promise<WalletAddressRecord>;
+}
+
+/**
+ * Read side of wallet link history. Events are written by the
+ * {@link WalletAddressRepository} adapter in the same transaction as the
+ * wallet create/remove they describe, so history can't drift from wallet rows.
+ */
+export interface WalletLinkHistoryReader {
+  findByUserId(userId: string): Promise<WalletLinkEventRecord[]>;
 }
 
 export interface VerifiedChallenge {

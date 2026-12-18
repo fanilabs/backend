@@ -166,6 +166,7 @@ model User {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   wallets                  WalletAddress[]
+  walletLinkEvents         WalletLinkEvent[]
   refreshTokens            RefreshToken[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
@@ -211,6 +212,30 @@ model WalletAddress {
   // can't express a partial (filtered) unique index, so it exists only in
   // that migration — do not "resolve drift" by dropping it.
   @@map("wallet_addresses")
+}
+
+enum WalletLinkAction {
+  LINKED
+  UNLINKED
+
+  @@map("wallet_link_action")
+}
+
+/// Append-only history of wallet link/unlink events. Deliberately has no FK
+/// to `wallet_addresses`: an unlink deletes the wallet row, and the event must
+/// remain visible after that row is gone.
+model WalletLinkEvent {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  walletId  String           @map("wallet_id")
+  address   String
+  action    WalletLinkAction
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("wallet_link_events")
 }
 
 // ─────────────────────────────────────────────────────────────────────────

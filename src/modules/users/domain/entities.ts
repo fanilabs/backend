@@ -24,3 +24,15 @@ export interface WalletAddressRecord {
   verifiedAt: Date | null;
   createdAt: Date;
 }
+
+export type WalletLinkAction = 'LINKED' | 'UNLINKED';
+
+/** One entry in a user's wallet link history. Outlives the removal of its wallet row. */
+export interface WalletLinkEventRecord {
+  id: string;
+  userId: string;
+  walletId: string;
+  address: string;
+  action: WalletLinkAction;
+  occurredAt: Date;
+}

@@ -30,18 +30,42 @@ export function createPrismaWalletAddressRepository(prisma: PrismaClient): Walle
       return records.map(toDomain);
     },
     async create(input) {
-      const record = await prisma.walletAddress.create({
-        data: {
-          userId: input.userId,
-          address: input.address,
-          isPrimary: input.isPrimary,
-          verifiedAt: input.verifiedAt,
-        },
+      // Wallet row and its LINKED event commit together, or neither does.
+      const record = await prisma.$transaction(async (tx) => {
+        const created = await tx.walletAddress.create({
+          data: {
+            userId: input.userId,
+            address: input.address,
+            isPrimary: input.isPrimary,
+            verifiedAt: input.verifiedAt,
+          },
+        });
+        await tx.walletLinkEvent.create({
+          data: {
+            userId: created.userId,
+            walletId: created.id,
+            address: created.address,
+            action: 'LINKED',
+          },
+        });
+        return created;
       });
       return toDomain(record);
     },
     async remove(id) {
-      await prisma.walletAddress.delete({ where: { id } });
+      // Delete and its UNLINKED event commit together. A concurrent second
+      // delete of the same row fails here, so no duplicate event is written.
+      await prisma.$transaction(async (tx) => {
+        const removed = await tx.walletAddress.delete({ where: { id } });
+        await tx.walletLinkEvent.create({
+          data: {
+            userId: removed.userId,
+            walletId: removed.id,
+            address: removed.address,
+            action: 'UNLINKED',
+          },
+        });
+      });
     },
     async setPrimary(userId, walletId) {
       const [, updated] = await prisma.$transaction([

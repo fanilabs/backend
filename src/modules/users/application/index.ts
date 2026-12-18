@@ -26,6 +26,11 @@ export {
   type UnlinkWalletInput,
 } from './unlink-wallet.js';
 export {
+  createListWalletLinkHistoryUseCase,
+  type ListWalletLinkHistoryDeps,
+  type ListWalletLinkHistoryInput,
+} from './list-wallet-link-history.js';
+export {
   createSetPrimaryWalletUseCase,
   type SetPrimaryWalletDeps,
   type SetPrimaryWalletInput,

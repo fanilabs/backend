@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import {
   createConfirmWalletLinkUseCase,
   createGetMyProfileUseCase,
+  createListWalletLinkHistoryUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
@@ -12,6 +13,7 @@ import {
   createJwtChallengeService,
   createPrismaUserReader,
   createPrismaWalletAddressRepository,
+  createPrismaWalletLinkHistoryReader,
   createStellarSignatureVerifier,
 } from './infrastructure/index.js';
 import { createUsersRoutes } from './interface/routes.js';
@@ -19,6 +21,7 @@ import { createUsersRoutes } from './interface/routes.js';
 export function createUsersModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const userReader = createPrismaUserReader(prisma);
   const walletAddressRepository = createPrismaWalletAddressRepository(prisma);
+  const walletLinkHistoryReader = createPrismaWalletLinkHistoryReader(prisma);
   const challengeService = createJwtChallengeService();
   const signatureVerifier = createStellarSignatureVerifier();
 
@@ -34,6 +37,7 @@ export function createUsersModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       signatureVerifier,
     }),
     listWallets: createListWalletsUseCase({ walletAddressRepository }),
+    listWalletLinkHistory: createListWalletLinkHistoryUseCase({ walletLinkHistoryReader }),
     unlinkWallet: createUnlinkWalletUseCase({ walletAddressRepository }),
     setPrimaryWallet: createSetPrimaryWalletUseCase({ walletAddressRepository }),
   };

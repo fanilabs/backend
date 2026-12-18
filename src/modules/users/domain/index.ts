@@ -1,7 +1,14 @@
-export type { UserRecord, UserRole, WalletAddressRecord } from './entities.js';
+export type {
+  UserRecord,
+  UserRole,
+  WalletAddressRecord,
+  WalletLinkAction,
+  WalletLinkEventRecord,
+} from './entities.js';
 export type {
   UserReader,
   WalletAddressRepository,
+  WalletLinkHistoryReader,
   ChallengeService,
   VerifiedChallenge,
   SignatureVerifier,

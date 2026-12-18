@@ -5,6 +5,7 @@ import type { WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
   createGetMyProfileUseCase,
+  createListWalletLinkHistoryUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
@@ -18,6 +19,7 @@ import {
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
   walletIdParamsSchema,
+  walletLinkHistoryResponseSchema,
   walletResponseSchema,
 } from './schemas.js';
 
@@ -26,6 +28,7 @@ export interface UsersUseCases {
   requestWalletLinkChallenge: ReturnType<typeof createRequestWalletLinkChallengeUseCase>;
   confirmWalletLink: ReturnType<typeof createConfirmWalletLinkUseCase>;
   listWallets: ReturnType<typeof createListWalletsUseCase>;
+  listWalletLinkHistory: ReturnType<typeof createListWalletLinkHistoryUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
 }
@@ -80,6 +83,25 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
       async (request, reply) => {
         const wallets = await useCases.listWallets({ userId: requireUserId(request) });
         void reply.status(200).send(ok(wallets.map(serializeWallet)));
+      },
+    );
+
+    app.get(
+      '/users/me/wallets/history',
+      { preHandler: authenticate, schema: { response: { 200: walletLinkHistoryResponseSchema } } },
+      async (request, reply) => {
+        const events = await useCases.listWalletLinkHistory({ userId: requireUserId(request) });
+        void reply.status(200).send(
+          ok(
+            events.map((event) => ({
+              id: event.id,
+              walletId: event.walletId,
+              address: event.address,
+              action: event.action,
+              occurredAt: event.occurredAt.toISOString(),
+            })),
+          ),
+        );
       },
     );
 
