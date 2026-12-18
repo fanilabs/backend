@@ -78,3 +78,52 @@ export const resetPasswordBodySchema = z.object({
 export const emptyDataResponseSchema = z.object({
   data: z.object({}),
 });
+
+// Machine credentials (issue #842). Scopes are `resource[:action]`-style
+// identifiers; the set is free-form until a resource route consumes them.
+const serviceCredentialName = z.string().trim().min(1).max(100);
+const serviceCredentialScope = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[a-z][a-z0-9_-]*(:[a-z][a-z0-9_-]*)*$/, {
+    message: 'Scope must be lowercase segments separated by ":"',
+  });
+const serviceCredentialScopes = z
+  .array(serviceCredentialScope)
+  .min(1)
+  .max(20)
+  .refine((scopes) => new Set(scopes).size === scopes.length, {
+    message: 'Scopes must be unique',
+  });
+
+export const issueServiceCredentialBodySchema = z.object({
+  name: serviceCredentialName,
+  scopes: serviceCredentialScopes,
+  /** Must be in the future and at most 365 days out (enforced by the use case). */
+  expiresAt: z.string().datetime(),
+});
+export const issueServiceCredentialResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    name: serviceCredentialName,
+    scopes: serviceCredentialScopes,
+    expiresAt: z.string().datetime(),
+    /** Shown only in this response; it cannot be retrieved later. */
+    token: z.string().min(1).max(2048),
+  }),
+});
+
+export const serviceCredentialIdParamsSchema = z.object({ id: z.string().uuid() });
+
+export const authenticateServiceCredentialBodySchema = z.object({
+  credential: opaqueToken,
+});
+export const authenticateServiceCredentialResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    name: serviceCredentialName,
+    scopes: serviceCredentialScopes,
+    expiresAt: z.string().datetime(),
+  }),
+});

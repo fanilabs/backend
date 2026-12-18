@@ -24,3 +24,15 @@ export interface RefreshTokenRecord {
   revokedAt: Date | null;
   createdAt: Date;
 }
+
+/** Admin-issued machine credential (`service_credentials`). Never carries the raw secret. */
+export interface ServiceCredentialRecord {
+  id: string;
+  name: string;
+  tokenHash: string;
+  scopes: string[];
+  expiresAt: Date;
+  revokedAt: Date | null;
+  createdById: string;
+  createdAt: Date;
+}

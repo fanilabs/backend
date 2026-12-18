@@ -140,6 +140,9 @@ Empty dataset:
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |
+| `POST` | `/api/v1/auth/service-credentials` | ADMIN only. Issue a scoped machine credential (`name`, `scopes[]`, `expiresAt` — future, at most 365 days out). Returns `{ "data": { id, name, scopes, expiresAt, token } }` (`201`); `token` is shown once and only its hash is stored |
+| `DELETE` | `/api/v1/auth/service-credentials/:id` | ADMIN only. Revoke one machine credential (`200`, `{ "data": {} }`); sibling credentials are unaffected; idempotent; `404` for unknown ids |
+| `POST` | `/api/v1/auth/service-credentials/authenticate` | Present a machine credential (`credential`); returns `{ "data": { id, name, scopes, expiresAt } }`. Unknown, revoked and expired credentials all return `401` |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |

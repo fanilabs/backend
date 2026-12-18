@@ -1,4 +1,4 @@
-import type { RefreshTokenRecord, User, UserRole } from './entities.js';
+import type { RefreshTokenRecord, ServiceCredentialRecord, User, UserRole } from './entities.js';
 
 /**
  * Every dependency the `auth` application layer needs, expressed as a port
@@ -36,6 +36,19 @@ export interface RefreshTokenRepository {
   findByTokenHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
   revoke(id: string): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
+}
+
+export interface ServiceCredentialRepository {
+  create(input: {
+    name: string;
+    tokenHash: string;
+    scopes: string[];
+    expiresAt: Date;
+    createdById: string;
+  }): Promise<ServiceCredentialRecord>;
+  findById(id: string): Promise<ServiceCredentialRecord | null>;
+  findByTokenHash(tokenHash: string): Promise<ServiceCredentialRecord | null>;
+  revoke(id: string): Promise<void>;
 }
 
 export interface PasswordHasher {

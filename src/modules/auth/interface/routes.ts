@@ -1,16 +1,23 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type {
+  createAuthenticateServiceCredentialUseCase,
+  createIssueServiceCredentialUseCase,
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
+  createRevokeServiceCredentialUseCase,
   createVerifyEmailUseCase,
 } from '../application/index.js';
 import {
+  authenticateServiceCredentialBodySchema,
+  authenticateServiceCredentialResponseSchema,
   emptyDataResponseSchema,
+  issueServiceCredentialBodySchema,
+  issueServiceCredentialResponseSchema,
   loginBodySchema,
   loginResponseSchema,
   logoutBodySchema,
@@ -20,6 +27,7 @@ import {
   registerResponseSchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
+  serviceCredentialIdParamsSchema,
   verifyEmailBodySchema,
 } from './schemas.js';
 
@@ -31,6 +39,9 @@ export interface AuthUseCases {
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
+  issueServiceCredential: ReturnType<typeof createIssueServiceCredentialUseCase>;
+  revokeServiceCredential: ReturnType<typeof createRevokeServiceCredentialUseCase>;
+  authenticateServiceCredential: ReturnType<typeof createAuthenticateServiceCredentialUseCase>;
 }
 
 /**
@@ -113,6 +124,82 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       async (request, reply) => {
         await useCases.resetPassword(request.body);
         void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/service-credentials',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Issues a scoped, expiring machine credential; the token is returned only once. ' +
+            'Errors: 400 VALIDATION_ERROR (bad body, or expiresAt not in the future / more than 365 days out), ' +
+            '401 UNAUTHORIZED, 403 FORBIDDEN.',
+          body: issueServiceCredentialBodySchema,
+          response: { 201: issueServiceCredentialResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.issueServiceCredential({
+          actorId: requireUser(request).id,
+          name: request.body.name,
+          scopes: request.body.scopes,
+          expiresAt: new Date(request.body.expiresAt),
+        });
+        void reply.status(201).send(
+          ok({
+            id: result.id,
+            name: result.name,
+            scopes: result.scopes,
+            expiresAt: result.expiresAt.toISOString(),
+            token: result.token,
+          }),
+        );
+      },
+    );
+
+    app.delete(
+      '/auth/service-credentials/:id',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Revokes one machine credential; sibling credentials are unaffected. ' +
+            'Idempotent for already-revoked credentials. Errors: 401 UNAUTHORIZED, 403 FORBIDDEN, 404 NOT_FOUND.',
+          params: serviceCredentialIdParamsSchema,
+          response: { 200: emptyDataResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        await useCases.revokeServiceCredential({ id: request.params.id });
+        void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/service-credentials/authenticate',
+      {
+        schema: {
+          description:
+            'Presents a machine credential and returns its identity and scopes. ' +
+            'Errors: 400 VALIDATION_ERROR, 401 UNAUTHORIZED (unknown, revoked, or expired credential).',
+          body: authenticateServiceCredentialBodySchema,
+          response: { 200: authenticateServiceCredentialResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.authenticateServiceCredential(request.body);
+        void reply.status(200).send(
+          ok({
+            id: result.id,
+            name: result.name,
+            scopes: result.scopes,
+            expiresAt: result.expiresAt.toISOString(),
+          }),
+        );
       },
     );
   };
