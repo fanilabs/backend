@@ -10,6 +10,11 @@ export {
   type UpdateUserRoleInput,
 } from './update-user-role.js';
 export {
+  createAddDisputeReviewNoteUseCase,
+  type AddDisputeReviewNoteDeps,
+  type AddDisputeReviewNoteInput,
+} from './add-dispute-review-note.js';
+export {
   createListAuditLogUseCase,
   type ListAuditLogDeps,
   type ListAuditLogInput,

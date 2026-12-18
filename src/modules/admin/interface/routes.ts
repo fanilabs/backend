@@ -1,12 +1,21 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
-import type { AdminUser, AuditLogEntry, DisputeReviewItem } from '../domain/index.js';
 import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeReviewItem,
+  DisputeReviewNote,
+} from '../domain/index.js';
+import type {
+  createAddDisputeReviewNoteUseCase,
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
   createUpdateUserRoleUseCase,
 } from '../application/index.js';
 import {
+  addDisputeReviewNoteBodySchema,
+  addDisputeReviewNoteResponseSchema,
+  disputeParamsSchema,
   listAuditLogQuerySchema,
   listAuditLogResponseSchema,
   listOpenDisputesQuerySchema,
@@ -20,6 +29,7 @@ export interface AdminUseCases {
   listOpenDisputes: ReturnType<typeof createListOpenDisputesUseCase>;
   updateUserRole: ReturnType<typeof createUpdateUserRoleUseCase>;
   listAuditLog: ReturnType<typeof createListAuditLogUseCase>;
+  addDisputeReviewNote: ReturnType<typeof createAddDisputeReviewNoteUseCase>;
 }
 
 function serializeDispute(item: DisputeReviewItem) {
@@ -46,6 +56,17 @@ function serializeAuditLogEntry(entry: AuditLogEntry) {
     entityId: entry.entityId,
     metadata: entry.metadata,
     createdAt: entry.createdAt.toISOString(),
+  };
+}
+
+function serializeDisputeReviewNote(note: DisputeReviewNote) {
+  return {
+    id: note.id,
+    chainDeliveryId: note.chainDeliveryId.toString(),
+    authorId: note.authorId,
+    authorLabel: note.authorLabel,
+    body: note.body,
+    createdAt: note.createdAt.toISOString(),
   };
 }
 
@@ -127,6 +148,36 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
           .send(
             ok(items.map(serializeAuditLogEntry), { limit: appliedLimit, nextCursor, totalCount }),
           );
+      },
+    );
+
+    /**
+     * Private review notes: visible only to admins. Dispute participant
+     * endpoints never read this table, so the note never reaches them.
+     * Errors: 400 for an invalid chainDeliveryId or an empty/oversized body;
+     * 401/403 for missing or non-admin credentials; 404 when no dispute has
+     * that chainDeliveryId.
+     */
+    app.post(
+      '/admin/disputes/:chainDeliveryId/notes',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Attaches a private, timestamped review note to a dispute; the author is the calling admin. Notes are never returned by participant-facing endpoints. Responds 400 on an invalid chainDeliveryId or a body that is empty or longer than 2000 characters, and 404 if no dispute has that chainDeliveryId.',
+          params: disputeParamsSchema,
+          body: addDisputeReviewNoteBodySchema,
+          response: { 201: addDisputeReviewNoteResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const note = await useCases.addDisputeReviewNote({
+          actorId: requireUser(request).id,
+          chainDeliveryId: request.params.chainDeliveryId,
+          body: request.body.body,
+        });
+        void reply.status(201).send(ok(serializeDisputeReviewNote(note)));
       },
     );
   };

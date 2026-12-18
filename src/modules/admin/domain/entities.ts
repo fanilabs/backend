@@ -26,3 +26,12 @@ export interface AuditLogEntry {
   metadata: Record<string, unknown> | null;
   createdAt: Date;
 }
+
+export interface DisputeReviewNote {
+  id: string;
+  chainDeliveryId: bigint;
+  authorId: string | null;
+  authorLabel: string;
+  body: string;
+  createdAt: Date;
+}

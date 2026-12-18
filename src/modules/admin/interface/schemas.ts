@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { chainId } from '../../../shared/validation/chain-id.js';
 
 const MAX_ENTITY_TYPE_LENGTH = 100;
+const MAX_DISPUTE_REVIEW_NOTE_LENGTH = 2000;
 
 const disputeStatus = z.enum(['OPEN', 'RESOLVED_REFUND', 'RESOLVED_PAYOUT', 'SPLIT']);
 const userRole = z.enum(['CUSTOMER', 'COURIER', 'FLEET_MANAGER', 'ADMIN']);
@@ -44,6 +46,31 @@ export const listOpenDisputesResponseSchema = z.object({
 });
 
 export const userIdParamsSchema = z.object({ id: z.string().uuid() });
+
+export const disputeParamsSchema = z.object({
+  chainDeliveryId: chainId.transform((val, ctx) => {
+    try {
+      return BigInt(val);
+    } catch {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid chain delivery ID' });
+      return z.NEVER;
+    }
+  }),
+});
+
+export const addDisputeReviewNoteBodySchema = z.object({
+  body: z.string().trim().min(1).max(MAX_DISPUTE_REVIEW_NOTE_LENGTH),
+});
+export const addDisputeReviewNoteResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    authorId: z.string().uuid().nullable(),
+    authorLabel: z.string().max(255),
+    body: z.string().max(MAX_DISPUTE_REVIEW_NOTE_LENGTH),
+    createdAt: z.string().datetime(),
+  }),
+});
 
 export const updateUserRoleBodySchema = z.object({ role: userRole });
 export const updateUserRoleResponseSchema = z.object({
