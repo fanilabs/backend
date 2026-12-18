@@ -17,18 +17,15 @@ export {
   type SyncDeliveryFromEventDeps,
 } from './sync-delivery-from-event.js';
 export {
-  createSummarizeInboundDeliveriesUseCase,
-  type SummarizeInboundDeliveriesDeps,
-  type InboundDeliverySummary,
-} from './summarize-inbound-deliveries.js';
+  createLookupDeliveriesUseCase,
+  type DeliveryLookupResult,
+  type LookupDeliveriesDeps,
+} from './lookup-deliveries.js';
 export {
-  createSummarizeTransitDurationsUseCase,
-  type SummarizeTransitDurationsDeps,
-  type TransitDurationSummary,
-} from './summarize-transit-durations.js';
+  createGetDeliveredWeightByCategoryUseCase,
+  type GetDeliveredWeightByCategoryDeps,
+} from './get-delivered-weight-by-category.js';
 export {
-  createSummarizeSenderCohortsUseCase,
-  type SummarizeSenderCohortsDeps,
-  type SenderCohort,
-  type SenderCohortMember,
-} from './summarize-sender-cohorts.js';
+  createListTimestampConflictsUseCase,
+  type ListTimestampConflictsDeps,
+} from './list-timestamp-conflicts.js';

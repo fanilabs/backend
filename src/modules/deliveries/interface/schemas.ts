@@ -58,119 +58,71 @@ const deliveryDto = z.object({
  *   GET /deliveries?driverAddress=G...&status=DELIVERED
  *   -> 200 { "data": [] }
  */
-export const listDeliveriesQuerySchema = z.object({
-  senderAddress: stellarAddress.optional(),
-  recipientAddress: stellarAddress.optional(),
-  driverAddress: stellarAddress.optional(),
-  status: deliveryStatus.optional(),
-});
+export const listDeliveriesQuerySchema = z
+  .object({
+    senderAddress: stellarAddress.optional(),
+    recipientAddress: stellarAddress.optional(),
+    driverAddress: stellarAddress.optional(),
+    status: deliveryStatus.optional(),
+    /** Inclusive lower bound on `createdAtChain` (UTC ISO-8601, e.g. `2024-01-15T00:00:00Z`). */
+    createdAfter: z.string().datetime().optional(),
+    /** Exclusive upper bound on `createdAtChain` (UTC ISO-8601). */
+    createdBefore: z.string().datetime().optional(),
+  })
+  // An interval whose lower bound is not strictly before its upper bound
+  // (inclusive start, exclusive end) can never match a row, so reject it.
+  .refine(
+    (query) =>
+      query.createdAfter === undefined ||
+      query.createdBefore === undefined ||
+      new Date(query.createdAfter).getTime() < new Date(query.createdBefore).getTime(),
+    {
+      message: 'createdAfter must be earlier than createdBefore',
+      path: ['createdBefore'],
+    },
+  );
 export const listDeliveriesResponseSchema = z.object({ data: z.array(deliveryDto) });
 
 /**
- * `GET /deliveries/analytics/corridors`: one entry per ordered
- * origin -> destination pair that has at least one delivery. Direction is
- * significant: `Lagos -> Accra` and `Accra -> Lagos` are separate corridors.
+ * Query for `GET /deliveries/search/cargo-requirements`: finds PENDING
+ * deliveries that a vehicle with the given handling constraints can carry.
+ * Every field is optional and combines as an intersection with the others.
+ * `fragile` is a query-string boolean (`true` | `false`). `maxWeightGrams` is
+ * an inclusive limit: a shipment exactly at the limit is included.
  *
  * Example:
- *   GET /deliveries/analytics/corridors
- *   -> 200 { "data": [ { "origin": "Accra", "destination": "Lagos", "count": 3 },
- *                      { "origin": "Lagos", "destination": "Accra", "count": 5 } ] }
- *
- * An empty dataset responds `200` with `{ "data": [] }`.
+ *   GET /deliveries/search/cargo-requirements?fragile=true&maxWeightGrams=5000
+ *   -> 200 { "data": [ ...PENDING, fragile deliveries with weightGrams <= 5000... ] }
  */
-export const routeCorridorsResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      origin: z.string().max(256),
-      destination: z.string().max(256),
-      count: z.number().int().nonnegative(),
-    }),
-  ),
-});
-
-/**
- * `GET /deliveries/analytics/inbound?recipientAddress=G...`: inbound delivery
- * counts for one recipient wallet, grouped by status. Only deliveries where
- * the wallet is the recipient are counted; deliveries where it is only the
- * sender are excluded. Every status key is always present.
- *
- * Example:
- *   GET /deliveries/analytics/inbound?recipientAddress=G...
- *   -> 200 { "data": { "recipientAddress": "G...",
- *                      "counts": { "PENDING": 1, "ACTIVE": 0, "IN_TRANSIT": 2,
- *                                  "DELIVERED": 4, "DISPUTED": 0, "CANCELLED": 0 } } }
- *
- * A wallet with no inbound deliveries returns all counts as `0` with `200`.
- * A missing or malformed `recipientAddress` returns `400 VALIDATION_ERROR`.
- */
-export const inboundSummaryQuerySchema = z.object({ recipientAddress: stellarAddress });
-export const inboundSummaryResponseSchema = z.object({
-  data: z.object({
-    recipientAddress: stellarAddress,
-    counts: z.object({
-      PENDING: z.number().int().nonnegative(),
-      ACTIVE: z.number().int().nonnegative(),
-      IN_TRANSIT: z.number().int().nonnegative(),
-      DELIVERED: z.number().int().nonnegative(),
-      DISPUTED: z.number().int().nonnegative(),
-      CANCELLED: z.number().int().nonnegative(),
-    }),
-  }),
-});
-
-/**
- * `GET /deliveries/analytics/transit-durations`: median and 90th-percentile
- * time from `transitStartedAt` to `deliveredAt`, across completed trips only.
- * Durations are in milliseconds. `sampleSize` is the number of trips used, so
- * clients can judge how much weight the percentiles carry.
- *
- * Example:
- *   GET /deliveries/analytics/transit-durations
- *   -> 200 { "data": { "sampleSize": 4, "medianMs": 5400000, "p90Ms": 16200000 } }
- *
- * With no completed trips: 200 { "data": { "sampleSize": 0, "medianMs": null, "p90Ms": null } }
- */
-export const transitDurationsResponseSchema = z.object({
-  data: z.object({
-    sampleSize: z.number().int().nonnegative(),
-    medianMs: z.number().int().nonnegative().nullable(),
-    p90Ms: z.number().int().nonnegative().nullable(),
-  }),
-});
-
-/**
- * `GET /deliveries/analytics/sender-cohorts`: senders grouped by the UTC month
- * of their first shipment. Each sender reports `subsequentActiveMonths`, the
- * number of later calendar months in which they shipped again. Multiple
- * shipments by one sender within one month count once.
- *
- * Example:
- *   GET /deliveries/analytics/sender-cohorts
- *   -> 200 { "data": [
- *        { "firstShipmentMonth": "2026-01", "senderCount": 2,
- *          "senders": [
- *            { "senderAddress": "G...A", "subsequentActiveMonths": 0 },
- *            { "senderAddress": "G...B", "subsequentActiveMonths": 2 } ] } ] }
- *
- * An empty dataset responds `200` with `{ "data": [] }`.
- */
-export const senderCohortsResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      firstShipmentMonth: z.string().regex(/^\d{4}-\d{2}$/),
-      senderCount: z.number().int().nonnegative(),
-      senders: z.array(
-        z.object({
-          senderAddress: z.string(),
-          subsequentActiveMonths: z.number().int().nonnegative(),
-        }),
-      ),
-    }),
-  ),
+export const cargoRequirementsQuerySchema = z.object({
+  cargoCategory: cargoCategory.optional(),
+  fragile: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  maxWeightGrams: z.coerce.number().int().positive().optional(),
 });
 
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
+
+/** Ordered lifecycle milestones recorded for one delivery (chronological). */
+export const deliveryMilestonesResponseSchema = z.object({
+  data: z.object({
+    chainDeliveryId: z.string(),
+    milestones: z.array(
+      z.object({
+        milestone: z.enum(['CREATED', 'TRANSIT_STARTED', 'DELIVERED']),
+        occurredAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
+/** Pending, unassigned deliveries grouped by pickup location (origin). */
+export const unassignedByOriginResponseSchema = z.object({
+  data: z.array(z.object({ origin: z.string(), deliveries: z.array(deliveryDto) })),
+});
 
 export const transactionResponseSchema = z.object({
   data: z.object({ xdr: z.string().max(MAX_XDR_LENGTH) }),
