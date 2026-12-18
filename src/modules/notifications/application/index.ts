@@ -21,6 +21,13 @@ export {
   type GetNotificationInput,
 } from './get-notification.js';
 export {
+  createGetOldestPendingNotificationsUseCase,
+  type GetOldestPendingNotificationsDeps,
+  type GetOldestPendingNotificationsInput,
+  type GetOldestPendingNotificationsResult,
+  type OldestPendingNotificationEntry,
+} from './get-oldest-pending-notifications.js';
+export {
   createMarkNotificationsReadUseCase,
   type MarkNotificationsReadDeps,
   type MarkNotificationsReadInput,

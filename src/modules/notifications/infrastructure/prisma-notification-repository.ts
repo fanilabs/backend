@@ -70,6 +70,18 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
       return records.map(toDomain);
     },
 
+    async findOldestPendingByChannel(userId) {
+      // Served by the (userId, status, createdAt DESC) index (#367).
+      const groups = await prisma.notification.groupBy({
+        by: ['channel'],
+        where: { userId, status: 'PENDING' },
+        _min: { createdAt: true },
+      });
+      return groups.flatMap((group) =>
+        group._min.createdAt ? [{ channel: group.channel, createdAt: group._min.createdAt }] : [],
+      );
+    },
+
     async markAllRead(userId) {
       const result = await prisma.notification.updateMany({
         where: { userId, readAt: null },

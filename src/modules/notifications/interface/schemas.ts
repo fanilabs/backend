@@ -82,6 +82,23 @@ export const listNotificationsResponseSchema = z.object({
   }),
 });
 
+/**
+ * GET /notifications/oldest-pending — one entry per channel, always all three
+ * (EMAIL, SMS, PUSH). `oldestPendingCreatedAt` and `ageSeconds` are `null`
+ * for a channel with no PENDING rows. Takes no input.
+ */
+export const oldestPendingNotificationsResponseSchema = z.object({
+  data: z.object({
+    channels: z.array(
+      z.object({
+        channel: notificationChannel,
+        oldestPendingCreatedAt: z.string().datetime().nullable(),
+        ageSeconds: z.number().int().nonnegative().nullable(),
+      }),
+    ),
+  }),
+});
+
 export const notificationIdParamsSchema = z.object({ id: z.string().uuid() });
 export const getNotificationResponseSchema = z.object({ data: notificationDto });
 export const markNotificationsReadResponseSchema = z.object({

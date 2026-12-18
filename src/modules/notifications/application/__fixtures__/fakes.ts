@@ -70,6 +70,17 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
 
       return results.slice(0, filter.limit);
     },
+    async findOldestPendingByChannel(userId) {
+      const oldest = new Map<string, { channel: Notification['channel']; createdAt: Date }>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId || n.status !== 'PENDING') continue;
+        const current = oldest.get(n.channel);
+        if (!current || n.createdAt < current.createdAt) {
+          oldest.set(n.channel, { channel: n.channel, createdAt: n.createdAt });
+        }
+      }
+      return [...oldest.values()];
+    },
     async markAllRead(userId) {
       const readAt = new Date();
       let count = 0;
