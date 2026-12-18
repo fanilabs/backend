@@ -10,6 +10,9 @@ export interface Fleet {
   updatedAt: Date;
 }
 
+/** Mirrors the reputation module's `DriverTier` (`prisma/schema.prisma`). */
+export type DriverTier = 'BRONZE' | 'SILVER' | 'GOLD';
+
 export type ChainFleetRecord = Pick<Fleet, 'chainFleetId' | 'ownerAddress' | 'treasuryAddress'>;
 
 export interface FleetDriver {

@@ -102,6 +102,18 @@ export const listFleetsWithoutActiveDriversResponseSchema = z.object({
   }),
 });
 
+export const fleetDriverTierMixResponseSchema = z.object({
+  data: z.object({
+    totalActiveDrivers: z.number().int(),
+    tiers: z.object({
+      BRONZE: z.number().int(),
+      SILVER: z.number().int(),
+      GOLD: z.number().int(),
+    }),
+    missingProfiles: z.number().int(),
+  }),
+});
+
 export const payoutAddressParamsSchema = z.object({ chainFleetId, driverAddress: stellarAddress });
 export const payoutAddressResponseSchema = z.object({
   data: z.object({ payoutAddress: z.string().max(MAX_ADDRESS_LENGTH) }),

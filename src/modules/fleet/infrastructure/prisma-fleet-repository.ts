@@ -161,6 +161,29 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
       return { fleets: records.map(toFleet), totalCount };
     },
 
+    async listActiveMemberTiers(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: { id: true },
+      });
+      if (!fleet) return null;
+
+      const members = await prisma.fleetDriver.findMany({
+        where: { fleetId: fleet.id, status: 'ACTIVE', removedAt: null },
+        select: { driverAddress: true },
+      });
+      if (members.length === 0) return [];
+
+      // `FleetDriver` and `DriverProfile` share only the address, with no
+      // foreign key, so the tier is resolved with a second lookup.
+      const profiles = await prisma.driverProfile.findMany({
+        where: { address: { in: members.map((member) => member.driverAddress) } },
+        select: { address: true, tier: true },
+      });
+      const tierByAddress = new Map(profiles.map((profile) => [profile.address, profile.tier]));
+      return members.map((member) => tierByAddress.get(member.driverAddress) ?? null);
+    },
+
     async listInvitationRecords(chainFleetId) {
       const fleet = await prisma.fleet.findUnique({
         where: { chainFleetId },

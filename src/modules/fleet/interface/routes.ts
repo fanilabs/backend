@@ -5,6 +5,7 @@ import type {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetFleetDriverTierMixUseCase,
   createGetFleetInvitationCohortsUseCase,
   createGetSharedFleetDriversUseCase,
   createListFleetsWithoutActiveDriversUseCase,
@@ -14,6 +15,7 @@ import {
   addDriverToFleetBodySchema,
   fleetIdParamsSchema,
   getFleetQuerySchema,
+  fleetDriverTierMixResponseSchema,
   fleetInvitationCohortsResponseSchema,
   getFleetResponseSchema,
   listFleetsWithoutActiveDriversQuerySchema,
@@ -33,6 +35,7 @@ export interface FleetUseCases {
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
   getSharedFleetDrivers: ReturnType<typeof createGetSharedFleetDriversUseCase>;
   getFleetInvitationCohorts: ReturnType<typeof createGetFleetInvitationCohortsUseCase>;
+  getFleetDriverTierMix: ReturnType<typeof createGetFleetDriverTierMixUseCase>;
   listFleetsWithoutActiveDrivers: ReturnType<typeof createListFleetsWithoutActiveDriversUseCase>;
   buildTransactions: ReturnType<typeof createBuildFleetTransactionsUseCases>;
 }
@@ -119,6 +122,26 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
             totalCount: page.totalCount,
           }),
         );
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/driver-tier-mix',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            "Counts the fleet's active drivers by reputation tier. Active drivers without a driver profile are reported separately as missingProfiles.",
+          params: fleetIdParamsSchema,
+          response: { 200: fleetDriverTierMixResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getFleetDriverTierMix({
+          chainFleetId: BigInt(request.params.chainFleetId),
+        });
+        void reply.status(200).send(ok(result));
       },
     );
 

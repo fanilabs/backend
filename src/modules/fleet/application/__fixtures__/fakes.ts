@@ -55,6 +55,15 @@ export function createInMemoryFleetRepository(): FleetRepository & {
         totalCount: all.length,
       };
     },
+    async listActiveMemberTiers(chainFleetId) {
+      // The fake has no reputation store, so every active member reads as
+      // having no profile.
+      const row = fleets.get(key(chainFleetId));
+      if (!row) return null;
+      return row.drivers
+        .filter((d) => d.status === 'ACTIVE' && d.removedAt === null)
+        .map(() => null);
+    },
     async listInvitationRecords(chainFleetId) {
       const row = fleets.get(key(chainFleetId));
       if (!row) return null;

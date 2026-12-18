@@ -1,5 +1,6 @@
 export type {
   ChainFleetRecord,
+  DriverTier,
   Fleet,
   FleetDriver,
   FleetDriverStatus,

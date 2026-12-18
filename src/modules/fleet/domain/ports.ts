@@ -1,5 +1,6 @@
 import type {
   ChainFleetRecord,
+  DriverTier,
   Fleet,
   FleetInvitationRecord,
   FleetWithDrivers,
@@ -64,6 +65,10 @@ export interface FleetRepository {
    * fleets and fleets whose drivers have all been removed are included.
    * Newest first, offset-paginated. */
   listFleetsWithoutActiveDrivers(options: OffsetPaginationOptions): Promise<FleetPage>;
+  /** Returns one entry per active member of the fleet: that driver's reputation
+   * tier, or `null` when the driver has no reputation profile. Returns `null`
+   * when no fleet is indexed for `chainFleetId`. */
+  listActiveMemberTiers(chainFleetId: bigint): Promise<(DriverTier | null)[] | null>;
   /** Returns every invitation recorded for the fleet, including drivers since
    * removed. Returns `null` when no fleet is indexed for `chainFleetId`. */
   listInvitationRecords(chainFleetId: bigint): Promise<FleetInvitationRecord[] | null>;

@@ -7,6 +7,7 @@ import {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetFleetDriverTierMixUseCase,
   createGetFleetInvitationCohortsUseCase,
   createGetSharedFleetDriversUseCase,
   createListFleetsWithoutActiveDriversUseCase,
@@ -54,6 +55,7 @@ export function createFleetModule(prisma: PrismaClient): FastifyPluginAsyncZod {
     getPayoutAddress: createGetPayoutAddressUseCase({ contractReader: contractClient }),
     getSharedFleetDrivers: createGetSharedFleetDriversUseCase({ fleetRepository }),
     getFleetInvitationCohorts: createGetFleetInvitationCohortsUseCase({ fleetRepository }),
+    getFleetDriverTierMix: createGetFleetDriverTierMixUseCase({ fleetRepository }),
     listFleetsWithoutActiveDrivers: createListFleetsWithoutActiveDriversUseCase({
       fleetRepository,
     }),

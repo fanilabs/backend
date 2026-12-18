@@ -14,6 +14,12 @@ export {
   type SyncFleetFromEventDeps,
 } from './sync-fleet-from-event.js';
 export {
+  createGetFleetDriverTierMixUseCase,
+  type FleetDriverTierMixResult,
+  type GetFleetDriverTierMixDeps,
+  type GetFleetDriverTierMixInput,
+} from './get-fleet-driver-tier-mix.js';
+export {
   createListFleetsWithoutActiveDriversUseCase,
   type ListFleetsWithoutActiveDriversDeps,
   type ListFleetsWithoutActiveDriversInput,
