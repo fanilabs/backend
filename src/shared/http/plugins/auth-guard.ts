@@ -81,7 +81,7 @@ export const authGuard = {
 
     let claims;
     try {
-      claims = verifyAccessToken(token);
+      claims = verifyAccessToken(extractBearerToken(request) ?? '');
     } catch {
       throw new UnauthorizedError('Invalid or expired access token');
     }

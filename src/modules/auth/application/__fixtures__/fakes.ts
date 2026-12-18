@@ -88,6 +88,14 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
       }
       return null;
     },
+    async listActiveForUser(userId, now) {
+      return [...records.values()]
+        .filter(
+          (record) =>
+            record.userId === userId && record.revokedAt === null && record.expiresAt > now,
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    },
     async revoke(id) {
       const record = records.get(id);
       if (record) record.revokedAt = new Date();

@@ -140,6 +140,7 @@ Empty dataset:
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |
+| `GET` | `/api/v1/auth/sessions` | List the authenticated user's sessions that can still refresh (not revoked, not expired). Returns `{ "data": { "sessions": [{ "id", "createdAt", "expiresAt" }] } }`, newest first. `id` is an opaque identifier; no token material is returned. Requires `Authorization: Bearer <access token>`; missing or invalid tokens get `401 UNAUTHORIZED`. |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |

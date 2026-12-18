@@ -62,6 +62,18 @@ export const logoutBodySchema = z.object({
   refreshToken: opaqueToken,
 });
 
+export const sessionListResponseSchema = z.object({
+  data: z.object({
+    sessions: z.array(
+      z.object({
+        id: z.string().uuid(),
+        createdAt: z.string().datetime(),
+        expiresAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
 export const verifyEmailBodySchema = z.object({
   token: opaqueToken,
 });

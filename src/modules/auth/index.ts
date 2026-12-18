@@ -4,6 +4,7 @@ import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
   createLoginUseCase,
+  createListSessionsUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
@@ -58,6 +59,10 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       clock: { now: () => new Date() },
     }),
     logout: createLogoutUseCase({ refreshTokenRepository, tokenService }),
+    listSessions: createListSessionsUseCase({
+      refreshTokenRepository,
+      clock: { now: () => new Date() },
+    }),
     verifyEmail: createVerifyEmailUseCase({ userRepository, tokenService }),
     requestPasswordReset: createRequestPasswordResetUseCase({
       userRepository,
