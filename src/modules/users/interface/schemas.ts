@@ -43,3 +43,8 @@ export const listWalletsResponseSchema = z.object({ data: z.array(walletDto) });
 export const walletIdParamsSchema = z.object({ id: z.string().uuid() });
 
 export const emptyDataResponseSchema = z.object({ data: z.object({}) });
+
+/** Credential-free: only the event id and its timestamp are exposed. */
+export const listSignInEventsResponseSchema = z.object({
+  data: z.array(z.object({ id: z.string().uuid(), signedInAt: z.string().datetime() })),
+});

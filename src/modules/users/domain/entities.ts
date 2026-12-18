@@ -24,3 +24,9 @@ export interface WalletAddressRecord {
   verifiedAt: Date | null;
   createdAt: Date;
 }
+
+export interface SignInEventRecord {
+  id: string;
+  userId: string;
+  createdAt: Date;
+}

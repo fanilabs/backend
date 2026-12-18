@@ -38,6 +38,11 @@ export interface RefreshTokenRepository {
   revokeAllForUser(userId: string): Promise<void>;
 }
 
+export interface SignInEventRepository {
+  /** Records a successful sign-in and prunes the user's history to its bound. */
+  record(input: { userId: string }): Promise<void>;
+}
+
 export interface PasswordHasher {
   hash(plain: string): Promise<string>;
   compare(plain: string, hash: string): Promise<boolean>;

@@ -15,6 +15,7 @@ import {
   createBcryptPasswordHasher,
   createJwtTokenService,
   createPrismaRefreshTokenRepository,
+  createPrismaSignInEventRepository,
   createPrismaUserRepository,
   selectMailer,
 } from './infrastructure/index.js';
@@ -31,6 +32,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const config = getConfig();
   const userRepository = createPrismaUserRepository(prisma);
   const refreshTokenRepository = createPrismaRefreshTokenRepository(prisma);
+  const signInEventRepository = createPrismaSignInEventRepository(prisma);
   const passwordHasher = createBcryptPasswordHasher();
   const tokenService = createJwtTokenService();
   // Selects the configured provider: `logger` in dev/test, the real
@@ -50,6 +52,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+      signInEventRepository,
     }),
     refreshSession: createRefreshSessionUseCase({
       userRepository,

@@ -1,7 +1,12 @@
-import type { UserRecord, WalletAddressRecord } from './entities.js';
+import type { SignInEventRecord, UserRecord, WalletAddressRecord } from './entities.js';
 
 export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
+}
+
+export interface SignInEventReader {
+  /** Most recent first. */
+  listRecentByUserId(userId: string, limit: number): Promise<SignInEventRecord[]>;
 }
 
 export interface WalletAddressRepository {

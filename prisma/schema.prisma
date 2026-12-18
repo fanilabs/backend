@@ -167,6 +167,7 @@ model User {
 
   wallets                  WalletAddress[]
   refreshTokens            RefreshToken[]
+  signInEvents             SignInEvent[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   auditLogs                AuditLog[]
@@ -211,6 +212,20 @@ model WalletAddress {
   // can't express a partial (filtered) unique index, so it exists only in
   // that migration — do not "resolve drift" by dropping it.
   @@map("wallet_addresses")
+}
+
+/// A successful email/password sign-in. Rows are pruned per user so only the
+/// most recent N remain (see the auth module's sign-in event repository).
+/// Carries no credentials, tokens or IP data.
+model SignInEvent {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("sign_in_events")
 }
 
 // ─────────────────────────────────────────────────────────────────────────

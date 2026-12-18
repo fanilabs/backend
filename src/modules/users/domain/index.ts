@@ -1,5 +1,6 @@
-export type { UserRecord, UserRole, WalletAddressRecord } from './entities.js';
+export type { SignInEventRecord, UserRecord, UserRole, WalletAddressRecord } from './entities.js';
 export type {
+  SignInEventReader,
   UserReader,
   WalletAddressRepository,
   ChallengeService,

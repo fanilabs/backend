@@ -5,6 +5,7 @@ import type { WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
   createGetMyProfileUseCase,
+  createListSignInEventsUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
@@ -13,6 +14,7 @@ import type {
 import {
   confirmWalletBodySchema,
   emptyDataResponseSchema,
+  listSignInEventsResponseSchema,
   listWalletsResponseSchema,
   profileResponseSchema,
   requestChallengeBodySchema,
@@ -28,6 +30,7 @@ export interface UsersUseCases {
   listWallets: ReturnType<typeof createListWalletsUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
+  listSignInEvents: ReturnType<typeof createListSignInEventsUseCase>;
 }
 
 function serializeWallet(wallet: WalletAddressRecord) {
@@ -70,6 +73,22 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
               verifiedAt: wallet.verifiedAt?.toISOString() ?? null,
             })),
           }),
+        );
+      },
+    );
+
+    app.get(
+      '/users/me/sign-ins',
+      { preHandler: authenticate, schema: { response: { 200: listSignInEventsResponseSchema } } },
+      async (request, reply) => {
+        const events = await useCases.listSignInEvents({ userId: requireUserId(request) });
+        void reply.status(200).send(
+          ok(
+            events.map((event) => ({
+              id: event.id,
+              signedInAt: event.createdAt.toISOString(),
+            })),
+          ),
         );
       },
     );
