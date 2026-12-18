@@ -45,7 +45,12 @@ export const listOpenDisputesResponseSchema = z.object({
 
 export const userIdParamsSchema = z.object({ id: z.string().uuid() });
 
-export const updateUserRoleBodySchema = z.object({ role: userRole });
+export const updateUserRoleBodySchema = z.object({
+  role: userRole,
+  /** Operator justification, retained in the `user.role_updated` audit entry.
+   * Required: the audit trail must say why a privilege change was authorized. */
+  reason: z.string().trim().min(1).max(500),
+});
 export const updateUserRoleResponseSchema = z.object({
   data: z.object({ id: z.string().uuid(), email: z.string().max(254), role: userRole }),
 });

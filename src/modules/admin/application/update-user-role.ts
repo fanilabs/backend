@@ -24,6 +24,8 @@ export interface UpdateUserRoleInput {
   actorId: string;
   userId: string;
   role: UserRole;
+  /** Operator justification; stored in the audit entry's metadata. */
+  reason: string;
 }
 
 /**
@@ -72,7 +74,7 @@ export function createUpdateUserRoleUseCase(deps: UpdateUserRoleDeps) {
           action: 'user.role_updated',
           entityType: 'User',
           entityId: input.userId,
-          metadata: { previousRole: target.role, newRole: input.role },
+          metadata: { previousRole: target.role, newRole: input.role, reason: input.reason },
         });
 
         return { ...target, role: input.role };

@@ -95,6 +95,7 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
           actorId: requireUser(request).id,
           userId: request.params.id,
           role: request.body.role,
+          reason: request.body.reason,
         });
         void reply.status(200).send(ok(serializeUser(user)));
       },
