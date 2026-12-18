@@ -6,6 +6,7 @@ import { BlockchainError } from '../../shared/errors/index.js';
 import {
   createBuildReputationTransactionsUseCases,
   createGetDriverProfileUseCase,
+  createGetDriverScorePercentileUseCase,
   createListDriverProfilesUseCase,
   createSyncReputationFromEventUseCase,
 } from './application/index.js';
@@ -79,6 +80,7 @@ export function createReputationModule(prisma: PrismaClient): FastifyPluginAsync
 
   const useCases = {
     getDriverProfile: createGetDriverProfileUseCase({ driverProfileRepository }),
+    getDriverScorePercentile: createGetDriverScorePercentileUseCase({ driverProfileRepository }),
     listDriverProfiles: createListDriverProfilesUseCase({ driverProfileRepository }),
     buildTransactions: createBuildReputationTransactionsUseCases({
       transactionBuilder: contractClient,

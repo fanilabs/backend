@@ -368,6 +368,12 @@ Accounts are grouped into cohorts by the UTC calendar day they were created. The
 
 Response: `{ "data": { "disputeId", "chainDeliveryId", "events": [ { "type", "occurredAt", ... } ] } }`.
 
+### Reputation
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/drivers/:address/reputation/percentile` | Score percentile of a registered driver. `:address` is a Stellar `G…` public key. Returns `{ "data": { "address", "reputationScore", "percentile" } }`, where `percentile` is the fraction of registered drivers whose `reputationScore` is at or below this driver's score, in (0, 1]. Drivers with equal scores get the same value. `400 VALIDATION_ERROR` for a malformed address; `404 NOT_FOUND` if no driver profile exists for the address. |
+
 ## Prisma / database error mapping
 
 The shared error handler (`src/shared/errors/error-handler.ts`) translates Prisma errors into the standard error envelope. The table below lists every Prisma code that currently has an explicit mapping; the contract is asserted by `src/shared/errors/error-handler.spec.ts`.

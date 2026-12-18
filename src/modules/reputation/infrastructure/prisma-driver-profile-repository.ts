@@ -31,6 +31,14 @@ export function createPrismaDriverProfileRepository(prisma: PrismaClient): Drive
       return rows.map(toDomain);
     },
 
+    async countAll() {
+      return prisma.driverProfile.count();
+    },
+
+    async countWithScoreAtOrBelow(reputationScore) {
+      return prisma.driverProfile.count({ where: { reputationScore: { lte: reputationScore } } });
+    },
+
     async upsert(address, fields) {
       const data = {
         reputationScore: fields.reputationScore,

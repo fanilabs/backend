@@ -13,3 +13,9 @@ export {
 } from './sync-reputation-from-event.js';
 
 export { createListDriverProfilesUseCase } from './list-driver-profiles.js';
+export {
+  createGetDriverScorePercentileUseCase,
+  type DriverScorePercentile,
+  type GetDriverScorePercentileDeps,
+  type GetDriverScorePercentileInput,
+} from './get-driver-score-percentile.js';

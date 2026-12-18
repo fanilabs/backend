@@ -36,6 +36,21 @@ const driverProfileDto = z.object({
 export const driverAddressParamsSchema = z.object({ address: stellarAddress });
 export const getDriverProfileResponseSchema = z.object({ data: driverProfileDto });
 
+const driverScorePercentileDto = z.object({
+  address: z.string(),
+  reputationScore: z.number().int(),
+  percentile: z
+    .number()
+    .gt(0)
+    .max(1)
+    .describe(
+      'Fraction of registered drivers whose reputationScore is at or below the score of the requested driver, from above 0 to 1. Drivers with equal scores receive the same value.',
+    ),
+});
+export const getDriverScorePercentileResponseSchema = z.object({
+  data: driverScorePercentileDto,
+});
+
 export const registerDriverBodySchema = z.object({
   driverAddress: stellarAddress,
 });

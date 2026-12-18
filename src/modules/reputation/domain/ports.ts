@@ -16,6 +16,8 @@ export interface DriverProfileUpsertFields {
 export interface DriverProfileRepository {
   findByAddress(address: string): Promise<DriverProfile | null>;
   list(input: { after?: string; limit: number; tier?: DriverTier }): Promise<DriverProfile[]>;
+  countAll(): Promise<number>;
+  countWithScoreAtOrBelow(reputationScore: number): Promise<number>;
   upsert(address: string, fields: DriverProfileUpsertFields): Promise<void>;
 }
 

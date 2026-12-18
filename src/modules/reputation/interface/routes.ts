@@ -4,11 +4,13 @@ import type { DriverProfile } from '../domain/index.js';
 import type {
   createBuildReputationTransactionsUseCases,
   createGetDriverProfileUseCase,
+  createGetDriverScorePercentileUseCase,
   createListDriverProfilesUseCase,
 } from '../application/index.js';
 import {
   driverAddressParamsSchema,
   getDriverProfileResponseSchema,
+  getDriverScorePercentileResponseSchema,
   listDriverProfilesQuerySchema,
   listDriverProfilesResponseSchema,
   registerDriverBodySchema,
@@ -18,6 +20,7 @@ import {
 
 export interface ReputationUseCases {
   getDriverProfile: ReturnType<typeof createGetDriverProfileUseCase>;
+  getDriverScorePercentile: ReturnType<typeof createGetDriverScorePercentileUseCase>;
   listDriverProfiles: ReturnType<typeof createListDriverProfilesUseCase>;
   buildTransactions: ReturnType<typeof createBuildReputationTransactionsUseCases>;
 }
@@ -53,6 +56,20 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       async (request, reply) => {
         const profile = await useCases.getDriverProfile({ address: request.params.address });
         void reply.status(200).send(ok(serializeDriverProfile(profile)));
+      },
+    );
+
+    app.get(
+      '/drivers/:address/reputation/percentile',
+      {
+        schema: {
+          params: driverAddressParamsSchema,
+          response: { 200: getDriverScorePercentileResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getDriverScorePercentile({ address: request.params.address });
+        void reply.status(200).send(ok(result));
       },
     );
 
