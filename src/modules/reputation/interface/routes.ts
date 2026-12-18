@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
 import type { DriverProfile } from '../domain/index.js';
 import type {
@@ -25,6 +26,31 @@ export interface ReputationUseCases {
 const SCORE_BUCKET_SIZE = 10;
 const SCORE_BUCKET_COUNT = 100 / SCORE_BUCKET_SIZE;
 
+const LEADERBOARD_DEFAULT_LIMIT = 10;
+const LEADERBOARD_MAX_LIMIT = 100;
+
+const leaderboardQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(LEADERBOARD_MAX_LIMIT)
+    .default(LEADERBOARD_DEFAULT_LIMIT),
+});
+
+const leaderboardEntrySchema = z.object({
+  rank: z.number().int().positive(),
+  address: z.string(),
+  deliveriesCompleted: z.number().int().nonnegative(),
+  tier: z.string(),
+  reputationScore: z.number(),
+  registeredAt: z.string(),
+});
+
+const leaderboardResponseSchema = z.object({
+  items: z.array(leaderboardEntrySchema),
+});
+
 export interface ScoreBucket {
   min: number;
   max: number;
@@ -45,6 +71,15 @@ export interface DriverDeliveryDivergence {
   difference: number;
   absoluteDifference: number;
   authoritativeCounter: 'canonical';
+}
+
+export interface DriverLeaderboardEntry {
+  rank: number;
+  address: string;
+  deliveriesCompleted: number;
+  tier: DriverProfile['tier'];
+  reputationScore: number;
+  registeredAt: string;
 }
 
 /**
@@ -99,6 +134,33 @@ export function computeDeliveryDivergence(
       };
     })
     .sort((a, b) => b.absoluteDifference - a.absoluteDifference);
+}
+
+/**
+ * Rank drivers by canonical completed deliveries (descending) with a stable
+ * tie-breaker on driver address so equal counts produce a deterministic order.
+ * Legacy completion counters are intentionally ignored.
+ */
+export function rankDriversByCompletedDeliveries(
+  profiles: DriverProfile[],
+  limit: number,
+): DriverLeaderboardEntry[] {
+  return [...profiles]
+    .sort((a, b) => {
+      if (b.deliveriesCompleted !== a.deliveriesCompleted) {
+        return b.deliveriesCompleted - a.deliveriesCompleted;
+      }
+      return a.address.localeCompare(b.address);
+    })
+    .slice(0, limit)
+    .map((profile, index) => ({
+      rank: index + 1,
+      address: profile.address,
+      deliveriesCompleted: profile.deliveriesCompleted,
+      tier: profile.tier,
+      reputationScore: profile.reputationScore,
+      registeredAt: profile.registeredAt.toISOString(),
+    }));
 }
 
 function serializeDriverProfile(profile: DriverProfile) {
@@ -160,6 +222,21 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
         const page = await useCases.listDriverProfiles({ limit: 1000 });
         const divergence = computeDeliveryDivergence(page.items);
         void reply.status(200).send(ok({ divergence }));
+      },
+    );
+
+    app.get(
+      '/drivers/reputation/leaderboard',
+      {
+        schema: {
+          querystring: leaderboardQuerySchema,
+          response: { 200: leaderboardResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const page = await useCases.listDriverProfiles({ limit: 1000 });
+        const items = rankDriversByCompletedDeliveries(page.items, request.query.limit);
+        void reply.status(200).send(ok({ items }));
       },
     );
 
