@@ -15,3 +15,26 @@ export const indexerHealthResponseSchema = z.object({
   latestLedger: z.number(),
   contracts: z.array(contractHealthSchema),
 });
+
+const MAX_LEDGER_SEQ = Number.MAX_SAFE_INTEGER;
+
+export const eventTopicFrequencyQuerySchema = z
+  .object({
+    fromLedger: z.coerce.number().int().nonnegative().max(MAX_LEDGER_SEQ),
+    toLedger: z.coerce.number().int().nonnegative().max(MAX_LEDGER_SEQ),
+  })
+  .refine((query) => query.fromLedger <= query.toLedger, {
+    message: 'fromLedger must be less than or equal to toLedger',
+    path: ['fromLedger'],
+  });
+
+export const eventTopicFrequencyResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      contractName: z.string().max(MAX_CONTRACT_NAME_LENGTH),
+      /** `null` is the bucket for events with no primary topic. */
+      primaryTopic: z.string().nullable(),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+});
