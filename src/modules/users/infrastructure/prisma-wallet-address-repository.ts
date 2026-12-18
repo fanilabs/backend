@@ -7,6 +7,7 @@ function toDomain(record: PrismaWalletAddress): WalletAddressRecord {
     userId: record.userId,
     address: record.address,
     isPrimary: record.isPrimary,
+    label: record.label,
     verifiedAt: record.verifiedAt,
     createdAt: record.createdAt,
   };
@@ -66,6 +67,12 @@ export function createPrismaWalletAddressRepository(prisma: PrismaClient): Walle
           },
         });
       });
+    },
+    async setLabel(userId, walletId, label) {
+      const result = await prisma.walletAddress.updateMany({ where: { id: walletId, userId }, data: { label } });
+      if (result.count === 0) return null;
+      const wallet = await prisma.walletAddress.findUnique({ where: { id: walletId } });
+      return wallet ? toDomain(wallet) : null;
     },
     async setPrimary(userId, walletId) {
       const [, updated] = await prisma.$transaction([

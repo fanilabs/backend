@@ -10,6 +10,9 @@ export interface Fleet {
   updatedAt: Date;
 }
 
+/** Mirrors the reputation module's `DriverTier` (`prisma/schema.prisma`). */
+export type DriverTier = 'BRONZE' | 'SILVER' | 'GOLD';
+
 export type ChainFleetRecord = Pick<Fleet, 'chainFleetId' | 'ownerAddress' | 'treasuryAddress'>;
 
 export interface FleetDriver {
@@ -26,6 +29,15 @@ export interface FleetDriver {
    * that need "currently in the fleet" must filter on `removedAt === null`.
    */
   removedAt: Date | null;
+}
+
+/** One invitation as recorded on a `FleetDriver` row. Only the fields needed
+ * to bucket invitations into cohorts; `acceptedAt` is the latest acceptance
+ * for that row (a re-invite clears it), and it may fall in a later month than
+ * `invitedAt`. */
+export interface FleetInvitationRecord {
+  invitedAt: Date;
+  acceptedAt: Date | null;
 }
 
 /** A fleet with its member list attached — what `GET /fleets/:chainFleetId`

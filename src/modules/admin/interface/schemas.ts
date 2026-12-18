@@ -80,3 +80,27 @@ export const listAuditLogResponseSchema = z.object({
     totalCount: z.number().int(),
   }),
 });
+
+export const listRegistrationVerificationLagQuerySchema = z.object({
+  /** Trailing window of signups to report on, in days (1–365, default 30). */
+  days: z.coerce.number().int().positive().max(365).optional(),
+});
+export const listRegistrationVerificationLagResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      /** UTC calendar day of account creation. */
+      cohort: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      registered: z.number().int().nonnegative(),
+      verified: z.number().int().nonnegative(),
+      outstanding: z.number().int().nonnegative(),
+      verificationLagSeconds: z.object({
+        median: z.number().int().nonnegative().nullable(),
+        average: z.number().int().nonnegative().nullable(),
+      }),
+    }),
+  ),
+  meta: z.object({
+    days: z.number().int(),
+    asOf: z.string().datetime(),
+  }),
+});
