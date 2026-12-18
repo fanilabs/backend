@@ -37,6 +37,16 @@ export interface TierScoreDistribution {
   buckets: ScoreBucket[];
 }
 
+export interface DriverDeliveryDivergence {
+  address: string;
+  canonicalDeliveriesCompleted: number;
+  legacyDeliveriesCompleted: number;
+  /** Signed difference: canonical minus legacy. */
+  difference: number;
+  absoluteDifference: number;
+  authoritativeCounter: 'canonical';
+}
+
 /**
  * Bucket reputation scores into half-open intervals [min, max) so a score on a
  * boundary is counted in exactly one bucket. The final bucket is inclusive of
@@ -66,6 +76,29 @@ export function bucketScoresByTier(profiles: DriverProfile[]): TierScoreDistribu
   }
 
   return distributions;
+}
+
+/**
+ * Compute the divergence between the canonical delivery counter and the legacy
+ * projection for each driver, ordered by absolute difference descending. The
+ * canonical counter is always the authoritative source of truth.
+ */
+export function computeDeliveryDivergence(
+  profiles: DriverProfile[],
+): DriverDeliveryDivergence[] {
+  return profiles
+    .map((profile) => {
+      const difference = profile.deliveriesCompleted - profile.legacyDeliveriesCompleted;
+      return {
+        address: profile.address,
+        canonicalDeliveriesCompleted: profile.deliveriesCompleted,
+        legacyDeliveriesCompleted: profile.legacyDeliveriesCompleted,
+        difference,
+        absoluteDifference: Math.abs(difference),
+        authoritativeCounter: 'canonical' as const,
+      };
+    })
+    .sort((a, b) => b.absoluteDifference - a.absoluteDifference);
 }
 
 function serializeDriverProfile(profile: DriverProfile) {
@@ -113,6 +146,20 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
         const page = await useCases.listDriverProfiles({ limit: 1000 });
         const distribution = bucketScoresByTier(page.items);
         void reply.status(200).send(ok({ distribution }));
+      },
+    );
+
+    app.get(
+      '/drivers/reputation/divergence',
+      {
+        schema: {
+          response: { 200: getDriverProfileResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const page = await useCases.listDriverProfiles({ limit: 1000 });
+        const divergence = computeDeliveryDivergence(page.items);
+        void reply.status(200).send(ok({ divergence }));
       },
     );
 
