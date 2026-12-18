@@ -15,6 +15,7 @@ export interface WalletAddressRepository {
     verifiedAt: Date;
   }): Promise<WalletAddressRecord>;
   remove(id: string): Promise<void>;
+  setLabel(userId: string, walletId: string, label: string | null): Promise<WalletAddressRecord | null>;
   setPrimary(userId: string, walletId: string): Promise<WalletAddressRecord>;
 }
 
