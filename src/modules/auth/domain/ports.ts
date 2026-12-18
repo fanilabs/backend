@@ -36,6 +36,8 @@ export interface RefreshTokenRepository {
   findByTokenHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
   revoke(id: string): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
+  /** Revokes every active token for `userId` except `keepId`; resolves to how many were revoked. */
+  revokeOtherSessionsForUser(userId: string, keepId: string): Promise<number>;
 }
 
 export interface PasswordHasher {
