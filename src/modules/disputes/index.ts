@@ -11,14 +11,20 @@ import { BlockchainError } from '../../shared/errors/index.js';
 import {
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
+  createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createFindReusedEvidenceHashUseCase,
+  createGetEvidenceManifestUseCase,
+  createGetResolverOutcomesUseCase,
   createSyncDisputeFromEventUseCase,
   createUploadEvidenceUseCase,
 } from './application/index.js';
 import {
   createLocalEvidenceStorage,
   createPrismaDisputeRepository,
+  createPrismaEvidenceHashIndex,
   createPrismaEvidenceRepository,
+  createPrismaResolutionOutcomeReader,
   createPrismaWalletOwnershipRepository,
   createSorobanDisputeContractClient,
   createSorobanEscrowStateReader,
@@ -121,6 +127,21 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
       disputeRepository,
       evidenceRepository,
       contractReader: contractClient,
+    }),
+    getCaseJournal: createGetCaseJournalUseCase({
+      disputeRepository,
+      evidenceRepository,
+    }),
+    getResolverOutcomes: createGetResolverOutcomesUseCase({
+      resolutionOutcomeReader: createPrismaResolutionOutcomeReader(prisma),
+    }),
+    findReusedEvidenceHash: createFindReusedEvidenceHashUseCase({
+      evidenceHashIndex: createPrismaEvidenceHashIndex(prisma),
+    }),
+    getEvidenceManifest: createGetEvidenceManifestUseCase({
+      disputeRepository,
+      evidenceRepository,
+      walletOwnershipRepository,
     }),
     uploadEvidence: createUploadEvidenceUseCase({
       disputeRepository,

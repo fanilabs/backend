@@ -5,7 +5,7 @@ import { stellarAddress } from '../../../shared/validation/stellar-address.js';
 export { transactionResponseSchema } from '../../../shared/validation/transaction-response.js';
 
 const chainDeliveryId = chainId;
-const evidenceHash = z
+export const evidenceHash = z
   .string()
   .max(64)
   .regex(/^[0-9a-fA-F]{64}$/, 'Must be a 64-character hex SHA-256 digest')
@@ -134,6 +134,91 @@ export const disputeIdParamsSchema = z.object({
   }),
 });
 export const getDisputeResponseSchema = z.object({ data: disputeDto });
+
+/**
+ * One entry in a case's chronological journal. `occurredAt` is the event's
+ * own timestamp (opening = `raisedAt`, evidence = `createdAt`, resolution =
+ * `resolvedAt`). Events that share a timestamp are ordered opening, then
+ * evidence (by evidence id), then resolution.
+ */
+const caseJournalEventDto = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('DISPUTE_OPENED'), occurredAt: z.string().datetime() }),
+  z.object({
+    type: z.literal('EVIDENCE_SUBMITTED'),
+    occurredAt: z.string().datetime(),
+    evidenceId: z.string().uuid(),
+    hash: evidenceHash,
+  }),
+  z.object({
+    type: z.literal('DISPUTE_RESOLVED'),
+    occurredAt: z.string().datetime(),
+    status: disputeStatus,
+  }),
+]);
+
+export const getCaseJournalResponseSchema = z.object({
+  data: z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    events: z.array(caseJournalEventDto),
+  }),
+});
+
+/**
+ * Admin-only per-resolver report (#778). `averageSenderShareBps` is `null`
+ * when a resolver has no observed shares. `missingShareObservationCount`
+ * says how many of that resolver's resolved cases are left out of the average.
+ */
+export const resolverOutcomesResponseSchema = z.object({
+  data: z.object({
+    resolvers: z.array(
+      z.object({
+        resolverId: stellarAddress,
+        resolutionCount: z.number().int().nonnegative(),
+        shareObservationCount: z.number().int().nonnegative(),
+        missingShareObservationCount: z.number().int().nonnegative(),
+        averageSenderShareBps: z.number().nullable(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * Evidence manifest for one case (#779). Lists identifiers, hashes, media
+ * types and creation times. Storage paths are never included, and a
+ * non-admin only receives the items they could download.
+ */
+export const evidenceManifestResponseSchema = z.object({
+  data: z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    items: z.array(
+      z.object({
+        evidenceId: z.string().uuid(),
+        hash: evidenceHash,
+        mediaType: z.string(),
+        createdAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
+export const evidenceHashParamsSchema = z.object({ evidenceHash });
+
+/** Admin-only reuse lookup (#780). One entry per distinct case that holds the hash. */
+export const reusedEvidenceHashResponseSchema = z.object({
+  data: z.object({
+    hash: evidenceHash,
+    caseCount: z.number().int().nonnegative(),
+    cases: z.array(
+      z.object({
+        disputeId: z.string().uuid(),
+        chainDeliveryId: z.string(),
+        status: disputeStatus,
+      }),
+    ),
+  }),
+});
 
 export const raiseDisputeBodySchema = z.object({
   callerAddress: stellarAddress,

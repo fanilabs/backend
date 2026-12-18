@@ -301,6 +301,17 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 | `GET` | `/api/v1/escrow/liabilities` | Outstanding escrow liability per token, for finance reconciliation. `lockedAmount` sums `LOCKED` principal and `disputedAmount` sums `PAUSED` principal (frozen by a raised dispute). Both are exact decimal strings in the token's smallest unit. Returns `{ "data": [{ "token", "lockedAmount", "disputedAmount" }] }` sorted by token, with each token reported separately and never summed across tokens. `401` without a valid token. |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 
+### Disputes
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/disputes/resolver-outcomes` | **ADMIN only.** Per-resolver report over resolved disputes. Open disputes are excluded. For each `resolverId` (the account that resolved the case): `resolutionCount`, `shareObservationCount` (resolved cases with a recorded `senderShareBps`), `missingShareObservationCount` (resolved cases with none, left out of the average), and `averageSenderShareBps` (mean over observed shares, 2 decimals, `null` if none). Sorted by `resolverId`. |
+| `GET` | `/api/v1/disputes/:chainDeliveryId/evidence-manifest` | Authenticated. Stable evidence inventory: `{ evidenceId, hash, mediaType, createdAt }` per item, sorted by `createdAt` then `evidenceId`. Storage paths are never included. Access follows the evidence download rules: an ADMIN gets every item; a participant gets `403` once the case is no longer `OPEN`, and while it is open gets only the items they could download (the raiser sees all items, an uploader sees their own, and legacy rows fall back to current wallet ownership). |
+| `GET` | `/api/v1/disputes/evidence-hashes/:evidenceHash/cases` | **ADMIN only.** Reviewer lookup for a 64-char hex SHA-256 digest: returns `caseCount` and the distinct cases (`disputeId`, `chainDeliveryId`, `status`) that hold evidence with that hash, sorted by `chainDeliveryId`. A case that holds the hash on several evidence rows is counted once. An unknown hash returns `caseCount: 0` and an empty list. |
+| `GET` | `/api/v1/disputes/:chainDeliveryId/journal` | Chronological case journal — the opening (`DISPUTE_OPENED`, `occurredAt` = `raisedAt`), every evidence submission (`EVIDENCE_SUBMITTED`, `occurredAt` = evidence `createdAt`, with `evidenceId` and `hash`), and the resolution (`DISPUTE_RESOLVED`, `occurredAt` = `resolvedAt`, with `status`) when one exists. Events are sorted by `occurredAt`; ties are ordered opening → evidence (by `evidenceId`) → resolution, so the same case always returns the same sequence. `404` if the dispute is not indexed. |
+
+Response: `{ "data": { "disputeId", "chainDeliveryId", "events": [ { "type", "occurredAt", ... } ] } }`.
+
 ## Prisma / database error mapping
 
 The shared error handler (`src/shared/errors/error-handler.ts`) translates Prisma errors into the standard error envelope. The table below lists every Prisma code that currently has an explicit mapping; the contract is asserted by `src/shared/errors/error-handler.spec.ts`.
