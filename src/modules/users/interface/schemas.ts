@@ -40,6 +40,14 @@ export const walletResponseSchema = z.object({ data: walletDto });
 
 export const listWalletsResponseSchema = z.object({ data: z.array(walletDto) });
 
+export const deliveryParticipationSummaryResponseSchema = z.object({
+  data: z.object({
+    sender: z.number().int().nonnegative(),
+    recipient: z.number().int().nonnegative(),
+    driver: z.number().int().nonnegative(),
+  }),
+});
+
 export const walletIdParamsSchema = z.object({ id: z.string().uuid() });
 
 export const emptyDataResponseSchema = z.object({ data: z.object({}) });

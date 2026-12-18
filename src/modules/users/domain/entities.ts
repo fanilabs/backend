@@ -24,3 +24,10 @@ export interface WalletAddressRecord {
   verifiedAt: Date | null;
   createdAt: Date;
 }
+
+/** Deliveries per participant role; each delivery is counted at most once per role. */
+export interface DeliveryParticipationCounts {
+  sender: number;
+  recipient: number;
+  driver: number;
+}

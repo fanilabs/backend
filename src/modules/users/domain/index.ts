@@ -1,10 +1,16 @@
-export type { UserRecord, UserRole, WalletAddressRecord } from './entities.js';
+export type {
+  DeliveryParticipationCounts,
+  UserRecord,
+  UserRole,
+  WalletAddressRecord,
+} from './entities.js';
 export type {
   UserReader,
   WalletAddressRepository,
   ChallengeService,
   VerifiedChallenge,
   SignatureVerifier,
+  DeliveryParticipationReader,
 } from './ports.js';
 export {
   UserNotFoundError,

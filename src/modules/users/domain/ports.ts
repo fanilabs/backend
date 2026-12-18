@@ -1,4 +1,8 @@
-import type { UserRecord, WalletAddressRecord } from './entities.js';
+import type {
+  DeliveryParticipationCounts,
+  UserRecord,
+  WalletAddressRecord,
+} from './entities.js';
 
 export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
@@ -43,4 +47,13 @@ export interface ChallengeService {
  */
 export interface SignatureVerifier {
   verify(address: string, message: string, signatureBase64: string): boolean;
+}
+
+/**
+ * Read-only view of the deliveries read model (written by the deliveries
+ * module's event sync). Counts deliveries in which any of the given Stellar
+ * addresses holds each role; a delivery counts once per role it matches.
+ */
+export interface DeliveryParticipationReader {
+  countByRole(addresses: string[]): Promise<DeliveryParticipationCounts>;
 }

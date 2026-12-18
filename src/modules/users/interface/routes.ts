@@ -4,6 +4,7 @@ import { UnauthorizedError } from '../../../shared/errors/index.js';
 import type { WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
+  createGetDeliveryParticipationSummaryUseCase,
   createGetMyProfileUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
@@ -12,6 +13,7 @@ import type {
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
+  deliveryParticipationSummaryResponseSchema,
   emptyDataResponseSchema,
   listWalletsResponseSchema,
   profileResponseSchema,
@@ -23,6 +25,7 @@ import {
 
 export interface UsersUseCases {
   getMyProfile: ReturnType<typeof createGetMyProfileUseCase>;
+  getDeliveryParticipationSummary: ReturnType<typeof createGetDeliveryParticipationSummaryUseCase>;
   requestWalletLinkChallenge: ReturnType<typeof createRequestWalletLinkChallengeUseCase>;
   confirmWalletLink: ReturnType<typeof createConfirmWalletLinkUseCase>;
   listWallets: ReturnType<typeof createListWalletsUseCase>;
@@ -80,6 +83,20 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
       async (request, reply) => {
         const wallets = await useCases.listWallets({ userId: requireUserId(request) });
         void reply.status(200).send(ok(wallets.map(serializeWallet)));
+      },
+    );
+
+    app.get(
+      '/users/me/delivery-summary',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: deliveryParticipationSummaryResponseSchema } },
+      },
+      async (request, reply) => {
+        const summary = await useCases.getDeliveryParticipationSummary({
+          userId: requireUserId(request),
+        });
+        void reply.status(200).send(ok(summary));
       },
     );
 
