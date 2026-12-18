@@ -199,6 +199,7 @@ model WalletAddress {
   userId     String    @map("user_id")
   address    String    @unique
   isPrimary  Boolean   @default(false) @map("is_primary")
+  label      String?   @db.VarChar(64)
   verifiedAt DateTime? @map("verified_at")
   createdAt  DateTime  @default(now()) @map("created_at")
 
