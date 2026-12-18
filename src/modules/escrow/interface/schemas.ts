@@ -66,14 +66,11 @@ export const refundEscrowBodySchema = z.object({
   chainDeliveryId,
 });
 
-export { reportPageQuerySchema as settlementReviewQuerySchema } from '../../../shared/validation/reviewer-report.js';
+export const reviewQuerySchema = z.object({}).strict();
 
-export const settlementReviewResponseSchema = z.object({
+export const missingSettlementTimestampsResponseSchema = z.object({
   data: z.array(z.object({
-    id: z.string(),
-    chainDeliveryId: chainId,
-  }).and(z.discriminatedUnion('status', [
-    z.object({ status: z.literal('RELEASED'), expectedTimestamp: z.literal('releasedAt') }),
-    z.object({ status: z.literal('REFUNDED'), expectedTimestamp: z.literal('refundedAt') }),
-  ]))),
+    chainDeliveryId,
+    missingTimestamp: z.enum(['releasedAt', 'refundedAt']),
+  })),
 });

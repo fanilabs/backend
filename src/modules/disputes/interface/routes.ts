@@ -1,3 +1,6 @@
+import type { createGetResolutionTimesUseCase } from '../application/get-resolution-times.js';
+import type { createListDisputesAwaitingEvidenceUseCase } from '../application/list-disputes-awaiting-evidence.js';
+import type { createGetDisputeJournalUseCase } from '../application/get-dispute-journal.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type { EvidenceWithVerification, GetDisputeResult } from '../application/index.js';
@@ -11,6 +14,8 @@ import {
   addEvidenceHashBodySchema,
   createUploadEvidenceBodySchema,
   disputeIdParamsSchema,
+  disputeJournalParamsSchema,
+  disputeJournalResponseSchema,
   evidenceIdParamsSchema,
   getDisputeResponseSchema,
   raiseDisputeBodySchema,
@@ -18,9 +23,16 @@ import {
   resolveDisputeSplitFundsBodySchema,
   transactionResponseSchema,
   uploadEvidenceResponseSchema,
+  reviewQuerySchema,
+  resolutionTimesResponseSchema,
+  evidenceQueueResponseSchema,
 } from './schemas.js';
+import { apiErrorResponseSchema } from '../../../shared/validation/api-error-response.js';
 
 export interface DisputeUseCases {
+  getDisputeJournal: ReturnType<typeof createGetDisputeJournalUseCase>;
+  listDisputesAwaitingEvidence: ReturnType<typeof createListDisputesAwaitingEvidenceUseCase>;
+  getResolutionTimes: ReturnType<typeof createGetResolutionTimesUseCase>;
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
@@ -94,6 +106,54 @@ export function createDisputeRoutes(
 ): FastifyPluginAsyncZod {
   const uploadEvidenceBodySchemaWithLimit = createUploadEvidenceBodySchema(config.evidenceMaxBytes);
   return async function disputeRoutes(app) {
+    app.get(
+      '/disputes/awaiting-evidence',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Lists open disputes without stored evidence, oldest first. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: evidenceQueueResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.listDisputesAwaitingEvidence()));
+      },
+    );
+
+    app.get(
+      '/disputes/resolution-times',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Summarizes elapsed resolution time by UTC opening month. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: resolutionTimesResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.getResolutionTimes()));
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/journal',
+      {
+        schema: {
+          description: 'Returns opening, stored evidence submissions, and recorded resolution in chronological order.',
+          params: disputeJournalParamsSchema,
+          querystring: reviewQuerySchema,
+          response: { 200: disputeJournalResponseSchema, 400: apiErrorResponseSchema, 404: apiErrorResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const journal = await useCases.getDisputeJournal(BigInt(request.params.chainDeliveryId));
+        void reply.status(200).send(ok(journal));
+      },
+    );
+
     app.get(
       '/disputes/:chainDeliveryId',
       { schema: { params: disputeIdParamsSchema, response: { 200: getDisputeResponseSchema } } },

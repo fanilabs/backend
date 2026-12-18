@@ -1,7 +1,6 @@
+import type { createListMissingSettlementTimestampsUseCase } from '../application/list-missing-settlement-timestamps.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
-import { reviewerReportErrors } from '../../../shared/validation/reviewer-report.js';
-import type { createListMissingSettlementTimestamps } from '../application/settlement-review.js';
 import type { Escrow } from '../domain/index.js';
 import type {
   createBuildEscrowTransactionsUseCases,
@@ -14,11 +13,13 @@ import {
   refundEscrowBodySchema,
   releaseEscrowBodySchema,
   transactionResponseSchema,
-  settlementReviewQuerySchema,
-  settlementReviewResponseSchema,
+  reviewQuerySchema,
+  missingSettlementTimestampsResponseSchema,
 } from './schemas.js';
+import { apiErrorResponseSchema } from '../../../shared/validation/api-error-response.js';
 
 export interface EscrowUseCases {
+  listMissingSettlementTimestamps: ReturnType<typeof createListMissingSettlementTimestampsUseCase>;
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
 }
@@ -44,6 +45,22 @@ function serializeEscrow(escrow: Escrow) {
 
 export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsyncZod {
   return async function escrowRoutes(app) {
+    app.get(
+      '/escrow/missing-settlement-timestamps',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Lists settled escrows missing the timestamp for their settlement status. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: missingSettlementTimestampsResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.listMissingSettlementTimestamps()));
+      },
+    );
+
     app.get(
       '/escrow/:chainDeliveryId',
       { schema: { params: escrowIdParamsSchema, response: { 200: getEscrowResponseSchema } } },

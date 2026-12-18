@@ -1,5 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { PrismaClient } from '@prisma/client';
+import { createGetDisputeJournalUseCase } from './application/get-dispute-journal.js';
+import { createListDisputesAwaitingEvidenceUseCase } from './application/list-disputes-awaiting-evidence.js';
+import { createGetResolutionTimesUseCase } from './application/get-resolution-times.js';
+import { createPrismaDisputeReviewReader } from './infrastructure/prisma-review-reader.js';
 import { accessSync, constants, mkdirSync } from 'node:fs';
 import { getConfig } from '../../shared/config/index.js';
 import { getSorobanClient } from '../../blockchain/index.js';
@@ -108,7 +112,11 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
   });
   subscribeDisputeEventSync(syncDisputeFromEvent);
 
+  const reviewReader = createPrismaDisputeReviewReader(prisma);
   const useCases = {
+    getDisputeJournal: createGetDisputeJournalUseCase(reviewReader),
+    listDisputesAwaitingEvidence: createListDisputesAwaitingEvidenceUseCase(reviewReader),
+    getResolutionTimes: createGetResolutionTimesUseCase(reviewReader),
     getDispute: createGetDisputeUseCase({
       disputeRepository,
       evidenceRepository,

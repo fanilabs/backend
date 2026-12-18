@@ -198,48 +198,55 @@ The shared error handler (`src/shared/errors/error-handler.ts`) translates Prism
 
 Clients should treat `P2024` as a transient condition: honor the `Retry-After` header (in seconds) before retrying the request. All other mapped codes are deterministic and should not be retried without changing the request.
 
-## Escrow settlement review
+## Fleet queries
 
-`GET /api/v1/escrow/missing-settlement-timestamps` requires an administrator bearer token.
-It returns released escrows missing `releasedAt` and refunded escrows missing
-`refundedAt`, ordered by ascending chain delivery ID. Each item contains `id`,
-`chainDeliveryId`, `status`, and `expectedTimestamp`, which names the field
-requiring repair. The operation is read-only.
+### Find fleets by owner wallet
 
-Optional query parameters are `limit` (1–200, default 50) and `offset`
-(0–2147483647, default 0). Invalid or unknown query parameters return 400.
-Missing or invalid authentication returns 401 and insufficient privileges return 403.
+`GET /api/v1/fleets?ownerAddress=<wallet>&page=1&limit=20` requires a bearer
+access token. The owner wallet must be a valid Stellar public key and is
+matched exactly. The one-based page defaults to 1 (maximum 10,000,000).
+The page size defaults to 20 and accepts 1 through 100.
 
-## Dispute reviewer reports
+The response contains `data` with fleet summaries (local `id`, decimal string
+`chainFleetId`, `ownerAddress`, `treasuryAddress`, `createdAt`, and `updatedAt`)
+and `meta` with `page` and `limit`. Results are newest first, with descending
+chain fleet ID breaking timestamp ties. Advance `page` until a short or empty
+page is returned. Invalid inputs return `400 VALIDATION_ERROR`. Missing or
+invalid credentials return `401 UNAUTHORIZED`.
 
-These endpoints require an administrator bearer token. Invalid or unknown query
-parameters return 400. Missing or invalid authentication returns 401 and
-insufficient privileges return 403.
+### Find fleets by treasury wallet
 
-### Resolution time by opening month
+`GET /api/v1/fleets/by-treasury?treasuryAddress=<wallet>&page=1&limit=20`
+requires a bearer access token and a valid Stellar public key. It matches
+the stored treasury address exactly, including case. Pagination, ordering,
+and the response shape match the owner lookup. Invalid inputs return
+`400 VALIDATION_ERROR`. Missing or invalid credentials return `401 UNAUTHORIZED`.
 
-`GET /api/v1/disputes/reports/resolution-times` takes no query parameters. It
-returns one row per UTC opening month with at least one measured resolution,
-ordered by month. Each row contains `openingMonth` (`YYYY-MM`),
-`sampleCount`, and `averageResolutionMs`, the arithmetic mean of
-`resolvedAt - raisedAt` in milliseconds. Open disputes and cases missing
-`resolvedAt` are excluded.
+### Invitation acceptance latency
 
-### Disputes waiting for evidence
+`GET /api/v1/fleets/{chainFleetId}/invitation-latency` requires a bearer access
+token and a non-negative decimal chain fleet ID that fits in a signed 64-bit
+integer. The response contains `data.count`, `data.averageMs`, `data.minMs`,
+and `data.maxMs`. Each recorded acceptance contributes its `acceptedAt` minus
+`invitedAt` in milliseconds, including accepted memberships later removed.
+Memberships without `acceptedAt` are excluded. Values use the persisted
+timestamps, so an acceptance indexed without its original invitation can
+reflect a fallback invitation time. When the sample count is zero, the
+average, minimum, and maximum are null.
 
-`GET /api/v1/disputes/reports/waiting-for-evidence` returns open disputes
-with zero stored evidence items. Each item contains `id`, `chainDeliveryId`,
-and `raisedAt`. The oldest cases appear first, with ties ordered by ascending
-chain delivery ID. A case leaves the queue as soon as its first evidence record
-is stored.
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
 
-Optional query parameters are `limit` (1–200, default 50) and `offset`
-(0–2147483647, default 0).
+### Export a fleet membership roster
 
-### Dispute award splits
+`GET /api/v1/fleets/{chainFleetId}/roster.csv` requires a bearer access
+token and accepts the same chain fleet IDs as the latency endpoint. The
+response is a UTF-8 `text/csv` attachment with CRLF record endings and
+`driverAddress,status` as the first line, even when the fleet is empty.
+Rows are ordered by driver address and include every recorded membership,
+including removed memberships. The status column preserves the recorded
+`PENDING` or `ACTIVE` value. Fields containing commas, quotes, or line
+breaks are quoted, with embedded quotes doubled.
 
-`GET /api/v1/disputes/reports/award-splits` takes no query parameters. It
-returns counts for resolved cases based on their stored `senderShareBps`.
-`fullSender` counts 10,000 basis points, `split` counts 1–9,999,
-`zeroSender` counts an explicit zero, and `unknown` counts missing or
-out-of-range shares. Empty categories return zero.
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
