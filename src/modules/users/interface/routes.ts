@@ -7,22 +7,26 @@ import type {
   createGetMyProfileUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
+  createSetDefaultOriginUseCase,
   createSetPrimaryWalletUseCase,
   createUnlinkWalletUseCase,
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
+  defaultOriginResponseSchema,
   emptyDataResponseSchema,
   listWalletsResponseSchema,
   profileResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
+  setDefaultOriginBodySchema,
   walletIdParamsSchema,
   walletResponseSchema,
 } from './schemas.js';
 
 export interface UsersUseCases {
   getMyProfile: ReturnType<typeof createGetMyProfileUseCase>;
+  setDefaultOrigin: ReturnType<typeof createSetDefaultOriginUseCase>;
   requestWalletLinkChallenge: ReturnType<typeof createRequestWalletLinkChallengeUseCase>;
   confirmWalletLink: ReturnType<typeof createConfirmWalletLinkUseCase>;
   listWallets: ReturnType<typeof createListWalletsUseCase>;
@@ -71,6 +75,24 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
             })),
           }),
         );
+      },
+    );
+
+    app.put(
+      '/users/me/default-origin',
+      {
+        preHandler: authenticate,
+        schema: {
+          body: setDefaultOriginBodySchema,
+          response: { 200: defaultOriginResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.setDefaultOrigin({
+          userId: requireUserId(request),
+          origin: request.body.origin,
+        });
+        void reply.status(200).send(ok(result));
       },
     );
 

@@ -13,6 +13,7 @@ export interface UserRecord {
   email: string;
   role: UserRole;
   emailVerifiedAt: Date | null;
+  defaultOrigin: string | null;
   createdAt: Date;
 }
 

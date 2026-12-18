@@ -136,6 +136,7 @@ export function buildUser(overrides: Partial<UserRecord> = {}): UserRecord {
     email: 'user@example.com',
     role: 'CUSTOMER',
     emailVerifiedAt: null,
+    defaultOrigin: null,
     createdAt: new Date(),
     ...overrides,
   };

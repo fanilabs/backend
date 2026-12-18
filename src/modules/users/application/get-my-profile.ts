@@ -15,6 +15,7 @@ export interface GetMyProfileResult {
   email: string;
   role: string;
   emailVerifiedAt: Date | null;
+  defaultOrigin: string | null;
   createdAt: Date;
   wallets: Array<{ id: string; address: string; isPrimary: boolean; verifiedAt: Date | null }>;
 }

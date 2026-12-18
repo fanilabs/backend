@@ -4,6 +4,10 @@ export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
 }
 
+export interface UserPreferencesRepository {
+  setDefaultOrigin(userId: string, origin: string | null): Promise<void>;
+}
+
 export interface WalletAddressRepository {
   findById(id: string): Promise<WalletAddressRecord | null>;
   findByAddress(address: string): Promise<WalletAddressRecord | null>;
