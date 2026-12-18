@@ -8,6 +8,7 @@ function toDomain(record: PrismaRefreshToken): RefreshTokenRecord {
     tokenHash: record.tokenHash,
     expiresAt: record.expiresAt,
     revokedAt: record.revokedAt,
+    name: record.name,
     createdAt: record.createdAt,
   };
 }
@@ -16,7 +17,12 @@ export function createPrismaRefreshTokenRepository(prisma: PrismaClient): Refres
   return {
     async create(input) {
       const record = await prisma.refreshToken.create({
-        data: { userId: input.userId, tokenHash: input.tokenHash, expiresAt: input.expiresAt },
+        data: {
+          userId: input.userId,
+          tokenHash: input.tokenHash,
+          expiresAt: input.expiresAt,
+          name: input.name ?? null,
+        },
       });
       return toDomain(record);
     },

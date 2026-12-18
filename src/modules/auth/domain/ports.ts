@@ -32,6 +32,7 @@ export interface RefreshTokenRepository {
     userId: string;
     tokenHash: string;
     expiresAt: Date;
+    name?: string | null;
   }): Promise<RefreshTokenRecord>;
   findByTokenHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
   /** Unrevoked refresh tokens for the user that have not yet expired as of `now`. */

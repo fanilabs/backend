@@ -7,6 +7,7 @@ import type {
   createRefreshSessionUseCase,
   createRegenerateRecoveryCodesUseCase,
   createRegisterUserUseCase,
+  createRenameSessionUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createRevokeOtherSessionsUseCase,
@@ -22,6 +23,8 @@ import {
   regenerateRecoveryCodesResponseSchema,
   registerBodySchema,
   registerResponseSchema,
+  renameSessionBodySchema,
+  renameSessionResponseSchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
   revokeOtherSessionsBodySchema,
@@ -125,6 +128,20 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       },
       async (request, reply) => {
         const result = await useCases.revokeOtherSessions(request.body);
+        void reply.status(200).send(ok(result));
+      },
+    );
+
+    app.post(
+      '/auth/session/rename',
+      {
+        schema: {
+          body: renameSessionBodySchema,
+          response: { 200: renameSessionResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.renameSession(request.body);
         void reply.status(200).send(ok(result));
       },
     );

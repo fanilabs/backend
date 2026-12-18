@@ -78,6 +78,7 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
         revokedAt: null,
+        name: input.name ?? null,
         createdAt: new Date(),
       };
       records.set(record.id, record);

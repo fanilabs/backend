@@ -9,6 +9,7 @@ import {
   createRefreshSessionUseCase,
   createRegenerateRecoveryCodesUseCase,
   createRegisterUserUseCase,
+  createRenameSessionUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createRevokeOtherSessionsUseCase,
