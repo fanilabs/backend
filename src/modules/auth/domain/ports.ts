@@ -14,6 +14,19 @@ export interface UserRepository {
   findById(id: string): Promise<User | null>;
   create(input: { email: string; passwordHash: string; role: UserRole }): Promise<User>;
   markEmailVerified(id: string): Promise<void>;
+  /**
+   * Replaces any previously staged replacement address for the user. Throws
+   * `EmailAlreadyRegisteredError` if another account already holds the same
+   * pending claim (unique constraint).
+   */
+  stagePendingEmail(id: string, email: string): Promise<void>;
+  /**
+   * Atomically promotes `email` to the user's login address and clears the
+   * staged claim, but only if that exact address is still pending. Resolves
+   * `false` when the claim was superseded in the meantime. Throws
+   * `EmailAlreadyRegisteredError` if another account took the address first.
+   */
+  applyPendingEmail(id: string, email: string): Promise<boolean>;
   updatePasswordHash(id: string, passwordHash: string): Promise<void>;
   /**
    * Increments the user's tokenVersion by 1, immediately invalidating all
@@ -76,6 +89,9 @@ export interface TokenService {
   issueEmailVerificationToken(user: Pick<User, 'id' | 'email'>): string;
   verifyEmailVerificationToken(token: string): { userId: string };
 
+  issueEmailChangeToken(user: Pick<User, 'id'>, newEmail: string): string;
+  verifyEmailChangeToken(token: string): { userId: string; newEmail: string };
+
   issuePasswordResetToken(user: Pick<User, 'id' | 'passwordHash'>): string;
   verifyPasswordResetToken(token: string, currentPasswordHash: string): { userId: string };
   /** Reads the claimed subject without verifying the signature — used only
@@ -87,6 +103,7 @@ export interface TokenService {
 export interface Mailer {
   sendVerificationEmail(to: string, token: string): Promise<void>;
   sendPasswordResetEmail(to: string, token: string): Promise<void>;
+  sendEmailChangeEmail(to: string, token: string): Promise<void>;
 }
 
 export interface Clock {

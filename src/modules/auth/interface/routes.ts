@@ -1,15 +1,18 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type {
+  createConfirmEmailChangeUseCase,
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
+  createRequestEmailChangeUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createVerifyEmailUseCase,
 } from '../application/index.js';
 import {
+  confirmEmailChangeBodySchema,
   emptyDataResponseSchema,
   loginBodySchema,
   loginResponseSchema,
@@ -18,6 +21,7 @@ import {
   refreshResponseSchema,
   registerBodySchema,
   registerResponseSchema,
+  requestEmailChangeBodySchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
   verifyEmailBodySchema,
@@ -29,6 +33,8 @@ export interface AuthUseCases {
   refreshSession: ReturnType<typeof createRefreshSessionUseCase>;
   logout: ReturnType<typeof createLogoutUseCase>;
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
+  requestEmailChange: ReturnType<typeof createRequestEmailChangeUseCase>;
+  confirmEmailChange: ReturnType<typeof createConfirmEmailChangeUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
 }
@@ -89,6 +95,33 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       { schema: { body: verifyEmailBodySchema, response: { 200: emptyDataResponseSchema } } },
       async (request, reply) => {
         await useCases.verifyEmail(request.body);
+        void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/request-email-change',
+      {
+        preHandler: authenticate,
+        schema: { body: requestEmailChangeBodySchema, response: { 200: emptyDataResponseSchema } },
+      },
+      async (request, reply) => {
+        const actor = requireUser(request);
+        await useCases.requestEmailChange({ userId: actor.id, email: request.body.email });
+        void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/confirm-email-change',
+      {
+        schema: {
+          body: confirmEmailChangeBodySchema,
+          response: { 200: emptyDataResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        await useCases.confirmEmailChange(request.body);
         void reply.status(200).send(ok({}));
       },
     );

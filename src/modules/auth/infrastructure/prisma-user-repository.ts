@@ -1,5 +1,6 @@
 import type { PrismaClient, User as PrismaUser } from '@prisma/client';
 import type { User, UserRepository } from '../domain/index.js';
+import { EmailAlreadyRegisteredError } from '../domain/index.js';
 
 function toDomain(record: PrismaUser): User {
   return {
@@ -9,8 +10,15 @@ function toDomain(record: PrismaUser): User {
     role: record.role,
     tokenVersion: record.tokenVersion,
     emailVerifiedAt: record.emailVerifiedAt,
+    pendingEmail: record.pendingEmail,
     createdAt: record.createdAt,
   };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'P2002'
+  );
 }
 
 /**
@@ -38,6 +46,29 @@ export function createPrismaUserRepository(prisma: PrismaClient): UserRepository
     },
     async markEmailVerified(id) {
       await prisma.user.update({ where: { id }, data: { emailVerifiedAt: new Date() } });
+    },
+    async stagePendingEmail(id, email) {
+      try {
+        await prisma.user.update({ where: { id }, data: { pendingEmail: email } });
+      } catch (error) {
+        if (isUniqueViolation(error)) throw new EmailAlreadyRegisteredError(email);
+        throw error;
+      }
+    },
+    async applyPendingEmail(id, email) {
+      try {
+        // Conditional on the staged claim still matching, so a superseded or
+        // replayed confirmation cannot overwrite a newer request. The unique
+        // constraint on `email` serialises concurrent claims on one address.
+        const { count } = await prisma.user.updateMany({
+          where: { id, pendingEmail: email },
+          data: { email, pendingEmail: null, emailVerifiedAt: new Date() },
+        });
+        return count === 1;
+      } catch (error) {
+        if (isUniqueViolation(error)) throw new EmailAlreadyRegisteredError(email);
+        throw error;
+      }
     },
     async updatePasswordHash(id, passwordHash) {
       await prisma.user.update({ where: { id }, data: { passwordHash } });

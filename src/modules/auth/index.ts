@@ -3,10 +3,12 @@ import type { PrismaClient } from '@prisma/client';
 import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
+  createConfirmEmailChangeUseCase,
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
+  createRequestEmailChangeUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createVerifyEmailUseCase,
@@ -59,6 +61,12 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
     }),
     logout: createLogoutUseCase({ refreshTokenRepository, tokenService }),
     verifyEmail: createVerifyEmailUseCase({ userRepository, tokenService }),
+    requestEmailChange: createRequestEmailChangeUseCase({
+      userRepository,
+      tokenService,
+      mailer,
+    }),
+    confirmEmailChange: createConfirmEmailChangeUseCase({ userRepository, tokenService }),
     requestPasswordReset: createRequestPasswordResetUseCase({
       userRepository,
       tokenService,

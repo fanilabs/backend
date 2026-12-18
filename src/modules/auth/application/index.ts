@@ -17,6 +17,16 @@ export {
   type VerifyEmailInput,
 } from './verify-email.js';
 export {
+  createRequestEmailChangeUseCase,
+  type RequestEmailChangeDeps,
+  type RequestEmailChangeInput,
+} from './request-email-change.js';
+export {
+  createConfirmEmailChangeUseCase,
+  type ConfirmEmailChangeDeps,
+  type ConfirmEmailChangeInput,
+} from './confirm-email-change.js';
+export {
   createRequestPasswordResetUseCase,
   type RequestPasswordResetDeps,
   type RequestPasswordResetInput,

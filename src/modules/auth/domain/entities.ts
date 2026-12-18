@@ -13,6 +13,8 @@ export interface User {
    * auth guard can reject stale ones. */
   tokenVersion: number;
   emailVerifiedAt: Date | null;
+  /** Replacement address awaiting proof of control; `email` stays authoritative until confirmed. */
+  pendingEmail: string | null;
   createdAt: Date;
 }
 

@@ -10,12 +10,14 @@ import type { IssuedRefreshToken, TokenService, VerifiedRefreshToken } from '../
 
 const EMAIL_VERIFICATION_TTL = '24h';
 const PASSWORD_RESET_TTL = '1h';
+const EMAIL_CHANGE_TTL = '24h';
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface PurposeClaims {
   sub?: string;
   purpose?: string;
   pwFingerprint?: string;
+  newEmail?: string;
 }
 
 function sha256Hex(value: string): string {
@@ -83,6 +85,22 @@ export function createJwtTokenService(): TokenService {
         throw new Error('Token is not a valid email verification token');
       }
       return { userId: decoded.sub };
+    },
+
+    issueEmailChangeToken(user, newEmail) {
+      return jwt.sign(
+        { sub: user.id, purpose: 'email-change', newEmail },
+        config.JWT_VERIFICATION_SECRET,
+        { expiresIn: EMAIL_CHANGE_TTL } as jwt.SignOptions,
+      );
+    },
+
+    verifyEmailChangeToken(token) {
+      const decoded = jwt.verify(token, config.JWT_VERIFICATION_SECRET) as PurposeClaims;
+      if (decoded.purpose !== 'email-change' || !decoded.sub || !decoded.newEmail) {
+        throw new Error('Token is not a valid email change token');
+      }
+      return { userId: decoded.sub, newEmail: decoded.newEmail };
     },
 
     issuePasswordResetToken(user) {

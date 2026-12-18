@@ -138,6 +138,8 @@ Empty dataset:
 | `POST` | `/api/v1/auth/refresh` | Rotate a refresh token for a new access + refresh pair; the presented token is revoked |
 | `POST` | `/api/v1/auth/logout` | Revoke a refresh token (idempotent — unknown/already-revoked tokens still return success) |
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
+| `POST` | `/api/v1/auth/request-email-change` | Stage a replacement email (`email`) for the authenticated user and mail a confirmation token to it; the login email is unchanged until confirmed. Requires `Authorization: Bearer <access token>`. Returns `409 CONFLICT` if another account holds the address, `400 VALIDATION_ERROR` if it equals the current email |
+| `POST` | `/api/v1/auth/confirm-email-change` | Consume an email change token (`token`) and make the staged address the login email. Returns `401 UNAUTHORIZED` if the token is invalid, expired, superseded by a newer request, or already used; `409 CONFLICT` if the address was taken after staging |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |

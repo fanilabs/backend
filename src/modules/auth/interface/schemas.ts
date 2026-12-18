@@ -66,6 +66,14 @@ export const verifyEmailBodySchema = z.object({
   token: opaqueToken,
 });
 
+export const requestEmailChangeBodySchema = z.object({
+  email,
+});
+
+export const confirmEmailChangeBodySchema = z.object({
+  token: opaqueToken,
+});
+
 export const requestPasswordResetBodySchema = z.object({
   email,
 });

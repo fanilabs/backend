@@ -33,5 +33,16 @@ export function createSmtpMailer(settings: SmtpSettings): Mailer {
           'If you did not request this, you can safely ignore this email.\n',
       });
     },
+    async sendEmailChangeEmail(to, token) {
+      await client.send({
+        to,
+        subject: 'FaniLab email change confirmation',
+        text:
+          'Someone requested to use this address as the new email for your FaniLab account.\n\n' +
+          `Confirmation token: ${token}\n\n` +
+          'Your account keeps its current email until this address is confirmed. ' +
+          'If you did not request this, you can safely ignore this email.\n',
+      });
+    },
   };
 }
