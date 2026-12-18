@@ -36,6 +36,14 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
         }
         if (filter.driverAddress && delivery.driverAddress !== filter.driverAddress) return false;
         if (filter.status && delivery.status !== filter.status) return false;
+        if (filter.unassigned && delivery.driverAddress !== null) return false;
+        if (filter.cargoCategory && delivery.cargoCategory !== filter.cargoCategory) return false;
+        if (filter.fragile !== undefined && delivery.fragile !== filter.fragile) return false;
+        if (filter.maxWeightGrams !== undefined && delivery.weightGrams > filter.maxWeightGrams) {
+          return false;
+        }
+        if (filter.createdAfter && delivery.createdAtChain < filter.createdAfter) return false;
+        if (filter.createdBefore && delivery.createdAtChain >= filter.createdBefore) return false;
         return true;
       });
     },

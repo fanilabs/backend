@@ -11,7 +11,17 @@ export interface DeliveryFilter {
   senderAddress?: string;
   recipientAddress?: string;
   driverAddress?: string;
+  /** When true, only deliveries with no assigned driver match. */
+  unassigned?: boolean;
   status?: DeliveryStatus;
+  cargoCategory?: CargoCategory;
+  fragile?: boolean;
+  /** Inclusive upper bound on `weightGrams`. */
+  maxWeightGrams?: number;
+  /** Inclusive lower bound on `createdAtChain`. */
+  createdAfter?: Date;
+  /** Exclusive upper bound on `createdAtChain`. */
+  createdBefore?: Date;
 }
 
 export interface DeliveryStatusPatch {

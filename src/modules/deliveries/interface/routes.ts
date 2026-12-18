@@ -1,7 +1,11 @@
 import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
-import { serializeDelivery } from '../domain/index.js';
+import { authenticate, ok } from '../../../shared/http/index.js';
+import {
+  groupDeliveriesByOrigin,
+  listRecordedMilestones,
+  serializeDelivery,
+} from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
   createGetDeliveredWeightByCategoryUseCase,
@@ -14,9 +18,11 @@ import {
   assignDriverBodySchema,
   cancelDeliveryBodySchema,
   confirmDeliveryBodySchema,
+  cargoRequirementsQuerySchema,
   createDeliveryBodySchema,
   deliveredWeightByCategoryResponseSchema,
   deliveryIdParamsSchema,
+  deliveryMilestonesResponseSchema,
   getDeliveryResponseSchema,
   listDeliveriesQuerySchema,
   listDeliveriesResponseSchema,
@@ -26,6 +32,7 @@ import {
   raiseDisputeBodySchema,
   timestampConflictsResponseSchema,
   transactionResponseSchema,
+  unassignedByOriginResponseSchema,
 } from './schemas.js';
 
 export interface DeliveriesUseCases {
@@ -49,60 +56,56 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
         },
       },
       async (request, reply) => {
-        const { senderAddress, recipientAddress, driverAddress, status } = request.query;
+        const { senderAddress, recipientAddress, driverAddress, status, createdAfter, createdBefore } =
+          request.query;
         const deliveries = await useCases.listDeliveries({
           ...(senderAddress && { senderAddress }),
           ...(recipientAddress && { recipientAddress }),
           ...(driverAddress && { driverAddress }),
           ...(status && { status }),
+          ...(createdAfter && { createdAfter: new Date(createdAfter) }),
+          ...(createdBefore && { createdBefore: new Date(createdBefore) }),
         });
         void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
       },
     );
 
     app.get(
-      '/deliveries/data-quality/timestamp-conflicts',
+      '/deliveries/search/cargo-requirements',
       {
-        preHandler: [authenticate, requireRole('ADMIN')],
+        preHandler: authenticate,
         schema: {
-          security: [{ bearerAuth: [] }],
-          description: 'Requires ADMIN role.',
-          response: { 200: timestampConflictsResponseSchema },
+          querystring: cargoRequirementsQuerySchema,
+          response: { 200: listDeliveriesResponseSchema },
         },
       },
-      async (_request, reply) => {
-        const conflicts = await useCases.listTimestampConflicts();
-        void reply.status(200).send(
-          ok(
-            conflicts.map((conflict) => ({
-              chainDeliveryId: conflict.chainDeliveryId.toString(),
-              fields: conflict.fields,
-            })),
-          ),
-        );
+      async (request, reply) => {
+        const { cargoCategory, fragile, maxWeightGrams } = request.query;
+        // Only unassigned (PENDING) shipments are candidates for new capacity.
+        const deliveries = await useCases.listDeliveries({
+          status: 'PENDING',
+          ...(cargoCategory && { cargoCategory }),
+          ...(fragile !== undefined && { fragile }),
+          ...(maxWeightGrams !== undefined && { maxWeightGrams }),
+        });
+        void reply.status(200).send(ok(deliveries.map(serializeDelivery)));
       },
     );
 
     app.get(
-      '/deliveries/stats/delivered-weight-by-category',
+      '/deliveries/dispatch/unassigned',
       {
         preHandler: authenticate,
-        schema: {
-          security: [{ bearerAuth: [] }],
-          response: { 200: deliveredWeightByCategoryResponseSchema },
-        },
+        schema: { response: { 200: unassignedByOriginResponseSchema } },
       },
       async (_request, reply) => {
-        const totals = await useCases.getDeliveredWeightByCategory();
-        void reply.status(200).send(
-          ok(
-            totals.map((total) => ({
-              cargoCategory: total.cargoCategory,
-              deliveredWeightGrams: total.deliveredWeightGrams.toString(),
-              shipmentCount: total.shipmentCount,
-            })),
-          ),
-        );
+        // Pending shipments with no driver. Assigning a driver removes them.
+        const deliveries = await useCases.listDeliveries({ status: 'PENDING', unassigned: true });
+        const groups = groupDeliveriesByOrigin(deliveries).map(({ origin, deliveries: grouped }) => ({
+          origin,
+          deliveries: grouped.map(serializeDelivery),
+        }));
+        void reply.status(200).send(ok(groups));
       },
     );
 
@@ -117,6 +120,29 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
           chainDeliveryId: BigInt(request.params.chainDeliveryId),
         });
         void reply.status(200).send(ok(serializeDelivery(delivery)));
+      },
+    );
+
+    app.get(
+      '/deliveries/:chainDeliveryId/milestones',
+      {
+        preHandler: authenticate,
+        schema: {
+          params: deliveryIdParamsSchema,
+          response: { 200: deliveryMilestonesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const delivery = await useCases.getDelivery({
+          chainDeliveryId: BigInt(request.params.chainDeliveryId),
+        });
+        const milestones = listRecordedMilestones(delivery).map(({ milestone, occurredAt }) => ({
+          milestone,
+          occurredAt: occurredAt.toISOString(),
+        }));
+        void reply
+          .status(200)
+          .send(ok({ chainDeliveryId: delivery.chainDeliveryId.toString(), milestones }));
       },
     );
 

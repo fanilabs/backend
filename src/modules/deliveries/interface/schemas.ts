@@ -58,85 +58,71 @@ const deliveryDto = z.object({
  *   GET /deliveries?driverAddress=G...&status=DELIVERED
  *   -> 200 { "data": [] }
  */
-export const listDeliveriesQuerySchema = z.object({
-  senderAddress: stellarAddress.optional(),
-  recipientAddress: stellarAddress.optional(),
-  driverAddress: stellarAddress.optional(),
-  status: deliveryStatus.optional(),
-});
+export const listDeliveriesQuerySchema = z
+  .object({
+    senderAddress: stellarAddress.optional(),
+    recipientAddress: stellarAddress.optional(),
+    driverAddress: stellarAddress.optional(),
+    status: deliveryStatus.optional(),
+    /** Inclusive lower bound on `createdAtChain` (UTC ISO-8601, e.g. `2024-01-15T00:00:00Z`). */
+    createdAfter: z.string().datetime().optional(),
+    /** Exclusive upper bound on `createdAtChain` (UTC ISO-8601). */
+    createdBefore: z.string().datetime().optional(),
+  })
+  // An interval whose lower bound is not strictly before its upper bound
+  // (inclusive start, exclusive end) can never match a row, so reject it.
+  .refine(
+    (query) =>
+      query.createdAfter === undefined ||
+      query.createdBefore === undefined ||
+      new Date(query.createdAfter).getTime() < new Date(query.createdBefore).getTime(),
+    {
+      message: 'createdAfter must be earlier than createdBefore',
+      path: ['createdBefore'],
+    },
+  );
 export const listDeliveriesResponseSchema = z.object({ data: z.array(deliveryDto) });
 
 /**
- * `GET /deliveries/data-quality/timestamp-conflicts` (ADMIN only).
+ * Query for `GET /deliveries/search/cargo-requirements`: finds PENDING
+ * deliveries that a vehicle with the given handling constraints can carry.
+ * Every field is optional and combines as an intersection with the others.
+ * `fragile` is a query-string boolean (`true` | `false`). `maxWeightGrams` is
+ * an inclusive limit: a shipment exactly at the limit is included.
  *
- * Each entry is one delivery with milestone timestamps out of order.
- * `fields` names the two timestamps in the order they must occur (earlier
- * first); the stored values have that order reversed, e.g.
- * `["createdAtChain", "transitStartedAt"]` means the transit start is earlier
- * than the creation time. A clean dataset returns `{ "data": [] }`.
- *
- * Errors: `401 UNAUTHORIZED` without a valid bearer token, `403 FORBIDDEN`
- * for non-admin callers.
+ * Example:
+ *   GET /deliveries/search/cargo-requirements?fragile=true&maxWeightGrams=5000
+ *   -> 200 { "data": [ ...PENDING, fragile deliveries with weightGrams <= 5000... ] }
  */
-export const timestampConflictDto = z.object({
-  chainDeliveryId: z.string(),
-  fields: z.tuple([
-    z.enum(['createdAtChain', 'transitStartedAt', 'deliveredAt']),
-    z.enum(['createdAtChain', 'transitStartedAt', 'deliveredAt']),
-  ]),
-});
-export const timestampConflictsResponseSchema = z.object({ data: z.array(timestampConflictDto) });
-
-/**
- * `GET /deliveries/stats/delivered-weight-by-category`.
- *
- * One entry per cargo category, always all five, in a fixed order. Only
- * `DELIVERED` shipments count. `deliveredWeightGrams` is a decimal string
- * because the sum can exceed the safe integer range, and `shipmentCount` is
- * the number of delivered shipments in that category. Categories with no
- * deliveries report `"0"` and `0`.
- *
- * Errors: `401 UNAUTHORIZED` without a valid bearer token.
- */
-export const deliveredWeightByCategoryDto = z.object({
-  cargoCategory,
-  deliveredWeightGrams: z.string().regex(/^\d+$/),
-  shipmentCount: z.number().int().nonnegative(),
-});
-export const deliveredWeightByCategoryResponseSchema = z.object({
-  data: z.array(deliveredWeightByCategoryDto),
-});
-
-/** Upper bound on IDs per `POST /deliveries/lookup` call. */
-export const MAX_DELIVERY_LOOKUP_IDS = 50;
-
-/**
- * `POST /deliveries/lookup` body: between 1 and 50 chain delivery IDs as
- * decimal strings. Duplicates are allowed and each one gets its own result.
- */
-export const lookupDeliveriesBodySchema = z.object({
-  chainDeliveryIds: z.array(chainDeliveryId).min(1).max(MAX_DELIVERY_LOOKUP_IDS),
-});
-
-/**
- * One result per requested ID, in request order. `delivery` is `null` when no
- * record exists for that ID, so a missing record is an explicit entry instead
- * of an omission.
- *
- * Errors: `400 VALIDATION_ERROR` for an empty list, more than 50 IDs, or a
- * non-numeric ID; `401 UNAUTHORIZED` without a valid bearer token.
- */
-export const lookupDeliveriesResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      chainDeliveryId: z.string(),
-      delivery: deliveryDto.nullable(),
-    }),
-  ),
+export const cargoRequirementsQuerySchema = z.object({
+  cargoCategory: cargoCategory.optional(),
+  fragile: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  maxWeightGrams: z.coerce.number().int().positive().optional(),
 });
 
 export const deliveryIdParamsSchema = z.object({ chainDeliveryId });
 export const getDeliveryResponseSchema = z.object({ data: deliveryDto });
+
+/** Ordered lifecycle milestones recorded for one delivery (chronological). */
+export const deliveryMilestonesResponseSchema = z.object({
+  data: z.object({
+    chainDeliveryId: z.string(),
+    milestones: z.array(
+      z.object({
+        milestone: z.enum(['CREATED', 'TRANSIT_STARTED', 'DELIVERED']),
+        occurredAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
+/** Pending, unassigned deliveries grouped by pickup location (origin). */
+export const unassignedByOriginResponseSchema = z.object({
+  data: z.array(z.object({ origin: z.string(), deliveries: z.array(deliveryDto) })),
+});
 
 export const transactionResponseSchema = z.object({
   data: z.object({ xdr: z.string().max(MAX_XDR_LENGTH) }),

@@ -85,3 +85,12 @@ export const refundEscrowBodySchema = z.object({
   callerAddress: stellarAddress,
   chainDeliveryId,
 });
+
+export const reviewQuerySchema = z.object({}).strict();
+
+export const missingSettlementTimestampsResponseSchema = z.object({
+  data: z.array(z.object({
+    chainDeliveryId,
+    missingTimestamp: z.enum(['releasedAt', 'refundedAt']),
+  })),
+});

@@ -45,3 +45,11 @@ export const updateDriverKycStatusBodySchema = z.object({
   driverAddress: stellarAddress,
   kycVerified: z.boolean(),
 });
+
+/** Address cursor, ascending address order; default page size 20, maximum 100. */
+export const listDriverProfilesQuerySchema = z.object({
+  cursor: stellarAddress.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  tier: driverTier.optional(),
+});
+export const listDriverProfilesResponseSchema = z.object({ data: z.object({ items: z.array(driverProfileDto), nextCursor: stellarAddress.nullable() }) });
