@@ -8,6 +8,8 @@ export interface DisputeReviewItem {
   raisedBy: string;
   raisedAt: Date;
   evidenceCount: number;
+  /** Internal admin review deadline; `null` when none has been set. */
+  reviewDueAt: Date | null;
 }
 
 export interface AdminUser {

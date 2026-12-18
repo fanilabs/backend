@@ -6,6 +6,12 @@ export class AdminUserNotFoundError extends NotFoundError {
   }
 }
 
+export class DisputeNotFoundError extends NotFoundError {
+  constructor() {
+    super('Dispute not found');
+  }
+}
+
 export class CannotChangeOwnRoleError extends ForbiddenError {
   constructor() {
     super('Cannot change your own role');

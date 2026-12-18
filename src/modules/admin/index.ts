@@ -3,10 +3,12 @@ import type { PrismaClient } from '@prisma/client';
 import {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createSetDisputeReviewDueUseCase,
   createPreviewUserRoleChangeUseCase,
   createUpdateUserRoleUseCase,
 } from './application/index.js';
 import {
+  createPrismaAdminDisputeUnitOfWork,
   createPrismaAdminUnitOfWork,
   createPrismaAuditLogRepository,
   createPrismaDisputeReviewReader,
@@ -23,9 +25,11 @@ export function createAdminModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const disputeReviewReader = createPrismaDisputeReviewReader(prisma);
   const auditLogRepository = createPrismaAuditLogRepository(prisma);
   const unitOfWork = createPrismaAdminUnitOfWork(prisma);
+  const disputeUnitOfWork = createPrismaAdminDisputeUnitOfWork(prisma);
 
   const useCases = {
     listOpenDisputes: createListOpenDisputesUseCase({ disputeReviewReader }),
+    setDisputeReviewDue: createSetDisputeReviewDueUseCase({ unitOfWork: disputeUnitOfWork }),
     previewUserRoleChange: createPreviewUserRoleChangeUseCase({
       userRoleRepository: createPrismaUserRoleRepository(prisma),
     }),

@@ -11,8 +11,11 @@ export type {
   AddDisputeReviewNoteInput,
   AdminTransactionScope,
   AdminUnitOfWork,
+  AdminDisputeTransactionScope,
+  AdminDisputeUnitOfWork,
   AuditLogRepository,
   AuthCacheInvalidator,
+  DisputeReviewDeadlineRepository,
   DisputeReviewNoteRepository,
   DisputeReviewReader,
   ListAuditLogFilter,
@@ -23,6 +26,7 @@ export type {
 } from './ports.js';
 export {
   AdminUserNotFoundError,
+  DisputeNotFoundError,
   CannotChangeOwnRoleError,
   DisputeNotFoundError,
   LastAdministratorError,
