@@ -21,6 +21,13 @@ export {
   type UpdateDisplayNameInput,
 } from './update-display-name.js';
 export {
+  createExportAccountDataUseCase,
+  ACCOUNT_DATA_EXPORT_VERSION,
+  type ExportAccountDataDeps,
+  type ExportAccountDataInput,
+  type ExportAccountDataResult,
+} from './export-account-data.js';
+export {
   createListWalletsUseCase,
   type ListWalletsDeps,
   type ListWalletsInput,
@@ -30,6 +37,11 @@ export {
   type UnlinkWalletDeps,
   type UnlinkWalletInput,
 } from './unlink-wallet.js';
+export {
+  createUpdateMyTimezoneUseCase,
+  type UpdateMyTimezoneDeps,
+  type UpdateMyTimezoneInput,
+} from './update-my-timezone.js';
 export {
   createSetPrimaryWalletUseCase,
   type SetPrimaryWalletDeps,

@@ -34,3 +34,9 @@ export const driverTierDistributionResponseSchema = z.object({
     total: z.number().int(),
   }),
 });
+
+const utcTimestamp = z.string().datetime({ offset: false });
+export const rateWindowQuerySchema = z.object({ from: utcTimestamp.optional(), to: utcTimestamp.optional() }).refine(
+  ({ from, to }) => !from || !to || new Date(from) < new Date(to),
+  { message: 'from must be before to' },
+);
