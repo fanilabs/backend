@@ -162,6 +162,10 @@ model User {
   /// doesn't force every signed-in user to re-authenticate.
   tokenVersion    Int       @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  /// BCP 47 language tag in canonical form (e.g. `en-US`, `zh-Hant-TW`), set
+  /// through the users module's `PUT /users/me/language`. NULL = no preference.
+  preferredLanguage String?  @map("preferred_language") @db.VarChar(35)
+
   /// Replacement address staged by an account email change. `email` stays
   /// authoritative until the owner proves control of this address. Unique so
   /// two accounts can never hold the same pending claim at once.

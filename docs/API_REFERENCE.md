@@ -288,7 +288,8 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses and `defaultOrigin` (requires `Authorization: Bearer <access token>`) |
+| `GET` | `/api/v1/users/me` | The authenticated user's profile (including `preferredLanguage`, a canonical BCP 47 tag or `null` when unset) plus linked wallet addresses and `defaultOrigin` (requires `Authorization: Bearer <access token>`) |
+| `PUT` | `/api/v1/users/me/language` | Set or clear the preferred language: `{ preferredLanguage }` → `{ preferredLanguage }`. Accepts any well-formed BCP 47 tag in any equivalent spelling (`en-us`, `EN_US`, `en-US` all store as `en-US`; legacy aliases such as `iw` store as `he`); `null` clears it. Extensions, private-use and variant subtags are rejected. Malformed input → `400 VALIDATION_ERROR` |
 | `PUT` | `/api/v1/users/me/default-origin` | Set the private default pickup origin used to prefill new shipments — `{ origin }` → `{ defaultOrigin }`. `origin` is a non-blank string up to 200 characters (trimmed), or `null` to clear. Returns `400 VALIDATION_ERROR` for a blank or over-long string. Visible only to the owner; changing it never modifies existing deliveries. |
 | `GET` | `/api/v1/users/me/wallets` | List the authenticated user's linked wallet addresses |
 | `GET` | `/api/v1/users/me/delivery-summary` | Count deliveries involving any of the user's currently verified wallets, grouped by role: `{ data: { sender, recipient, driver } }`. A delivery is counted once per role it matches, so a delivery where the user's wallets are both sender and recipient counts toward each. Takes no parameters; unverified wallets are excluded. Errors: `401 UNAUTHORIZED` when unauthenticated (the only applicable error). |
