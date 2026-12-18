@@ -10,6 +10,7 @@ const walletDto = z.object({
   id: z.string().uuid(),
   address: z.string(),
   isPrimary: z.boolean(),
+  label: z.string().max(64).nullable().describe("Private wallet label, at most 64 characters; whitespace-only input clears it."),
   verifiedAt: z.string().datetime().nullable(),
 });
 
@@ -39,6 +40,8 @@ export const confirmWalletBodySchema = z.object({
 export const walletResponseSchema = z.object({ data: walletDto });
 
 export const listWalletsResponseSchema = z.object({ data: z.array(walletDto) });
+
+export const walletLabelBodySchema = z.object({ label: z.string().max(64).nullable() });
 
 export const walletIdParamsSchema = z.object({ id: z.string().uuid() });
 

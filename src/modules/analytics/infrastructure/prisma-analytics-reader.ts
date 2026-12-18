@@ -28,15 +28,16 @@ export function createPrismaAnalyticsReader(prisma: PrismaClient): AnalyticsRead
         }));
     },
 
-    async getDeliveryFunnelCounts() {
+    async getDeliveryFunnelCounts(window) {
+      const cohort = window?.from || window?.to ? { createdAtChain: { ...(window?.from && { gte: window.from }), ...(window?.to && { lt: window.to }) } } : {};
       const [totalDeliveries, deliveredCount, disputedCount] = await Promise.all([
-        prisma.delivery.count(),
-        prisma.delivery.count({ where: { status: 'DELIVERED' } }),
+        prisma.delivery.count({ where: cohort }),
+        prisma.delivery.count({ where: { ...cohort, status: 'DELIVERED' } }),
         // One `disputes` row per `chainDeliveryId` — every delivery ever
         // disputed, not a snapshot of deliveries currently `DISPUTED`
         // (see get-dispute-rate.ts's header comment for why that would
         // undercount).
-        prisma.dispute.count(),
+        prisma.dispute.count({ where: { delivery: cohort } }),
       ]);
       return { totalDeliveries, deliveredCount, disputedCount };
     },

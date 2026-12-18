@@ -37,37 +37,31 @@ export function createInMemoryFleetRepository(): FleetRepository & {
       const row = fleets.get(key(chainFleetId));
       return row ? toFleetWithDrivers(row) : null;
     },
-    async findActiveMemberAddresses(chainFleetId) {
-      const row = fleets.get(key(chainFleetId));
-      if (!row) return null;
-      return row.drivers
-        .filter((d) => d.status === 'ACTIVE' && d.removedAt === null)
-        .map((d) => d.driverAddress);
+    async listFleetsByOwner(ownerAddress, { page = 1, limit = 20 } = {}) {
+      return [...fleets.values()]
+        .filter((fleet) => fleet.ownerAddress === ownerAddress)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          || (a.chainFleetId > b.chainFleetId ? -1 : 1))
+        .slice((page - 1) * limit, page * limit);
     },
-    async listFleetsWithoutActiveDrivers(options) {
-      const all = [...fleets.values()]
-        .filter((row) => !row.drivers.some((d) => d.status === 'ACTIVE' && d.removedAt === null))
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-      const offset = options.offset ?? 0;
-      const limit = options.limit ?? 20;
-      return {
-        fleets: all.slice(offset, offset + limit).map(({ drivers: _drivers, ...fleet }) => fleet),
-        totalCount: all.length,
-      };
+    async listFleetsByTreasury(treasuryAddress, { page = 1, limit = 20 } = {}) {
+      return [...fleets.values()]
+        .filter((fleet) => fleet.treasuryAddress === treasuryAddress)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          || (a.chainFleetId > b.chainFleetId ? -1 : 1))
+        .slice((page - 1) * limit, page * limit);
     },
-    async listActiveMemberTiers(chainFleetId) {
-      // The fake has no reputation store, so every active member reads as
-      // having no profile.
-      const row = fleets.get(key(chainFleetId));
-      if (!row) return null;
-      return row.drivers
-        .filter((d) => d.status === 'ACTIVE' && d.removedAt === null)
-        .map(() => null);
+    async findAcceptedInvitations(chainFleetId) {
+      const fleet = fleets.get(key(chainFleetId));
+      return fleet?.drivers.flatMap(({ invitedAt, acceptedAt }) =>
+        acceptedAt === null ? [] : [{ invitedAt, acceptedAt }],
+      ) ?? null;
     },
-    async listInvitationRecords(chainFleetId) {
-      const row = fleets.get(key(chainFleetId));
-      if (!row) return null;
-      return row.drivers.map((d) => ({ invitedAt: d.invitedAt, acceptedAt: d.acceptedAt }));
+    async findMembershipRoster(chainFleetId) {
+      const fleet = fleets.get(key(chainFleetId));
+      return fleet?.drivers
+        .map(({ driverAddress, status }) => ({ driverAddress, status }))
+        .sort((a, b) => a.driverAddress.localeCompare(b.driverAddress)) ?? null;
     },
     async create(record) {
       const fleet: FleetRow = {

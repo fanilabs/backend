@@ -6,6 +6,7 @@ import {
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
+  createSetWalletLabelUseCase,
   createUnlinkWalletUseCase,
 } from './application/index.js';
 import {
@@ -36,6 +37,7 @@ export function createUsersModule(prisma: PrismaClient): FastifyPluginAsyncZod {
     listWallets: createListWalletsUseCase({ walletAddressRepository }),
     unlinkWallet: createUnlinkWalletUseCase({ walletAddressRepository }),
     setPrimaryWallet: createSetPrimaryWalletUseCase({ walletAddressRepository }),
+    setWalletLabel: createSetWalletLabelUseCase({ walletAddressRepository }),
   };
 
   return createUsersRoutes(useCases);
