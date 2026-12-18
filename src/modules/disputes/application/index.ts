@@ -6,6 +6,37 @@ export {
   type EvidenceWithVerification,
 } from './get-dispute.js';
 export {
+  createGetCaseJournalUseCase,
+  buildCaseJournal,
+  type GetCaseJournalDeps,
+  type GetCaseJournalInput,
+  type GetCaseJournalResult,
+  type CaseJournalEvent,
+} from './get-case-journal.js';
+export {
+  createGetResolverOutcomesUseCase,
+  aggregateResolverOutcomes,
+  type GetResolverOutcomesDeps,
+  type GetResolverOutcomesResult,
+  type ResolverOutcome,
+} from './get-resolver-outcomes.js';
+export {
+  createGetEvidenceManifestUseCase,
+  buildEvidenceManifest,
+  type GetEvidenceManifestDeps,
+  type GetEvidenceManifestInput,
+  type GetEvidenceManifestResult,
+  type EvidenceManifestItem,
+} from './get-evidence-manifest.js';
+export {
+  createFindReusedEvidenceHashUseCase,
+  distinctCasesForHash,
+  type FindReusedEvidenceHashDeps,
+  type FindReusedEvidenceHashInput,
+  type FindReusedEvidenceHashResult,
+  type ReusedEvidenceCase,
+} from './find-reused-evidence-hash.js';
+export {
   createBuildDisputeTransactionsUseCases,
   type BuildDisputeTransactionsDeps,
 } from './build-dispute-transactions.js';

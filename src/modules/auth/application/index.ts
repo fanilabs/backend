@@ -12,6 +12,12 @@ export {
 } from './refresh-session.js';
 export { createLogoutUseCase, type LogoutDeps, type LogoutInput } from './logout.js';
 export {
+  createRevokeOtherSessionsUseCase,
+  type RevokeOtherSessionsDeps,
+  type RevokeOtherSessionsInput,
+  type RevokeOtherSessionsResult,
+} from './revoke-other-sessions.js';
+export {
   createVerifyEmailUseCase,
   type VerifyEmailDeps,
   type VerifyEmailInput,

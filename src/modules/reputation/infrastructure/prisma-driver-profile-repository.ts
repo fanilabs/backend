@@ -22,6 +22,15 @@ export function createPrismaDriverProfileRepository(prisma: PrismaClient): Drive
       return record ? toDomain(record) : null;
     },
 
+    async list({ after, limit, tier }) {
+      const rows = await prisma.driverProfile.findMany({
+        where: { ...(after && { address: { gt: after } }), ...(tier && { tier }) },
+        orderBy: { address: 'asc' },
+        take: limit,
+      });
+      return rows.map(toDomain);
+    },
+
     async upsert(address, fields) {
       const data = {
         reputationScore: fields.reputationScore,

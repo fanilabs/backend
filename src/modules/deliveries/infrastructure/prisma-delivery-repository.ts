@@ -74,13 +74,25 @@ function toDomain(record: PrismaDelivery): Delivery {
  * constrained. When no filter matches, the query returns an empty array
  * (`data: []`) — a successful empty collection, not a 404. The 404 is
  * reserved for a single delivery lookup by an unknown chain ID.
+ *
+ * `createdAfter` / `createdBefore` bound `createdAtChain` as a half-open
+ * interval: `>= createdAfter` and `< createdBefore`.
  */
 function buildListWhere(filter: Parameters<DeliveryRepository['list']>[0]): Prisma.DeliveryWhereInput {
+  const createdAtChain: Prisma.DateTimeFilter = {};
+  if (filter.createdAfter) createdAtChain.gte = filter.createdAfter;
+  if (filter.createdBefore) createdAtChain.lt = filter.createdBefore;
+
   return {
     ...(filter.senderAddress && { senderAddress: filter.senderAddress }),
     ...(filter.recipientAddress && { recipientAddress: filter.recipientAddress }),
     ...(filter.driverAddress && { driverAddress: filter.driverAddress }),
+    ...(filter.unassigned && { driverAddress: null }),
     ...(filter.status && { status: filter.status }),
+    ...(filter.cargoCategory && { cargoCategory: filter.cargoCategory }),
+    ...(filter.fragile !== undefined && { fragile: filter.fragile }),
+    ...(filter.maxWeightGrams !== undefined && { weightGrams: { lte: filter.maxWeightGrams } }),
+    ...(Object.keys(createdAtChain).length > 0 && { createdAtChain }),
   };
 }
 
@@ -91,12 +103,52 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       return record ? toDomain(record) : null;
     },
 
+    async findManyByChainIds(chainDeliveryIds) {
+      if (chainDeliveryIds.length === 0) return [];
+      const records = await prisma.delivery.findMany({
+        where: { chainDeliveryId: { in: chainDeliveryIds } },
+      });
+      return records.map(toDomain);
+    },
+
     async list(filter) {
       const records = await prisma.delivery.findMany({
         where: buildListWhere(filter),
         orderBy: { createdAtChain: 'desc' },
       });
       return records.map(toDomain);
+    },
+
+    async listTimestampSnapshots() {
+      // Only deliveries that reached transit or delivery can violate an
+      // ordering: a bare PENDING/ACTIVE row has no later milestone to conflict.
+      const records = await prisma.delivery.findMany({
+        where: { OR: [{ transitStartedAt: { not: null } }, { deliveredAt: { not: null } }] },
+        select: {
+          chainDeliveryId: true,
+          createdAtChain: true,
+          transitStartedAt: true,
+          deliveredAt: true,
+        },
+        orderBy: { chainDeliveryId: 'asc' },
+      });
+      return records;
+    },
+
+    async sumDeliveredWeightByCategory() {
+      const grouped = await prisma.delivery.groupBy({
+        by: ['cargoCategory'],
+        where: { status: 'DELIVERED' },
+        _sum: { weightGrams: true },
+        _count: { _all: true },
+      });
+      return grouped.map((row) => ({
+        cargoCategory: row.cargoCategory,
+        // Prisma returns the Int sum as a JS number; widen to bigint at the
+        // boundary so totals beyond one shipment's range stay exact.
+        deliveredWeightGrams: BigInt(row._sum.weightGrams ?? 0),
+        shipmentCount: row._count._all,
+      }));
     },
 
     async create(record) {
