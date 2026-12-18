@@ -21,9 +21,9 @@ export interface CompletionRateResult {
  *   delivery counts and their completion fraction.
  */
 export function createGetCompletionRateUseCase(deps: GetCompletionRateDeps) {
-  return async function getCompletionRate(): Promise<CompletionRateResult> {
+  return async function getCompletionRate(window?: { from?: Date; to?: Date }): Promise<CompletionRateResult> {
     const { totalDeliveries, deliveredCount } =
-      await deps.analyticsReader.getDeliveryFunnelCounts();
+      await deps.analyticsReader.getDeliveryFunnelCounts(window);
     return {
       totalDeliveries,
       deliveredCount,

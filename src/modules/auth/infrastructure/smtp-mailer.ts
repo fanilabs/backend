@@ -33,5 +33,15 @@ export function createSmtpMailer(settings: SmtpSettings): Mailer {
           'If you did not request this, you can safely ignore this email.\n',
       });
     },
+    async sendPasswordChangedEmail(to) {
+      await client.send({
+        to,
+        subject: 'FaniLab password changed',
+        text:
+          'The password for your FaniLab account was just changed.\n\n' +
+          'All existing sessions have been signed out.\n\n' +
+          'If you did not make this change, reset your password immediately and contact support.\n',
+      });
+    },
   };
 }

@@ -13,6 +13,7 @@ export interface UserRecord {
   email: string;
   role: UserRole;
   emailVerifiedAt: Date | null;
+  defaultOrigin: string | null;
   createdAt: Date;
 }
 
@@ -21,12 +22,19 @@ export interface WalletAddressRecord {
   userId: string;
   address: string;
   isPrimary: boolean;
+  label: string | null;
   verifiedAt: Date | null;
   createdAt: Date;
 }
 
-export interface SignInEventRecord {
+/**
+ * A named destination wallet in the owner's private address book. Carries no
+ * ownership proof and is never linked to the account's WalletAddressRecords.
+ */
+export interface RecipientAddressRecord {
   id: string;
   userId: string;
+  label: string;
+  address: string;
   createdAt: Date;
 }

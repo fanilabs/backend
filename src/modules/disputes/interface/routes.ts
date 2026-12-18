@@ -1,27 +1,59 @@
+import type { createGetResolutionTimesUseCase } from '../application/get-resolution-times.js';
+import type { createListDisputesAwaitingEvidenceUseCase } from '../application/list-disputes-awaiting-evidence.js';
+import type { createGetDisputeJournalUseCase } from '../application/get-dispute-journal.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
-import type { EvidenceWithVerification, GetDisputeResult } from '../application/index.js';
+import type {
+  CaseJournalEvent,
+  EvidenceWithVerification,
+  GetCaseJournalResult,
+  GetDisputeResult,
+  FindReusedEvidenceHashResult,
+  GetEvidenceManifestResult,
+  GetResolverOutcomesResult,
+} from '../application/index.js';
 import type {
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
+  createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createFindReusedEvidenceHashUseCase,
+  createGetEvidenceManifestUseCase,
+  createGetResolverOutcomesUseCase,
   createUploadEvidenceUseCase,
 } from '../application/index.js';
 import {
   addEvidenceHashBodySchema,
   createUploadEvidenceBodySchema,
   disputeIdParamsSchema,
+  disputeJournalParamsSchema,
+  disputeJournalResponseSchema,
   evidenceIdParamsSchema,
+  getCaseJournalResponseSchema,
+  evidenceManifestResponseSchema,
   getDisputeResponseSchema,
+  resolverOutcomesResponseSchema,
+  reusedEvidenceHashResponseSchema,
   raiseDisputeBodySchema,
   resolveDisputeBodySchema,
   resolveDisputeSplitFundsBodySchema,
   transactionResponseSchema,
   uploadEvidenceResponseSchema,
+  reviewQuerySchema,
+  resolutionTimesResponseSchema,
+  evidenceQueueResponseSchema,
 } from './schemas.js';
+import { apiErrorResponseSchema } from '../../../shared/validation/api-error-response.js';
 
 export interface DisputeUseCases {
+  getDisputeJournal: ReturnType<typeof createGetDisputeJournalUseCase>;
+  listDisputesAwaitingEvidence: ReturnType<typeof createListDisputesAwaitingEvidenceUseCase>;
+  getResolutionTimes: ReturnType<typeof createGetResolutionTimesUseCase>;
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
+  getCaseJournal: ReturnType<typeof createGetCaseJournalUseCase>;
+  getResolverOutcomes: ReturnType<typeof createGetResolverOutcomesUseCase>;
+  getEvidenceManifest: ReturnType<typeof createGetEvidenceManifestUseCase>;
+  findReusedEvidenceHash: ReturnType<typeof createFindReusedEvidenceHashUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
@@ -67,6 +99,63 @@ function serializeEvidence(evidence: EvidenceWithVerification) {
   };
 }
 
+function serializeCaseJournalEvent(event: CaseJournalEvent) {
+  const base = { type: event.type, occurredAt: event.occurredAt.toISOString() };
+  switch (event.type) {
+    case 'EVIDENCE_SUBMITTED':
+      return { ...base, evidenceId: event.evidenceId, hash: event.hash };
+    case 'DISPUTE_RESOLVED':
+      return { ...base, status: event.status };
+    default:
+      return base;
+  }
+}
+
+function serializeReusedEvidenceHash(result: FindReusedEvidenceHashResult) {
+  return {
+    hash: result.hash,
+    caseCount: result.caseCount,
+    cases: result.cases.map((item) => ({
+      disputeId: item.disputeId,
+      chainDeliveryId: item.chainDeliveryId.toString(),
+      status: item.status,
+    })),
+  };
+}
+
+function serializeEvidenceManifest(result: GetEvidenceManifestResult) {
+  return {
+    disputeId: result.disputeId,
+    chainDeliveryId: result.chainDeliveryId.toString(),
+    items: result.items.map((item) => ({
+      evidenceId: item.evidenceId,
+      hash: item.hash,
+      mediaType: item.mediaType,
+      createdAt: item.createdAt.toISOString(),
+    })),
+  };
+}
+
+function serializeResolverOutcomes(result: GetResolverOutcomesResult) {
+  return {
+    resolvers: result.resolvers.map((resolver) => ({
+      resolverId: resolver.resolverId,
+      resolutionCount: resolver.resolutionCount,
+      shareObservationCount: resolver.shareObservationCount,
+      missingShareObservationCount: resolver.missingShareObservationCount,
+      averageSenderShareBps: resolver.averageSenderShareBps,
+    })),
+  };
+}
+
+function serializeCaseJournal(result: GetCaseJournalResult) {
+  return {
+    disputeId: result.disputeId,
+    chainDeliveryId: result.chainDeliveryId.toString(),
+    events: result.events.map(serializeCaseJournalEvent),
+  };
+}
+
 function serializeDispute(result: GetDisputeResult) {
   return {
     id: result.dispute.id,
@@ -95,6 +184,54 @@ export function createDisputeRoutes(
   const uploadEvidenceBodySchemaWithLimit = createUploadEvidenceBodySchema(config.evidenceMaxBytes);
   return async function disputeRoutes(app) {
     app.get(
+      '/disputes/awaiting-evidence',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Lists open disputes without stored evidence, oldest first. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: evidenceQueueResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.listDisputesAwaitingEvidence()));
+      },
+    );
+
+    app.get(
+      '/disputes/resolution-times',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description: 'Summarizes elapsed resolution time by UTC opening month. No query parameters.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: { 200: resolutionTimesResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.getResolutionTimes()));
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/journal',
+      {
+        schema: {
+          description: 'Returns opening, stored evidence submissions, and recorded resolution in chronological order.',
+          params: disputeJournalParamsSchema,
+          querystring: reviewQuerySchema,
+          response: { 200: disputeJournalResponseSchema, 400: apiErrorResponseSchema, 404: apiErrorResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const journal = await useCases.getDisputeJournal(BigInt(request.params.chainDeliveryId));
+        void reply.status(200).send(ok(journal));
+      },
+    );
+
+    app.get(
       '/disputes/:chainDeliveryId',
       { schema: { params: disputeIdParamsSchema, response: { 200: getDisputeResponseSchema } } },
       async (request, reply) => {
@@ -102,6 +239,78 @@ export function createDisputeRoutes(
           chainDeliveryId: request.params.chainDeliveryId,
         });
         void reply.status(200).send(ok(serializeDispute(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/journal',
+      {
+        schema: {
+          params: disputeIdParamsSchema,
+          response: { 200: getCaseJournalResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getCaseJournal({
+          chainDeliveryId: request.params.chainDeliveryId,
+        });
+        void reply.status(200).send(ok(serializeCaseJournal(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/resolver-outcomes',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description: 'Requires ADMIN role.',
+          response: { 200: resolverOutcomesResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const result = await useCases.getResolverOutcomes();
+        void reply.status(200).send(ok(serializeResolverOutcomes(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/evidence-manifest',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          params: disputeIdParamsSchema,
+          response: { 200: evidenceManifestResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const user = requireUser(request);
+        const result = await useCases.getEvidenceManifest({
+          chainDeliveryId: request.params.chainDeliveryId,
+          requesterId: user.id,
+          requesterRole: user.role,
+        });
+        void reply.status(200).send(ok(serializeEvidenceManifest(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/evidence-hashes/:evidenceHash/cases',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description: 'Requires ADMIN role.',
+          params: evidenceHashParamsSchema,
+          response: { 200: reusedEvidenceHashResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.findReusedEvidenceHash({
+          hash: request.params.evidenceHash,
+        });
+        void reply.status(200).send(ok(serializeReusedEvidenceHash(result)));
       },
     );
 

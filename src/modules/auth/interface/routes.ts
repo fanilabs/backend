@@ -1,12 +1,15 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type {
+  createListSessionsUseCase,
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
+  createRegenerateRecoveryCodesUseCase,
   createRegisterUserUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
+  createRevokeOtherSessionsUseCase,
   createVerifyEmailUseCase,
 } from '../application/index.js';
 import {
@@ -16,10 +19,13 @@ import {
   logoutBodySchema,
   refreshBodySchema,
   refreshResponseSchema,
+  regenerateRecoveryCodesResponseSchema,
   registerBodySchema,
   registerResponseSchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
+  revokeOtherSessionsBodySchema,
+  revokeOtherSessionsResponseSchema,
   verifyEmailBodySchema,
 } from './schemas.js';
 
@@ -28,9 +34,11 @@ export interface AuthUseCases {
   login: ReturnType<typeof createLoginUseCase>;
   refreshSession: ReturnType<typeof createRefreshSessionUseCase>;
   logout: ReturnType<typeof createLogoutUseCase>;
+  revokeOtherSessions: ReturnType<typeof createRevokeOtherSessionsUseCase>;
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
+  regenerateRecoveryCodes: ReturnType<typeof createRegenerateRecoveryCodesUseCase>;
 }
 
 /**
@@ -84,6 +92,43 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       },
     );
 
+    app.get(
+      '/auth/sessions',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 200: sessionListResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const sessions = await useCases.listSessions({ userId: requireUser(request).id });
+        void reply.status(200).send(
+          ok({
+            sessions: sessions.map((session) => ({
+              id: session.id,
+              createdAt: session.createdAt.toISOString(),
+              expiresAt: session.expiresAt.toISOString(),
+            })),
+          }),
+        );
+      },
+    );
+
+    app.post(
+      '/auth/revoke-other-sessions',
+      {
+        schema: {
+          body: revokeOtherSessionsBodySchema,
+          response: { 200: revokeOtherSessionsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.revokeOtherSessions(request.body);
+        void reply.status(200).send(ok(result));
+      },
+    );
+
     app.post(
       '/auth/verify-email',
       { schema: { body: verifyEmailBodySchema, response: { 200: emptyDataResponseSchema } } },
@@ -113,6 +158,21 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       async (request, reply) => {
         await useCases.resetPassword(request.body);
         void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/recovery-codes',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 201: regenerateRecoveryCodesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.regenerateRecoveryCodes({ userId: requireUser(request).id });
+        void reply.status(201).send(ok(result));
       },
     );
   };

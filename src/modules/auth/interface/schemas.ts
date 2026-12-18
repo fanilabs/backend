@@ -62,6 +62,13 @@ export const logoutBodySchema = z.object({
   refreshToken: opaqueToken,
 });
 
+export const revokeOtherSessionsBodySchema = z.object({
+  refreshToken: opaqueToken,
+});
+export const revokeOtherSessionsResponseSchema = z.object({
+  data: z.object({ revokedCount: z.number().int().nonnegative() }),
+});
+
 export const verifyEmailBodySchema = z.object({
   token: opaqueToken,
 });
@@ -77,4 +84,11 @@ export const resetPasswordBodySchema = z.object({
 
 export const emptyDataResponseSchema = z.object({
   data: z.object({}),
+});
+
+// Plaintext codes, returned once. Replaces every previously issued code.
+export const regenerateRecoveryCodesResponseSchema = z.object({
+  data: z.object({
+    codes: z.array(z.string().regex(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/)).length(10),
+  }),
 });
