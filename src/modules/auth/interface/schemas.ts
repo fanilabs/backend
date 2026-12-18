@@ -62,15 +62,11 @@ export const logoutBodySchema = z.object({
   refreshToken: opaqueToken,
 });
 
-// Session names are display labels: trimmed, non-empty, and bounded to match
-// the `refresh_tokens.name` column (VARCHAR(100)).
-const sessionName = z.string().trim().min(1).max(100);
-export const renameSessionBodySchema = z.object({
+export const revokeOtherSessionsBodySchema = z.object({
   refreshToken: opaqueToken,
-  name: sessionName,
 });
-export const renameSessionResponseSchema = z.object({
-  data: z.object({ name: sessionName }),
+export const revokeOtherSessionsResponseSchema = z.object({
+  data: z.object({ revokedCount: z.number().int().nonnegative() }),
 });
 
 export const verifyEmailBodySchema = z.object({
@@ -88,4 +84,11 @@ export const resetPasswordBodySchema = z.object({
 
 export const emptyDataResponseSchema = z.object({
   data: z.object({}),
+});
+
+// Plaintext codes, returned once. Replaces every previously issued code.
+export const regenerateRecoveryCodesResponseSchema = z.object({
+  data: z.object({
+    codes: z.array(z.string().regex(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/)).length(10),
+  }),
 });

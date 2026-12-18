@@ -30,6 +30,13 @@ export function createPrismaRefreshTokenRepository(prisma: PrismaClient): Refres
       const record = await prisma.refreshToken.findUnique({ where: { tokenHash } });
       return record ? toDomain(record) : null;
     },
+    async listActiveForUser(userId, now) {
+      const records = await prisma.refreshToken.findMany({
+        where: { userId, revokedAt: null, expiresAt: { gt: now } },
+        orderBy: { createdAt: 'desc' },
+      });
+      return records.map(toDomain);
+    },
     async revoke(id) {
       await prisma.refreshToken.update({ where: { id }, data: { revokedAt: new Date() } });
     },
@@ -39,8 +46,12 @@ export function createPrismaRefreshTokenRepository(prisma: PrismaClient): Refres
         data: { revokedAt: new Date() },
       });
     },
-    async rename(id, name) {
-      await prisma.refreshToken.update({ where: { id }, data: { name } });
+    async revokeOtherSessionsForUser(userId, keepId) {
+      const result = await prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null, id: { not: keepId } },
+        data: { revokedAt: new Date() },
+      });
+      return result.count;
     },
   };
 }

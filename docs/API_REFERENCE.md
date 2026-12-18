@@ -126,6 +126,118 @@ Empty dataset:
 { "data": { "total": 0 } }
 ```
 
+## Escrow reporting contract
+
+### Disputed balances by initiating wallet
+
+`GET /api/v1/escrow/disputed-balances` — **requires `ADMIN` role** (`401` without a token, `403` for other roles).
+
+Summarises escrows currently in dispute (`status = PAUSED`) grouped by `disputedBy` and `token`. Amounts are in each token's base units and must not be summed across tokens.
+
+- A row with `disputedBy: null` is a dispute recorded without a resolvable initiating wallet. It is reported in its own bucket, never dropped or merged into another wallet's total.
+- Rows are sorted by `token`, then `disputedBy` (the `null` bucket first).
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "disputedBy": "GABC...", "token": "CTOKEN...", "disputedAmount": "2500", "disputedCount": 2 },
+    { "disputedBy": null, "token": "CTOKEN...", "disputedAmount": "100", "disputedCount": 1 }
+  ]
+}
+```
+
+Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`.
+
+### Wallet escrow statement
+
+`GET /api/v1/escrow/wallets/:address/statement` — public, like `GET /escrow/:chainDeliveryId`.
+
+Returns every escrow in which the Stellar address `:address` is the sender, recipient or driver. Each escrow appears **once**: `roles` lists every role the address holds on it (`SENDER`, `RECIPIENT`, `DRIVER`), so an address occupying two roles on the same escrow receives one row with both roles.
+
+Rows are sorted by `createdAtChain` ascending, then `chainDeliveryId`. The response is not paginated. A malformed `:address` returns `400 VALIDATION_ERROR`; an address with no escrows returns `200` with `"data": []`.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    {
+      "chainDeliveryId": "42",
+      "token": "CTOKEN...",
+      "amount": "2500",
+      "status": "RELEASED",
+      "createdAtChain": "2026-12-01T10:00:00.000Z",
+      "roles": ["SENDER", "DRIVER"]
+    }
+  ]
+}
+```
+
+### Escrow counts by amount band
+
+`POST /api/v1/escrow/amount-bands` — public. Counts escrows of a single `token` that fall into each caller-specified amount band. Counts include escrows of every status.
+
+Request body:
+
+```json
+{
+  "token": "CTOKEN...",
+  "bands": [
+    { "lower": "0", "upper": "1000" },
+    { "lower": "1000", "upper": "10000" },
+    { "lower": "10000", "upper": null }
+  ]
+}
+```
+
+- Bands are **lower-inclusive and upper-exclusive**: `[lower, upper)`. Adjacent bands such as `[0, 1000)` and `[1000, 10000)` do not overlap.
+- `upper: null` (or omitted) means the band has no upper bound.
+- Amounts are non-negative integer strings in the token's base units.
+- Between 1 and 50 bands per request. Bands may be sent in any order; results are returned in request order.
+- Validation errors (`400 VALIDATION_ERROR`): an `upper` not greater than its `lower`; overlapping bands (including two bands with the same `lower`, or an unbounded band followed by another band); malformed amounts or token address; an empty or oversized `bands` array.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "lower": "0", "upper": "1000", "count": 14 },
+    { "lower": "1000", "upper": "10000", "count": 3 },
+    { "lower": "10000", "upper": null, "count": 0 }
+  ]
+}
+```
+
+### Daily net escrow funding
+
+`GET /api/v1/escrow/net-funding?from=YYYY-MM-DD&to=YYYY-MM-DD[&token=C...]` — public.
+
+For each UTC day and token, reports:
+
+- `enteredAmount`: principal of escrows **created** that day (funding in);
+- `exitedAmount`: principal **released or refunded** that day (funding out);
+- `netAmount`: `enteredAmount − exitedAmount`, a signed integer string.
+
+A same-day funding followed by a full refund therefore nets to `"0"`. All amounts are in the token's base units and must not be summed across tokens.
+
+- `from` and `to` are inclusive. The range may span at most 366 days.
+- `token` is optional; omit it to get every token.
+- Only days with activity appear, sorted by `date` then `token`.
+- Validation errors (`400 VALIDATION_ERROR`): malformed or non-existent dates, `to` before `from`, a range longer than 366 days, or a malformed token address.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "date": "2026-12-01", "token": "CTOKEN...", "enteredAmount": "5000", "exitedAmount": "1200", "netAmount": "3800" },
+    { "date": "2026-12-02", "token": "CTOKEN...", "enteredAmount": "300", "exitedAmount": "300", "netAmount": "0" }
+  ]
+}
+```
+
 ## Implemented Today
 
 | Method | Path | Description |
@@ -137,10 +249,10 @@ Empty dataset:
 | `POST` | `/api/v1/auth/login` | Exchange credentials for an access + refresh token pair |
 | `POST` | `/api/v1/auth/refresh` | Rotate a refresh token for a new access + refresh pair; the presented token is revoked |
 | `POST` | `/api/v1/auth/logout` | Revoke a refresh token (idempotent — unknown/already-revoked tokens still return success) |
-| `POST` | `/api/v1/auth/session/rename` | Give the session identified by a live refresh token a display name (`refreshToken`, `name`: trimmed, 1–100 chars) — returns `{ data: { name } }`; expiry and token validity are unchanged; a revoked, expired or unknown token returns `401`; the name carries over when the session's refresh token rotates |
+| `POST` | `/api/v1/auth/revoke-other-sessions` | Body `{ refreshToken }`. Revokes every other active refresh session of the token's account and keeps the presented session. Returns `{ "data": { "revokedCount": 2 } }`; repeating the call returns `revokedCount: 0`. Invalid, expired or revoked tokens return `401 UNAUTHORIZED`. |
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
-| `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |
+| `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions, and email a password-changed confirmation to the account address (sent only after the change commits; a failed reset sends nothing) |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |
@@ -167,11 +279,14 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses and `defaultOrigin` (requires `Authorization: Bearer <access token>`) |
+| `PUT` | `/api/v1/users/me/default-origin` | Set the private default pickup origin used to prefill new shipments — `{ origin }` → `{ defaultOrigin }`. `origin` is a non-blank string up to 200 characters (trimmed), or `null` to clear. Returns `400 VALIDATION_ERROR` for a blank or over-long string. Visible only to the owner; changing it never modifies existing deliveries. |
 | `GET` | `/api/v1/users/me/wallets` | List the authenticated user's linked wallet addresses |
 | `POST` | `/api/v1/users/me/wallets/challenge` | Issue a short-TTL (5m) challenge string for a Stellar address the client wants to link — `{ address }` → `{ challenge }` |
-| `POST` | `/api/v1/users/me/wallets/confirm` | Complete linking: `{ address, challenge, signature }`, where `signature` is the ed25519 signature (base64) of `challenge` produced by the wallet's own key. The first wallet a user links becomes their primary. |
+| `POST` | `/api/v1/users/me/wallets/confirm` | Complete linking: `{ address, challenge, signature }`, where `signature` is the ed25519 signature (base64) of `challenge` produced by the wallet's own key. The first wallet a user links becomes their primary. A newly created link queues an account security email (`account.wallet_linked`) to the user's address; replayed or repeated confirmations of an already-linked wallet send nothing further. |
 | `DELETE` | `/api/v1/users/me/wallets/:id` | Unlink a wallet (must belong to the requesting user — `403 FORBIDDEN` otherwise) |
+| `GET` | `/api/v1/users/me/recipients` | List the caller's private recipient address book (`{ id, label, address, createdAt }[]`, oldest first) |
+| `POST` | `/api/v1/users/me/recipients` | Save a named destination address to the caller's address book: `{ label, address }` (`label` 1–64 chars after trimming; `address` a Stellar `G…` public key). Returns the saved entry. Validation failures → `400 VALIDATION_ERROR`; the same address already saved by the caller → `409 CONFLICT`. An entry is a convenience record only: it does **not** prove the caller controls the address and does **not** link it to the account's wallets (use the wallet-linking flow above for that). |
 
 All `/api/v1/users/*` routes require authentication; unauthenticated requests get `401 UNAUTHORIZED`. See `AUTHENTICATION.md` § Wallet Linking for the full challenge/signature design and why it never touches a private key.
 
@@ -179,9 +294,27 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/deliveries` | List deliveries — public read model, optional `senderAddress`/`recipientAddress`/`driverAddress`/`status` query filters |
+| `GET` | `/api/v1/deliveries` | List deliveries — public read model, optional `senderAddress`/`recipientAddress`/`driverAddress`/`status` query filters, plus optional `createdAfter` (inclusive) and `createdBefore` (exclusive) UTC ISO-8601 bounds on the on-chain creation time. Filters combine as an intersection; `createdAfter` must be earlier than `createdBefore` (otherwise `400 VALIDATION_ERROR`). Results are ordered by `createdAtChain` descending |
+| `GET` | `/api/v1/deliveries/search/cargo-requirements` | Find PENDING (unassigned) deliveries matching optional `cargoCategory`, `fragile` (`true`/`false`) and `maxWeightGrams` (inclusive limit) — for matching available carrying capacity. Filters intersect; `400 VALIDATION_ERROR` on invalid values |
+| `GET` | `/api/v1/deliveries/dispatch/unassigned` | Dispatch view: PENDING deliveries with no driver, grouped by `origin` (groups sorted by origin). A delivery leaves the view once a driver is assigned |
+| `GET` | `/api/v1/deliveries/:chainDeliveryId/milestones` | Recorded lifecycle milestones (`CREATED`, `TRANSIT_STARTED`, `DELIVERED`) in chronological order, from the chain timestamps. Only milestones that have occurred are included; a pending shipment returns only `CREATED`. `404` if not yet indexed |
 | `GET` | `/api/v1/deliveries/:chainDeliveryId` | Get one delivery by its on-chain id (`404` if not yet indexed) |
+| `POST` | `/api/v1/deliveries/lookup` | Look up several deliveries in one request. Body `{ "chainDeliveryIds": ["1", "2", ...] }` with 1–50 decimal-string IDs. Returns `{ "data": [{ "chainDeliveryId", "delivery" }] }` with one entry per requested ID, in request order (duplicates included). A missing record is reported as `"delivery": null`. `400` for an empty list, more than 50 IDs, or a non-numeric ID; `401` without a valid token. |
+| `GET` | `/api/v1/deliveries/stats/delivered-weight-by-category` | Delivered weight and shipment count per cargo category, for freight capacity planning. Only `DELIVERED` shipments count. Returns all five categories in a fixed order as `{ "data": [{ "cargoCategory", "deliveredWeightGrams", "shipmentCount" }] }`; `deliveredWeightGrams` is a decimal string because totals can exceed the safe integer range. Categories with no deliveries report `"0"` and `0`. `401` without a valid token. |
+| `GET` | `/api/v1/deliveries/data-quality/timestamp-conflicts` | **ADMIN only.** Data-quality report of deliveries whose milestone timestamps are out of order. Returns `{ "data": [{ "chainDeliveryId", "fields": [earlier, later] }] }`, one entry per violated pair among `createdAtChain`, `transitStartedAt`, `deliveredAt`; `fields` is in the order the events must occur, so the stored values are reversed. Empty dataset returns `{ "data": [] }`. `401` without a valid token, `403` for non-admin callers. |
+| `GET` | `/api/v1/escrow/liabilities` | Outstanding escrow liability per token, for finance reconciliation. `lockedAmount` sums `LOCKED` principal and `disputedAmount` sums `PAUSED` principal (frozen by a raised dispute). Both are exact decimal strings in the token's smallest unit. Returns `{ "data": [{ "token", "lockedAmount", "disputedAmount" }] }` sorted by token, with each token reported separately and never summed across tokens. `401` without a valid token. |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
+
+### Disputes
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/disputes/resolver-outcomes` | **ADMIN only.** Per-resolver report over resolved disputes. Open disputes are excluded. For each `resolverId` (the account that resolved the case): `resolutionCount`, `shareObservationCount` (resolved cases with a recorded `senderShareBps`), `missingShareObservationCount` (resolved cases with none, left out of the average), and `averageSenderShareBps` (mean over observed shares, 2 decimals, `null` if none). Sorted by `resolverId`. |
+| `GET` | `/api/v1/disputes/:chainDeliveryId/evidence-manifest` | Authenticated. Stable evidence inventory: `{ evidenceId, hash, mediaType, createdAt }` per item, sorted by `createdAt` then `evidenceId`. Storage paths are never included. Access follows the evidence download rules: an ADMIN gets every item; a participant gets `403` once the case is no longer `OPEN`, and while it is open gets only the items they could download (the raiser sees all items, an uploader sees their own, and legacy rows fall back to current wallet ownership). |
+| `GET` | `/api/v1/disputes/evidence-hashes/:evidenceHash/cases` | **ADMIN only.** Reviewer lookup for a 64-char hex SHA-256 digest: returns `caseCount` and the distinct cases (`disputeId`, `chainDeliveryId`, `status`) that hold evidence with that hash, sorted by `chainDeliveryId`. A case that holds the hash on several evidence rows is counted once. An unknown hash returns `caseCount: 0` and an empty list. |
+| `GET` | `/api/v1/disputes/:chainDeliveryId/journal` | Chronological case journal — the opening (`DISPUTE_OPENED`, `occurredAt` = `raisedAt`), every evidence submission (`EVIDENCE_SUBMITTED`, `occurredAt` = evidence `createdAt`, with `evidenceId` and `hash`), and the resolution (`DISPUTE_RESOLVED`, `occurredAt` = `resolvedAt`, with `status`) when one exists. Events are sorted by `occurredAt`; ties are ordered opening → evidence (by `evidenceId`) → resolution, so the same case always returns the same sequence. `404` if the dispute is not indexed. |
+
+Response: `{ "data": { "disputeId", "chainDeliveryId", "events": [ { "type", "occurredAt", ... } ] } }`.
 
 ## Prisma / database error mapping
 
@@ -198,3 +331,56 @@ The shared error handler (`src/shared/errors/error-handler.ts`) translates Prism
 | any other code | `500` | `INTERNAL_ERROR` | — | Unmapped Prisma codes are masked as generic `500` responses; raw database metadata is never returned to clients |
 
 Clients should treat `P2024` as a transient condition: honor the `Retry-After` header (in seconds) before retrying the request. All other mapped codes are deterministic and should not be retried without changing the request.
+
+## Fleet queries
+
+### Find fleets by owner wallet
+
+`GET /api/v1/fleets?ownerAddress=<wallet>&page=1&limit=20` requires a bearer
+access token. The owner wallet must be a valid Stellar public key and is
+matched exactly. The one-based page defaults to 1 (maximum 10,000,000).
+The page size defaults to 20 and accepts 1 through 100.
+
+The response contains `data` with fleet summaries (local `id`, decimal string
+`chainFleetId`, `ownerAddress`, `treasuryAddress`, `createdAt`, and `updatedAt`)
+and `meta` with `page` and `limit`. Results are newest first, with descending
+chain fleet ID breaking timestamp ties. Advance `page` until a short or empty
+page is returned. Invalid inputs return `400 VALIDATION_ERROR`. Missing or
+invalid credentials return `401 UNAUTHORIZED`.
+
+### Find fleets by treasury wallet
+
+`GET /api/v1/fleets/by-treasury?treasuryAddress=<wallet>&page=1&limit=20`
+requires a bearer access token and a valid Stellar public key. It matches
+the stored treasury address exactly, including case. Pagination, ordering,
+and the response shape match the owner lookup. Invalid inputs return
+`400 VALIDATION_ERROR`. Missing or invalid credentials return `401 UNAUTHORIZED`.
+
+### Invitation acceptance latency
+
+`GET /api/v1/fleets/{chainFleetId}/invitation-latency` requires a bearer access
+token and a non-negative decimal chain fleet ID that fits in a signed 64-bit
+integer. The response contains `data.count`, `data.averageMs`, `data.minMs`,
+and `data.maxMs`. Each recorded acceptance contributes its `acceptedAt` minus
+`invitedAt` in milliseconds, including accepted memberships later removed.
+Memberships without `acceptedAt` are excluded. Values use the persisted
+timestamps, so an acceptance indexed without its original invitation can
+reflect a fallback invitation time. When the sample count is zero, the
+average, minimum, and maximum are null.
+
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
+
+### Export a fleet membership roster
+
+`GET /api/v1/fleets/{chainFleetId}/roster.csv` requires a bearer access
+token and accepts the same chain fleet IDs as the latency endpoint. The
+response is a UTF-8 `text/csv` attachment with CRLF record endings and
+`driverAddress,status` as the first line, even when the fleet is empty.
+Rows are ordered by driver address and include every recorded membership,
+including removed memberships. The status column preserves the recorded
+`PENDING` or `ACTIVE` value. Fields containing commas, quotes, or line
+breaks are quoted, with embedded quotes doubled.
+
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.

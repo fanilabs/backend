@@ -1,6 +1,7 @@
 import type {
   PasswordHasher,
   RefreshTokenRepository,
+  SignInEventRepository,
   TokenService,
   UserRepository,
   UserRole,
@@ -12,6 +13,7 @@ export interface LoginDeps {
   passwordHasher: PasswordHasher;
   tokenService: TokenService;
   refreshTokenRepository: RefreshTokenRepository;
+  signInEventRepository: SignInEventRepository;
 }
 
 export interface LoginInput {
@@ -62,6 +64,7 @@ export function createLoginUseCase(deps: LoginDeps) {
       tokenHash: issued.tokenHash,
       expiresAt: issued.expiresAt,
     });
+    await deps.signInEventRepository.record({ userId: user.id });
 
     return {
       accessToken,

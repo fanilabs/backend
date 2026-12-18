@@ -26,7 +26,15 @@ export {
   type UnlinkWalletInput,
 } from './unlink-wallet.js';
 export {
+  createListSignInEventsUseCase,
+  SIGN_IN_HISTORY_LIMIT,
+  type ListSignInEventsDeps,
+  type ListSignInEventsInput,
+} from './list-sign-in-events.js';
+export {
   createSetPrimaryWalletUseCase,
   type SetPrimaryWalletDeps,
   type SetPrimaryWalletInput,
 } from './set-primary-wallet.js';
+
+export { createSetWalletLabelUseCase } from './set-wallet-label.js';

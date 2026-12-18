@@ -121,3 +121,5 @@ Because migrations are a separate, explicit step from image deployment, rolling 
 4. **`node:20-slim` has no OpenSSL OS package** — Prisma's query engine binary is dynamically linked against `libssl` and failed at container *runtime* (`Prisma cannot find the required libssl system library`) even though `prisma generate` succeeded at build time. Fixed with `apt-get install openssl` in the base stage, exactly what Prisma's own generate-time warning already recommends for this situation.
 
 All four are now fixed and the full stack (plus the optional `observability` profile, see `OBSERVABILITY.md`) was verified booting, serving traffic, and — for Prometheus/Grafana — actually rendering real scraped data, not just "the containers started."
+
+For coordinated PostgreSQL and evidence recovery, see [the restore runbook](RESTORE.md).
