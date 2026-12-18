@@ -69,6 +69,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+      mailer,
     }),
   };
 

@@ -201,9 +201,17 @@ export function createFakeTokenService(): TokenService {
 }
 
 export function createFakeMailer(): Mailer & {
-  sent: Array<{ kind: 'verification' | 'password-reset'; to: string; token: string }>;
+  sent: Array<{
+    kind: 'verification' | 'password-reset' | 'password-changed';
+    to: string;
+    token?: string;
+  }>;
 } {
-  const sent: Array<{ kind: 'verification' | 'password-reset'; to: string; token: string }> = [];
+  const sent: Array<{
+    kind: 'verification' | 'password-reset' | 'password-changed';
+    to: string;
+    token?: string;
+  }> = [];
   return {
     sent,
     async sendVerificationEmail(to, token) {
@@ -211,6 +219,9 @@ export function createFakeMailer(): Mailer & {
     },
     async sendPasswordResetEmail(to, token) {
       sent.push({ kind: 'password-reset', to, token });
+    },
+    async sendPasswordChangedEmail(to) {
+      sent.push({ kind: 'password-changed', to });
     },
   };
 }
