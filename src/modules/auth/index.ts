@@ -6,6 +6,7 @@ import {
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
+  createRegenerateRecoveryCodesUseCase,
   createRegisterUserUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
@@ -14,8 +15,10 @@ import {
 import {
   createBcryptPasswordHasher,
   createJwtTokenService,
+  createPrismaRecoveryCodeRepository,
   createPrismaRefreshTokenRepository,
   createPrismaUserRepository,
+  createRecoveryCodeGenerator,
   selectMailer,
 } from './infrastructure/index.js';
 import { createAuthRoutes } from './interface/routes.js';
@@ -31,6 +34,8 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const config = getConfig();
   const userRepository = createPrismaUserRepository(prisma);
   const refreshTokenRepository = createPrismaRefreshTokenRepository(prisma);
+  const recoveryCodeRepository = createPrismaRecoveryCodeRepository(prisma);
+  const recoveryCodeGenerator = createRecoveryCodeGenerator();
   const passwordHasher = createBcryptPasswordHasher();
   const tokenService = createJwtTokenService();
   // Selects the configured provider: `logger` in dev/test, the real
@@ -69,6 +74,10 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+    }),
+    regenerateRecoveryCodes: createRegenerateRecoveryCodesUseCase({
+      recoveryCodeRepository,
+      recoveryCodeGenerator,
     }),
   };
 

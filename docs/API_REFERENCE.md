@@ -140,6 +140,7 @@ Empty dataset:
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |
+| `POST` | `/api/v1/auth/recovery-codes` | Requires `Authorization: Bearer <access token>`. Generates a new set of 10 single-use recovery codes (`XXXXX-XXXXX`) and returns them as `{ "data": { "codes": [...] } }` with status `201`. Only hashes are stored, so the codes are shown once. Regenerating deletes the previous set, used or unused, so older codes stop working. Returns `401 UNAUTHORIZED` without a valid access token. |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |

@@ -1,9 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ok } from '../../../shared/http/index.js';
+import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type {
   createLoginUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
+  createRegenerateRecoveryCodesUseCase,
   createRegisterUserUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
@@ -16,6 +17,7 @@ import {
   logoutBodySchema,
   refreshBodySchema,
   refreshResponseSchema,
+  regenerateRecoveryCodesResponseSchema,
   registerBodySchema,
   registerResponseSchema,
   requestPasswordResetBodySchema,
@@ -31,6 +33,7 @@ export interface AuthUseCases {
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
+  regenerateRecoveryCodes: ReturnType<typeof createRegenerateRecoveryCodesUseCase>;
 }
 
 /**
@@ -113,6 +116,21 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       async (request, reply) => {
         await useCases.resetPassword(request.body);
         void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/recovery-codes',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 201: regenerateRecoveryCodesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.regenerateRecoveryCodes({ userId: requireUser(request).id });
+        void reply.status(201).send(ok(result));
       },
     );
   };

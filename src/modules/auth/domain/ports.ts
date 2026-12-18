@@ -38,6 +38,32 @@ export interface RefreshTokenRepository {
   revokeAllForUser(userId: string): Promise<void>;
 }
 
+export interface RecoveryCodeRepository {
+  /**
+   * Atomically replaces every recovery code for the user with the given
+   * hashes. Older codes — used or not — are deleted in the same transaction,
+   * so regeneration invalidates them all.
+   */
+  replaceAllForUser(userId: string, codeHashes: string[]): Promise<void>;
+  /**
+   * Atomically marks the code as used. Resolves `true` only for the one caller
+   * that flips an unused code for this user; any later or concurrent attempt
+   * resolves `false`.
+   */
+  consume(userId: string, codeHash: string): Promise<boolean>;
+}
+
+/**
+ * Generates recovery codes and hashes them for storage. Plaintext codes
+ * are only ever returned to the caller once; `hash` must normalise the input
+ * the same way on every call so a code entered with or without separators
+ * still matches.
+ */
+export interface RecoveryCodeGenerator {
+  generate(count: number): string[];
+  hash(code: string): string;
+}
+
 export interface PasswordHasher {
   hash(plain: string): Promise<string>;
   compare(plain: string, hash: string): Promise<boolean>;
