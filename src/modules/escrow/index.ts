@@ -1,5 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { PrismaClient } from '@prisma/client';
+import { createListMissingSettlementTimestampsUseCase } from './application/list-missing-settlement-timestamps.js';
+import { createPrismaEscrowReviewReader } from './infrastructure/prisma-review-reader.js';
 import { getConfig } from '../../shared/config/index.js';
 import { getSorobanClient } from '../../blockchain/index.js';
 import { BlockchainError } from '../../shared/errors/index.js';
@@ -49,7 +51,9 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
   });
   subscribeEscrowEventSync(syncEscrowFromEvent);
 
+  const reviewReader = createPrismaEscrowReviewReader(prisma);
   const useCases = {
+    listMissingSettlementTimestamps: createListMissingSettlementTimestampsUseCase(reviewReader),
     getEscrow: createGetEscrowUseCase({ escrowRepository }),
     buildTransactions: createBuildEscrowTransactionsUseCases({
       transactionBuilder: contractClient,
