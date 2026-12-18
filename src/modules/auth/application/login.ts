@@ -1,17 +1,19 @@
 import type {
   PasswordHasher,
   RefreshTokenRepository,
+  SignInEventRepository,
   TokenService,
   UserRepository,
   UserRole,
 } from '../domain/index.js';
-import { InvalidCredentialsError } from '../domain/index.js';
+import { AccountDeactivatedError, InvalidCredentialsError } from '../domain/index.js';
 
 export interface LoginDeps {
   userRepository: UserRepository;
   passwordHasher: PasswordHasher;
   tokenService: TokenService;
   refreshTokenRepository: RefreshTokenRepository;
+  signInEventRepository: SignInEventRepository;
 }
 
 export interface LoginInput {
@@ -54,6 +56,11 @@ export function createLoginUseCase(deps: LoginDeps) {
     if (!passwordMatches) {
       throw new InvalidCredentialsError();
     }
+    // Checked only after the password matches, so an unauthenticated caller
+    // cannot learn whether an arbitrary email belongs to a deactivated account.
+    if (user.deactivatedAt !== null) {
+      throw new AccountDeactivatedError();
+    }
 
     const accessToken = deps.tokenService.issueAccessToken(user);
     const issued = deps.tokenService.issueRefreshToken(user);
@@ -62,6 +69,7 @@ export function createLoginUseCase(deps: LoginDeps) {
       tokenHash: issued.tokenHash,
       expiresAt: issued.expiresAt,
     });
+    await deps.signInEventRepository.record({ userId: user.id });
 
     return {
       accessToken,

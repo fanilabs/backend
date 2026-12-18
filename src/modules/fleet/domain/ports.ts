@@ -1,4 +1,4 @@
-import type { ChainFleetRecord, Fleet, FleetWithDrivers } from './entities.js';
+import type { ChainFleetRecord, Fleet, FleetDriver, FleetWithDrivers } from './entities.js';
 
 /**
  * The read model — written exclusively by `syncFleetFromEvent` reacting to
@@ -18,6 +18,19 @@ export interface FindFleetOptions {
   driverLimit?: number;
 }
 
+export interface OffsetPaginationOptions {
+  /** Page size. Defaults to 20. */
+  limit?: number;
+  /** Number of rows to skip. Defaults to 0. */
+  offset?: number;
+}
+
+export interface FleetPage {
+  fleets: Fleet[];
+  /** Total matching rows across all pages, not just this page. */
+  totalCount: number;
+}
+
 export interface PaginationOptions {
   /** 1-based page number. Defaults to 1. */
   page?: number;
@@ -30,14 +43,20 @@ export interface FleetRepository {
     chainFleetId: bigint,
     options?: FindFleetOptions,
   ): Promise<FleetWithDrivers | null>;
-  /** Lists every fleet whose `ownerAddress` matches one of the given
-   * addresses, newest first, paginated. Used by `GET /fleets` so a fleet
+  /** Lists every fleet whose `ownerAddress` matches the given address, newest first, paginated. Used by `GET /fleets` so a fleet
    * manager can discover the fleets they own without knowing every
    * `chainFleetId` out-of-band. */
   listFleetsByOwner(
     ownerAddress: string,
     options?: PaginationOptions,
   ): Promise<Fleet[]>;
+  listFleetsByTreasury(treasuryAddress: string, options?: PaginationOptions): Promise<Fleet[]>;
+  findAcceptedInvitations(
+    chainFleetId: bigint,
+  ): Promise<{ invitedAt: Date; acceptedAt: Date }[] | null>;
+  findMembershipRoster(
+    chainFleetId: bigint,
+  ): Promise<Pick<FleetDriver, 'driverAddress' | 'status'>[] | null>;
   create(record: ChainFleetRecord): Promise<Fleet>;
   updateTreasury(chainFleetId: bigint, treasuryAddress: string): Promise<void>;
   inviteDriver(chainFleetId: bigint, driverAddress: string, invitedAt: Date): Promise<void>;

@@ -14,6 +14,7 @@ function testUser(overrides: Partial<User> = {}): User {
     role: 'CUSTOMER',
     tokenVersion: 0,
     emailVerifiedAt: null,
+    deactivatedAt: null,
     createdAt: new Date(),
     ...overrides,
   };

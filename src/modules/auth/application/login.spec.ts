@@ -6,6 +6,7 @@ import {
   createFakePasswordHasher,
   createFakeTokenService,
   createInMemoryRefreshTokenRepository,
+  createInMemorySignInEventRepository,
   createInMemoryUserRepository,
 } from './__fixtures__/fakes.js';
 
@@ -14,11 +15,13 @@ function setup() {
   const passwordHasher = createFakePasswordHasher();
   const tokenService = createFakeTokenService();
   const refreshTokenRepository = createInMemoryRefreshTokenRepository();
+  const signInEventRepository = createInMemorySignInEventRepository();
   const login = createLoginUseCase({
     userRepository,
     passwordHasher,
     tokenService,
     refreshTokenRepository,
+    signInEventRepository,
   });
   return { userRepository, refreshTokenRepository, login };
 }

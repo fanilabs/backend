@@ -4,10 +4,13 @@ import type { DriverProfile } from '../domain/index.js';
 import type {
   createBuildReputationTransactionsUseCases,
   createGetDriverProfileUseCase,
+  createListDriverProfilesUseCase,
 } from '../application/index.js';
 import {
   driverAddressParamsSchema,
   getDriverProfileResponseSchema,
+  listDriverProfilesQuerySchema,
+  listDriverProfilesResponseSchema,
   registerDriverBodySchema,
   transactionResponseSchema,
   updateDriverKycStatusBodySchema,
@@ -15,6 +18,7 @@ import {
 
 export interface ReputationUseCases {
   getDriverProfile: ReturnType<typeof createGetDriverProfileUseCase>;
+  listDriverProfiles: ReturnType<typeof createListDriverProfilesUseCase>;
   buildTransactions: ReturnType<typeof createBuildReputationTransactionsUseCases>;
 }
 
@@ -33,6 +37,11 @@ function serializeDriverProfile(profile: DriverProfile) {
 
 export function createReputationRoutes(useCases: ReputationUseCases): FastifyPluginAsyncZod {
   return async function reputationRoutes(app) {
+    app.get('/drivers', { schema: { querystring: listDriverProfilesQuerySchema, response: { 200: listDriverProfilesResponseSchema } } }, async (request, reply) => {
+      const page = await useCases.listDriverProfiles(request.query);
+      void reply.status(200).send(ok({ items: page.items.map(serializeDriverProfile), nextCursor: page.nextCursor }));
+    });
+
     app.get(
       '/drivers/:address/reputation',
       {

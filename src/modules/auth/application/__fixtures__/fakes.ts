@@ -6,12 +6,14 @@ import type {
   PasswordHasher,
   RefreshTokenRecord,
   RefreshTokenRepository,
+  SignInEventRepository,
   TokenService,
   User,
   UserRepository,
   UserRole,
   VerifiedRefreshToken,
 } from '../../domain/index.js';
+import { EmailAlreadyRegisteredError } from '../../domain/index.js';
 
 /**
  * In-memory / fake implementations of the `auth` domain ports, used only by
@@ -46,6 +48,8 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
         role: input.role,
         tokenVersion: 0,
         emailVerifiedAt: null,
+        pendingEmail: null,
+        deactivatedAt: null,
         createdAt: new Date(),
       };
       users.set(user.id, user);
@@ -55,6 +59,28 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
       const user = users.get(id);
       if (user) user.emailVerifiedAt = new Date();
     },
+    async stagePendingEmail(id, email) {
+      for (const user of users.values()) {
+        if (user.id !== id && user.pendingEmail === email) {
+          throw new EmailAlreadyRegisteredError(email);
+        }
+      }
+      const user = users.get(id);
+      if (user) user.pendingEmail = email;
+    },
+    async applyPendingEmail(id, email) {
+      const user = users.get(id);
+      if (!user || user.pendingEmail !== email) return false;
+      for (const other of users.values()) {
+        if (other.id !== id && other.email === email) {
+          throw new EmailAlreadyRegisteredError(email);
+        }
+      }
+      user.email = email;
+      user.pendingEmail = null;
+      user.emailVerifiedAt = new Date();
+      return true;
+    },
     async updatePasswordHash(id, passwordHash) {
       const user = users.get(id);
       if (user) user.passwordHash = passwordHash;
@@ -62,6 +88,13 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
     async incrementTokenVersion(id) {
       const user = users.get(id);
       if (user) user.tokenVersion += 1;
+    },
+    async deactivate(id, at) {
+      const user = users.get(id);
+      if (user) {
+        user.deactivatedAt = at;
+        user.tokenVersion += 1;
+      }
     },
   };
 }
@@ -77,6 +110,7 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
         revokedAt: null,
+        name: input.name ?? null,
         createdAt: new Date(),
       };
       records.set(record.id, record);
@@ -88,6 +122,14 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
       }
       return null;
     },
+    async listActiveForUser(userId, now) {
+      return [...records.values()]
+        .filter(
+          (record) =>
+            record.userId === userId && record.revokedAt === null && record.expiresAt > now,
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    },
     async revoke(id) {
       const record = records.get(id);
       if (record) record.revokedAt = new Date();
@@ -98,6 +140,28 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
           record.revokedAt = new Date();
         }
       }
+    },
+    async revokeOtherSessionsForUser(userId, keepId) {
+      let revokedCount = 0;
+      for (const record of records.values()) {
+        if (record.userId === userId && record.id !== keepId && record.revokedAt === null) {
+          record.revokedAt = new Date();
+          revokedCount += 1;
+        }
+      }
+      return revokedCount;
+    },
+  };
+}
+
+export function createInMemorySignInEventRepository(): SignInEventRepository & {
+  recorded: string[];
+} {
+  const recorded: string[] = [];
+  return {
+    recorded,
+    async record({ userId }) {
+      recorded.push(userId);
     },
   };
 }
@@ -177,6 +241,24 @@ export function createFakeTokenService(): TokenService {
       }
       return { userId: decoded.payload.sub };
     },
+    issueEmailChangeToken(user, newEmail) {
+      return encodeFakeToken('change', { sub: user.id, newEmail });
+    },
+    verifyEmailChangeToken(token) {
+      const decoded = decodeFakeToken(token);
+      if (
+        !decoded ||
+        decoded.kind !== 'change' ||
+        typeof decoded.payload.sub !== 'string' ||
+        typeof decoded.payload.newEmail !== 'string'
+      ) {
+        throw new Error('invalid email change token');
+      }
+      return { userId: decoded.payload.sub, newEmail: decoded.payload.newEmail };
+    },
+    issueLoginLinkToken() {
+      return encodeFakeToken('login', { jti: randomUUID() });
+    },
     issuePasswordResetToken(user) {
       return encodeFakeToken('reset', { sub: user.id, pwFingerprint: user.passwordHash });
     },
@@ -200,10 +282,14 @@ export function createFakeTokenService(): TokenService {
   };
 }
 
-export function createFakeMailer(): Mailer & {
-  sent: Array<{ kind: 'verification' | 'password-reset'; to: string; token: string }>;
-} {
-  const sent: Array<{ kind: 'verification' | 'password-reset'; to: string; token: string }> = [];
+type SentEmail = {
+  kind: 'verification' | 'password-reset' | 'email-change' | 'login-link' | 'password-changed';
+  to: string;
+  token?: string;
+};
+
+export function createFakeMailer(): Mailer & { sent: SentEmail[] } {
+  const sent: SentEmail[] = [];
   return {
     sent,
     async sendVerificationEmail(to, token) {
@@ -211,6 +297,15 @@ export function createFakeMailer(): Mailer & {
     },
     async sendPasswordResetEmail(to, token) {
       sent.push({ kind: 'password-reset', to, token });
+    },
+    async sendEmailChangeEmail(to, token) {
+      sent.push({ kind: 'email-change', to, token });
+    },
+    async sendLoginLinkEmail(to, token) {
+      sent.push({ kind: 'login-link', to, token });
+    },
+    async sendPasswordChangedEmail(to) {
+      sent.push({ kind: 'password-changed', to });
     },
   };
 }
@@ -235,6 +330,8 @@ export function buildUser(overrides: Partial<User> = {}): User {
     role: 'CUSTOMER' as UserRole,
     tokenVersion: 0,
     emailVerifiedAt: null,
+    pendingEmail: null,
+    deactivatedAt: null,
     createdAt: new Date(),
     ...overrides,
   };
