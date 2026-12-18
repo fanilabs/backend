@@ -26,6 +26,11 @@ export {
   type MarkNotificationsReadInput,
 } from './mark-notifications-read.js';
 export {
+  createArchiveNotificationUseCase,
+  type ArchiveNotificationDeps,
+  type ArchiveNotificationInput,
+} from './archive-notification.js';
+export {
   createGetNotificationPreferencesUseCase,
   type GetNotificationPreferencesDeps,
   type GetNotificationPreferencesInput,

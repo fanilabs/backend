@@ -4,6 +4,7 @@ import type { Worker } from 'bullmq';
 import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
+  createArchiveNotificationUseCase,
   createDispatchNotificationsFromEventUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
@@ -55,6 +56,7 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     listNotifications: createListNotificationsUseCase({ notificationRepository }),
     getNotification: createGetNotificationUseCase({ notificationRepository }),
     markNotificationsRead: createMarkNotificationsReadUseCase({ notificationRepository }),
+    archiveNotification: createArchiveNotificationUseCase({ notificationRepository }),
     getNotificationPreferences: createGetNotificationPreferencesUseCase({
       notificationPreferenceRepository,
     }),
