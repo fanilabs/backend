@@ -7,6 +7,7 @@ export type {
 export type {
   RecipientAddressRepository,
   UserReader,
+  UserPreferencesRepository,
   WalletAddressRepository,
   ChallengeService,
   VerifiedChallenge,

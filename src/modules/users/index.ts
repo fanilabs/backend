@@ -7,6 +7,7 @@ import {
   createListRecipientAddressesUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
+  createSetDefaultOriginUseCase,
   createSetPrimaryWalletUseCase,
   createSetWalletLabelUseCase,
   createUnlinkWalletUseCase,
@@ -24,6 +25,7 @@ import { createUsersRoutes } from './interface/routes.js';
 
 export function createUsersModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const userReader = createPrismaUserReader(prisma);
+  const userPreferencesRepository = createPrismaUserPreferencesRepository(prisma);
   const walletAddressRepository = createPrismaWalletAddressRepository(prisma);
   const recipientAddressRepository = createPrismaRecipientAddressRepository(prisma);
   const challengeService = createJwtChallengeService();
@@ -35,6 +37,7 @@ export function createUsersModule(prisma: PrismaClient): FastifyPluginAsyncZod {
 
   const useCases = {
     getMyProfile: createGetMyProfileUseCase({ userReader, walletAddressRepository }),
+    setDefaultOrigin: createSetDefaultOriginUseCase({ userReader, userPreferencesRepository }),
     requestWalletLinkChallenge: createRequestWalletLinkChallengeUseCase({
       walletAddressRepository,
       challengeService,
