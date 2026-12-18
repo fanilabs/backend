@@ -89,6 +89,8 @@ export interface TokenService {
 export interface Mailer {
   sendVerificationEmail(to: string, token: string): Promise<void>;
   sendPasswordResetEmail(to: string, token: string): Promise<void>;
+  /** Confirms a committed password replacement to the account mailbox. */
+  sendPasswordChangedEmail(to: string): Promise<void>;
 }
 
 export interface Clock {
