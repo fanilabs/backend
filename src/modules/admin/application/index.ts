@@ -10,6 +10,12 @@ export {
   type UpdateUserRoleInput,
 } from './update-user-role.js';
 export {
+  createPreviewUserRoleChangeUseCase,
+  type PreviewUserRoleChangeDeps,
+  type PreviewUserRoleChangeInput,
+  type UserRoleChangePreview,
+} from './preview-user-role-change.js';
+export {
   createAddDisputeReviewNoteUseCase,
   type AddDisputeReviewNoteDeps,
   type AddDisputeReviewNoteInput,

@@ -4,11 +4,8 @@ import type {
   AuthCacheInvalidator,
   UserRole,
 } from '../domain/index.js';
-import {
-  AdminUserNotFoundError,
-  CannotChangeOwnRoleError,
-  LastAdministratorError,
-} from '../domain/index.js';
+import { AdminUserNotFoundError } from '../domain/index.js';
+import { assertRoleChangeAllowed } from './role-change-guards.js';
 
 export interface UpdateUserRoleDeps {
   unitOfWork: AdminUnitOfWork;
@@ -48,16 +45,11 @@ export function createUpdateUserRoleUseCase(deps: UpdateUserRoleDeps) {
         const target = await userRoleRepository.findById(input.userId);
         if (!target) throw new AdminUserNotFoundError();
 
-        if (input.actorId === input.userId) {
-          throw new CannotChangeOwnRoleError();
-        }
-
-        if (target.role === 'ADMIN' && input.role !== 'ADMIN') {
-          const adminCount = await userRoleRepository.countByRole('ADMIN');
-          if (adminCount <= 1) {
-            throw new LastAdministratorError();
-          }
-        }
+        await assertRoleChangeAllowed(userRoleRepository, {
+          actorId: input.actorId,
+          target,
+          role: input.role,
+        });
 
         await userRoleRepository.updateRole(input.userId, input.role);
 

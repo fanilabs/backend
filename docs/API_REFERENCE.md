@@ -301,6 +301,14 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 
 All `/api/v1/users/*` routes require authentication; unauthenticated requests get `401 UNAUTHORIZED`. See `AUTHENTICATION.md` § Wallet Linking for the full challenge/signature design and why it never touches a private key.
 
+### Admin
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/v1/admin/users/:id/role/preview` | Read-only preview of a role change — body `{ role }` → `{ data: { userId, currentRole, proposedRole, roleChanged, invalidatesAccessTokens } }`. Writes no user state and no audit-log record. Applying the change via `POST /api/v1/admin/users/:id/role` always revokes the target's sessions, so `invalidatesAccessTokens` is `true`. |
+
+All `/api/v1/admin/*` routes require `ADMIN`. The preview returns the same errors the real change would: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN` (own role), `404 NOT_FOUND`, `409 CONFLICT` (last administrator).
+
 ### Deliveries
 
 | Method | Path | Description |
