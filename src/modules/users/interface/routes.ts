@@ -10,6 +10,7 @@ import type {
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
+  createSetWalletLabelUseCase,
   createUnlinkWalletUseCase,
 } from '../application/index.js';
 import {
@@ -23,6 +24,7 @@ import {
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
   walletIdParamsSchema,
+  walletLabelBodySchema,
   walletResponseSchema,
 } from './schemas.js';
 
@@ -33,8 +35,7 @@ export interface UsersUseCases {
   listWallets: ReturnType<typeof createListWalletsUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
-  createRecipientAddress: ReturnType<typeof createCreateRecipientAddressUseCase>;
-  listRecipientAddresses: ReturnType<typeof createListRecipientAddressesUseCase>;
+  setWalletLabel: ReturnType<typeof createSetWalletLabelUseCase>;
 }
 
 function serializeWallet(wallet: WalletAddressRecord) {
@@ -42,6 +43,7 @@ function serializeWallet(wallet: WalletAddressRecord) {
     id: wallet.id,
     address: wallet.address,
     isPrimary: wallet.isPrimary,
+    label: wallet.label,
     verifiedAt: wallet.verifiedAt?.toISOString() ?? null,
   };
 }
@@ -164,33 +166,10 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
       },
     );
 
-    app.get(
-      '/users/me/recipients',
-      { preHandler: authenticate, schema: { response: { 200: listRecipientsResponseSchema } } },
-      async (request, reply) => {
-        const recipients = await useCases.listRecipientAddresses({
-          userId: requireUserId(request),
-        });
-        void reply.status(200).send(ok(recipients.map(serializeRecipient)));
-      },
-    );
-
-    // 409 CONFLICT if this address is already saved in the caller's address book
-    // (unique on userId + address, mapped by the shared Prisma error handler).
-    app.post(
-      '/users/me/recipients',
-      {
-        preHandler: authenticate,
-        schema: { body: createRecipientBodySchema, response: { 200: recipientResponseSchema } },
-      },
-      async (request, reply) => {
-        const recipient = await useCases.createRecipientAddress({
-          userId: requireUserId(request),
-          ...request.body,
-        });
-        void reply.status(200).send(ok(serializeRecipient(recipient)));
-      },
-    );
+    app.put('/users/me/wallets/:id/label', { preHandler: authenticate, schema: { params: walletIdParamsSchema, body: walletLabelBodySchema, response: { 200: walletResponseSchema } } }, async (request, reply) => {
+      const wallet = await useCases.setWalletLabel({ userId: requireUserId(request), walletId: request.params.id, label: request.body.label });
+      void reply.status(200).send(ok(serializeWallet(wallet)));
+    });
 
     app.put(
       '/users/me/wallets/:id/primary',

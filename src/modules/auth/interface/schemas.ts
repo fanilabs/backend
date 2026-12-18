@@ -62,6 +62,13 @@ export const logoutBodySchema = z.object({
   refreshToken: opaqueToken,
 });
 
+export const revokeOtherSessionsBodySchema = z.object({
+  refreshToken: opaqueToken,
+});
+export const revokeOtherSessionsResponseSchema = z.object({
+  data: z.object({ revokedCount: z.number().int().nonnegative() }),
+});
+
 export const verifyEmailBodySchema = z.object({
   token: opaqueToken,
 });

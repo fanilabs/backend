@@ -12,6 +12,7 @@ import {
   disputeRateResponseSchema,
   driverTierDistributionResponseSchema,
   gmvResponseSchema,
+  rateWindowQuerySchema,
 } from './schemas.js';
 
 export interface AnalyticsUseCases {
@@ -77,15 +78,16 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
         preHandler: adminOnly,
         schema: {
           security: [{ bearerAuth: [] }],
-          description: 'Requires ADMIN role.',
+          description: 'Requires ADMIN role. Rates use current indexed status for deliveries created in the UTC window [from, to); not historical snapshots.',
+          querystring: rateWindowQuerySchema,
           response: { 200: completionRateResponseSchema },
         },
       },
-      async (_request, reply) => {
+      async (request, reply) => {
         void reply
           .header('Cache-Control', cacheControlHeader)
           .status(200)
-          .send(ok(await useCases.getCompletionRate()));
+          .send(ok(await useCases.getCompletionRate({ from: request.query.from ? new Date(request.query.from) : undefined, to: request.query.to ? new Date(request.query.to) : undefined })));
       },
     );
 
@@ -95,15 +97,16 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
         preHandler: adminOnly,
         schema: {
           security: [{ bearerAuth: [] }],
-          description: 'Requires ADMIN role.',
+          description: 'Requires ADMIN role. Disputes are counted for deliveries created in the UTC window [from, to); not historical snapshots.',
+          querystring: rateWindowQuerySchema,
           response: { 200: disputeRateResponseSchema },
         },
       },
-      async (_request, reply) => {
+      async (request, reply) => {
         void reply
           .header('Cache-Control', cacheControlHeader)
           .status(200)
-          .send(ok(await useCases.getDisputeRate()));
+          .send(ok(await useCases.getDisputeRate({ from: request.query.from ? new Date(request.query.from) : undefined, to: request.query.to ? new Date(request.query.to) : undefined })));
       },
     );
 
@@ -117,7 +120,7 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
           response: { 200: driverTierDistributionResponseSchema },
         },
       },
-      async (_request, reply) => {
+      async (request, reply) => {
         void reply
           .header('Cache-Control', cacheControlHeader)
           .status(200)

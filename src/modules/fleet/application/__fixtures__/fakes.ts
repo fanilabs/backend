@@ -37,6 +37,32 @@ export function createInMemoryFleetRepository(): FleetRepository & {
       const row = fleets.get(key(chainFleetId));
       return row ? toFleetWithDrivers(row) : null;
     },
+    async listFleetsByOwner(ownerAddress, { page = 1, limit = 20 } = {}) {
+      return [...fleets.values()]
+        .filter((fleet) => fleet.ownerAddress === ownerAddress)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          || (a.chainFleetId > b.chainFleetId ? -1 : 1))
+        .slice((page - 1) * limit, page * limit);
+    },
+    async listFleetsByTreasury(treasuryAddress, { page = 1, limit = 20 } = {}) {
+      return [...fleets.values()]
+        .filter((fleet) => fleet.treasuryAddress === treasuryAddress)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          || (a.chainFleetId > b.chainFleetId ? -1 : 1))
+        .slice((page - 1) * limit, page * limit);
+    },
+    async findAcceptedInvitations(chainFleetId) {
+      const fleet = fleets.get(key(chainFleetId));
+      return fleet?.drivers.flatMap(({ invitedAt, acceptedAt }) =>
+        acceptedAt === null ? [] : [{ invitedAt, acceptedAt }],
+      ) ?? null;
+    },
+    async findMembershipRoster(chainFleetId) {
+      const fleet = fleets.get(key(chainFleetId));
+      return fleet?.drivers
+        .map(({ driverAddress, status }) => ({ driverAddress, status }))
+        .sort((a, b) => a.driverAddress.localeCompare(b.driverAddress)) ?? null;
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),
