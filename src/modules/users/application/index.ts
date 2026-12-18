@@ -16,6 +16,11 @@ export {
   type ConfirmWalletLinkInput,
 } from './confirm-wallet-link.js';
 export {
+  createUpdateDisplayNameUseCase,
+  type UpdateDisplayNameDeps,
+  type UpdateDisplayNameInput,
+} from './update-display-name.js';
+export {
   createListWalletsUseCase,
   type ListWalletsDeps,
   type ListWalletsInput,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { nameSchema } from '../../../shared/http/field-validators.js';
 
 /** Stellar (Soroban) public key: 'G' + 55 base32 characters. */
 const stellarAddress = z.string().regex(/^G[A-Z2-7]{55}$/, 'Not a valid Stellar public key');
@@ -17,10 +18,22 @@ export const profileResponseSchema = z.object({
   data: z.object({
     id: z.string().uuid(),
     email: z.string().max(254),
+    displayName: z.string().nullable(),
     role: z.string(),
     emailVerifiedAt: z.string().datetime().nullable(),
     createdAt: z.string().datetime(),
     wallets: z.array(walletDto),
+  }),
+});
+
+/** `null` clears the display name; any other value is trimmed and must be 1–100 characters. */
+export const updateProfileBodySchema = z.object({
+  displayName: nameSchema.nullable(),
+});
+export const updateProfileResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    displayName: z.string().nullable(),
   }),
 });
 

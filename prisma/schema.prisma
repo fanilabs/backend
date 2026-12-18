@@ -148,6 +148,8 @@ enum NotificationStatus {
 model User {
   id              String    @id @default(uuid())
   email           String    @unique @db.VarChar(254)
+  /// Private, user-editable profile name, visible only to the owner. NULL means unset.
+  displayName     String?   @map("display_name") @db.VarChar(100)
   passwordHash    String    @map("password_hash")
   role            UserRole  @default(CUSTOMER)
   /// Bumped whenever this user's privileges must be invalidated immediately

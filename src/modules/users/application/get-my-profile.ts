@@ -13,6 +13,7 @@ export interface GetMyProfileInput {
 export interface GetMyProfileResult {
   id: string;
   email: string;
+  displayName: string | null;
   role: string;
   emailVerifiedAt: Date | null;
   createdAt: Date;

@@ -4,6 +4,11 @@ export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
 }
 
+export interface UserProfileRepository {
+  /** Sets the display name; `null` clears it back to the unset state. */
+  updateDisplayName(userId: string, displayName: string | null): Promise<UserRecord>;
+}
+
 export interface WalletAddressRepository {
   findById(id: string): Promise<WalletAddressRecord | null>;
   findByAddress(address: string): Promise<WalletAddressRecord | null>;

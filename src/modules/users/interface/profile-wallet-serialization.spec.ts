@@ -24,6 +24,7 @@ function buildUseCases(overrides: Partial<UsersUseCases> = {}): UsersUseCases {
     getMyProfile: async () => ({
       id: AUTH_USER_ID,
       email: 'user@example.com',
+      displayName: null,
       role: 'CUSTOMER',
       emailVerifiedAt: null,
       createdAt: CREATED_AT,

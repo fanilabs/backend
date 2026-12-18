@@ -11,6 +11,7 @@ export type { UserRole };
 export interface UserRecord {
   id: string;
   email: string;
+  displayName: string | null;
   role: UserRole;
   emailVerifiedAt: Date | null;
   createdAt: Date;

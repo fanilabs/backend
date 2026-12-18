@@ -166,7 +166,8 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `GET` | `/api/v1/users/me` | The authenticated user's profile (including the private `displayName`, `null` when unset) plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `PATCH` | `/api/v1/users/me` | Set or clear the private display name. Body `{ displayName }` where `displayName` is a string or `null`. Strings are trimmed and must be 1–100 characters after trimming; `null` clears the name back to unset. Success → `{ data: { id, displayName } }`. Whitespace-only or empty strings, names over 100 characters, and a missing key fail with `400 VALIDATION_ERROR` (`details.fields` names `displayName`). |
 | `GET` | `/api/v1/users/me/wallets` | List the authenticated user's linked wallet addresses |
 | `POST` | `/api/v1/users/me/wallets/challenge` | Issue a short-TTL (5m) challenge string for a Stellar address the client wants to link — `{ address }` → `{ challenge }` |
 | `POST` | `/api/v1/users/me/wallets/confirm` | Complete linking: `{ address, challenge, signature }`, where `signature` is the ed25519 signature (base64) of `challenge` produced by the wallet's own key. The first wallet a user links becomes their primary. |

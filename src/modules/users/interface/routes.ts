@@ -9,6 +9,7 @@ import type {
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
   createUnlinkWalletUseCase,
+  createUpdateDisplayNameUseCase,
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
@@ -17,6 +18,8 @@ import {
   profileResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
+  updateProfileBodySchema,
+  updateProfileResponseSchema,
   walletIdParamsSchema,
   walletResponseSchema,
 } from './schemas.js';
@@ -28,6 +31,7 @@ export interface UsersUseCases {
   listWallets: ReturnType<typeof createListWalletsUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
+  updateDisplayName: ReturnType<typeof createUpdateDisplayNameUseCase>;
 }
 
 function serializeWallet(wallet: WalletAddressRecord) {
@@ -71,6 +75,21 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
             })),
           }),
         );
+      },
+    );
+
+    app.patch(
+      '/users/me',
+      {
+        preHandler: authenticate,
+        schema: { body: updateProfileBodySchema, response: { 200: updateProfileResponseSchema } },
+      },
+      async (request, reply) => {
+        const user = await useCases.updateDisplayName({
+          userId: requireUserId(request),
+          displayName: request.body.displayName,
+        });
+        void reply.status(200).send(ok({ id: user.id, displayName: user.displayName }));
       },
     );
 
