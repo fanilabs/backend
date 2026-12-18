@@ -13,6 +13,7 @@ import type {
   UserRole,
   VerifiedRefreshToken,
 } from '../../domain/index.js';
+import { EmailAlreadyRegisteredError } from '../../domain/index.js';
 
 /**
  * In-memory / fake implementations of the `auth` domain ports, used only by
@@ -47,6 +48,7 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
         role: input.role,
         tokenVersion: 0,
         emailVerifiedAt: null,
+        pendingEmail: null,
         deactivatedAt: null,
         createdAt: new Date(),
       };
@@ -56,6 +58,28 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
     async markEmailVerified(id) {
       const user = users.get(id);
       if (user) user.emailVerifiedAt = new Date();
+    },
+    async stagePendingEmail(id, email) {
+      for (const user of users.values()) {
+        if (user.id !== id && user.pendingEmail === email) {
+          throw new EmailAlreadyRegisteredError(email);
+        }
+      }
+      const user = users.get(id);
+      if (user) user.pendingEmail = email;
+    },
+    async applyPendingEmail(id, email) {
+      const user = users.get(id);
+      if (!user || user.pendingEmail !== email) return false;
+      for (const other of users.values()) {
+        if (other.id !== id && other.email === email) {
+          throw new EmailAlreadyRegisteredError(email);
+        }
+      }
+      user.email = email;
+      user.pendingEmail = null;
+      user.emailVerifiedAt = new Date();
+      return true;
     },
     async updatePasswordHash(id, passwordHash) {
       const user = users.get(id);
@@ -217,6 +241,21 @@ export function createFakeTokenService(): TokenService {
       }
       return { userId: decoded.payload.sub };
     },
+    issueEmailChangeToken(user, newEmail) {
+      return encodeFakeToken('change', { sub: user.id, newEmail });
+    },
+    verifyEmailChangeToken(token) {
+      const decoded = decodeFakeToken(token);
+      if (
+        !decoded ||
+        decoded.kind !== 'change' ||
+        typeof decoded.payload.sub !== 'string' ||
+        typeof decoded.payload.newEmail !== 'string'
+      ) {
+        throw new Error('invalid email change token');
+      }
+      return { userId: decoded.payload.sub, newEmail: decoded.payload.newEmail };
+    },
     issueLoginLinkToken() {
       return encodeFakeToken('login', { jti: randomUUID() });
     },
@@ -243,18 +282,14 @@ export function createFakeTokenService(): TokenService {
   };
 }
 
-export function createFakeMailer(): Mailer & {
-  sent: Array<{
-    kind: 'verification' | 'password-reset' | 'login-link' | 'password-changed';
-    to: string;
-    token?: string;
-  }>;
-} {
-  const sent: Array<{
-    kind: 'verification' | 'password-reset' | 'login-link' | 'password-changed';
-    to: string;
-    token?: string;
-  }> = [];
+type SentEmail = {
+  kind: 'verification' | 'password-reset' | 'email-change' | 'login-link' | 'password-changed';
+  to: string;
+  token?: string;
+};
+
+export function createFakeMailer(): Mailer & { sent: SentEmail[] } {
+  const sent: SentEmail[] = [];
   return {
     sent,
     async sendVerificationEmail(to, token) {
@@ -262,6 +297,9 @@ export function createFakeMailer(): Mailer & {
     },
     async sendPasswordResetEmail(to, token) {
       sent.push({ kind: 'password-reset', to, token });
+    },
+    async sendEmailChangeEmail(to, token) {
+      sent.push({ kind: 'email-change', to, token });
     },
     async sendLoginLinkEmail(to, token) {
       sent.push({ kind: 'login-link', to, token });
@@ -292,6 +330,7 @@ export function buildUser(overrides: Partial<User> = {}): User {
     role: 'CUSTOMER' as UserRole,
     tokenVersion: 0,
     emailVerifiedAt: null,
+    pendingEmail: null,
     deactivatedAt: null,
     createdAt: new Date(),
     ...overrides,
