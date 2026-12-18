@@ -5,6 +5,7 @@ export type {
   ChallengeService,
   VerifiedChallenge,
   SignatureVerifier,
+  WalletLinkNotifier,
 } from './ports.js';
 export {
   UserNotFoundError,
