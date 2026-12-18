@@ -44,3 +44,11 @@ export interface RegistrationVerificationRecord {
   createdAt: Date;
   emailVerifiedAt: Date | null;
 }
+
+/** One group of audit entries whose `actorId` has been cleared, keyed by the
+ * exact `actorLabel` retained on those entries. */
+export interface UnlinkedAuditActorGroup {
+  actorLabel: string;
+  count: number;
+}
+}

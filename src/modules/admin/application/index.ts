@@ -32,6 +32,12 @@ export {
   type ListAuditLogResult,
 } from './list-audit-log.js';
 export {
+  createListUnlinkedAuditActorsUseCase,
+  type ListUnlinkedAuditActorsDeps,
+  type ListUnlinkedAuditActorsInput,
+  type ListUnlinkedAuditActorsResult,
+} from './list-unlinked-audit-actors.js';
+export {
   createListRegistrationVerificationLagUseCase,
   type ListRegistrationVerificationLagDeps,
   type ListRegistrationVerificationLagInput,

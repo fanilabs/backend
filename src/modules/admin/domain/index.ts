@@ -4,6 +4,7 @@ export type {
   DisputeReviewItem,
   DisputeReviewNote,
   DisputeStatus,
+  UnlinkedAuditActorGroup,
   RegistrationVerificationRecord,
   UserRole,
 } from './entities.js';
