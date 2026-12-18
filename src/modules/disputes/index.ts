@@ -24,6 +24,9 @@ import {
   createSorobanEscrowStateReader,
   subscribeDisputeEventSync,
 } from './infrastructure/index.js';
+import { createDisputeReports } from './application/dispute-reports.js';
+import { createPrismaDisputeReportReader } from './infrastructure/prisma-dispute-report-reader.js';
+import { createDisputeReportRoutes } from './interface/report-routes.js';
 import { createDisputeRoutes } from './interface/routes.js';
 import type {
   DisputeContractReader,
@@ -137,7 +140,12 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
     }),
   };
 
-  return createDisputeRoutes(useCases, {
-    evidenceMaxBytes: config.EVIDENCE_MAX_BYTES,
-  });
+  const reports = createDisputeReports(createPrismaDisputeReportReader(prisma));
+
+  return async (app) => {
+    await app.register(createDisputeRoutes(useCases, {
+      evidenceMaxBytes: config.EVIDENCE_MAX_BYTES,
+    }));
+    await app.register(createDisputeReportRoutes(reports));
+  };
 }

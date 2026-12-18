@@ -131,3 +131,20 @@ export function createEscrowRoutes(useCases: EscrowUseCases): FastifyPluginAsync
     );
   };
 }
+
+export function createSettlementReviewRoutes(
+  listMissingSettlementTimestamps: ReturnType<typeof createListMissingSettlementTimestamps>,
+): FastifyPluginAsyncZod {
+  return async (app) => {
+    app.get('/escrow/missing-settlement-timestamps', {
+      onRequest: [authenticate, requireRole('ADMIN')],
+      schema: {
+        security: [{ bearerAuth: [] }],
+        querystring: settlementReviewQuerySchema,
+        response: { 200: settlementReviewResponseSchema, ...reviewerReportErrors },
+      },
+    }, async (request, reply) => {
+      void reply.send(ok(await listMissingSettlementTimestamps(request.query)));
+    });
+  };
+}

@@ -16,7 +16,9 @@ import {
   createSorobanEscrowContractClient,
   subscribeEscrowEventSync,
 } from './infrastructure/index.js';
-import { createEscrowRoutes } from './interface/routes.js';
+import { createListMissingSettlementTimestamps } from './application/settlement-review.js';
+import { createPrismaSettlementReviewReader } from './infrastructure/prisma-settlement-review-reader.js';
+import { createEscrowRoutes, createSettlementReviewRoutes } from './interface/routes.js';
 import type { EscrowContractReader, EscrowTransactionBuilder } from './domain/index.js';
 
 /** Same "fail loudly, not at boot" fallback as
@@ -60,5 +62,12 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
     }),
   };
 
-  return createEscrowRoutes(useCases);
+  const listMissingSettlementTimestamps = createListMissingSettlementTimestamps(
+    createPrismaSettlementReviewReader(prisma),
+  );
+
+  return async (app) => {
+    await app.register(createEscrowRoutes(useCases));
+    await app.register(createSettlementReviewRoutes(listMissingSettlementTimestamps));
+  };
 }
