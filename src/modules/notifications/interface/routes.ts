@@ -1,7 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
+import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type { Notification, NotificationPreference } from '../domain/index.js';
 import type {
+  createGetNotificationDeliveryStatsUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
@@ -13,6 +14,7 @@ import {
   listNotificationsQuerySchema,
   listNotificationsResponseSchema,
   markNotificationsReadResponseSchema,
+  notificationDeliveryStatsResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
   updateNotificationPreferencesBodySchema,
@@ -22,6 +24,7 @@ export interface NotificationsUseCases {
   listNotifications: ReturnType<typeof createListNotificationsUseCase>;
   getNotification: ReturnType<typeof createGetNotificationUseCase>;
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
+  getNotificationDeliveryStats: ReturnType<typeof createGetNotificationDeliveryStatsUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
 }
@@ -68,6 +71,22 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           userId: requireUser(request).id,
         });
         void reply.status(200).send(ok(result));
+      },
+    );
+
+    // Operator-only aggregate across all users; ADMIN, not owner-scoped.
+    app.get(
+      '/notifications/delivery-stats',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 200: notificationDeliveryStatsResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        const stats = await useCases.getNotificationDeliveryStats();
+        void reply.status(200).send(ok(stats));
       },
     );
 

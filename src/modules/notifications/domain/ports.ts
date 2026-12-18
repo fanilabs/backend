@@ -194,3 +194,19 @@ export interface NotificationPreferenceRepository {
    * rows with disabled:false. */
   isDisabled(userId: string, eventType: NotificationEventType): Promise<boolean>;
 }
+
+/** One `(channel, status)` bucket of the `notifications` table. */
+export interface NotificationChannelStatusCount {
+  channel: NotificationChannel;
+  status: NotificationStatus;
+  count: number;
+}
+
+/**
+ * Operator-facing aggregate over every notification row, regardless of owner.
+ * Kept separate from `NotificationRepository` because it is never user-scoped
+ * and has no other consumer.
+ */
+export interface NotificationDeliveryStatsReader {
+  countByChannelAndStatus(): Promise<NotificationChannelStatusCount[]>;
+}

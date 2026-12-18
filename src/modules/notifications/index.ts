@@ -5,6 +5,7 @@ import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
   createDispatchNotificationsFromEventUseCase,
+  createGetNotificationDeliveryStatsUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
@@ -16,6 +17,7 @@ import {
   createNotificationJobScheduler,
   createNotificationsWorker,
   createPrismaDeliveryPartyLookup,
+  createPrismaNotificationDeliveryStatsReader,
   createPrismaNotificationPreferenceRepository,
   createPrismaNotificationRepository,
   createPrismaUserContactLookup,
@@ -55,6 +57,9 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     listNotifications: createListNotificationsUseCase({ notificationRepository }),
     getNotification: createGetNotificationUseCase({ notificationRepository }),
     markNotificationsRead: createMarkNotificationsReadUseCase({ notificationRepository }),
+    getNotificationDeliveryStats: createGetNotificationDeliveryStatsUseCase({
+      notificationDeliveryStatsReader: createPrismaNotificationDeliveryStatsReader(prisma),
+    }),
     getNotificationPreferences: createGetNotificationPreferencesUseCase({
       notificationPreferenceRepository,
     }),

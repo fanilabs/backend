@@ -82,6 +82,20 @@ export const listNotificationsResponseSchema = z.object({
   }),
 });
 
+const notificationChannelDeliveryStatsDto = z.object({
+  channel: notificationChannel,
+  pending: z.number().int().nonnegative(),
+  sent: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+  sentFraction: z.number().min(0).max(1).nullable(),
+});
+
+/** GET /notifications/delivery-stats (ADMIN) — one entry per channel. */
+export const notificationDeliveryStatsResponseSchema = z.object({
+  data: z.array(notificationChannelDeliveryStatsDto),
+});
+
 export const notificationIdParamsSchema = z.object({ id: z.string().uuid() });
 export const getNotificationResponseSchema = z.object({ data: notificationDto });
 export const markNotificationsReadResponseSchema = z.object({

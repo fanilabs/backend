@@ -1,4 +1,5 @@
 export { createPrismaNotificationRepository } from './prisma-notification-repository.js';
+export { createPrismaNotificationDeliveryStatsReader } from './prisma-notification-delivery-stats-reader.js';
 export { createPrismaNotificationPreferenceRepository } from './prisma-notification-preference-repository.js';
 export { createPrismaUserContactLookup } from './prisma-user-contact-lookup.js';
 export { createPrismaDeliveryPartyLookup } from './prisma-delivery-party-lookup.js';
