@@ -16,6 +16,13 @@ export {
   type ConfirmWalletLinkInput,
 } from './confirm-wallet-link.js';
 export {
+  createExportAccountDataUseCase,
+  ACCOUNT_DATA_EXPORT_VERSION,
+  type ExportAccountDataDeps,
+  type ExportAccountDataInput,
+  type ExportAccountDataResult,
+} from './export-account-data.js';
+export {
   createListWalletsUseCase,
   type ListWalletsDeps,
   type ListWalletsInput,

@@ -12,3 +12,8 @@ export {
   type ContractHealth,
   type TrackedContract,
 } from './get-indexer-health.js';
+export {
+  createCountEventTopicFrequencyUseCase,
+  type CountEventTopicFrequencyDeps,
+  type CountEventTopicFrequencyInput,
+} from './count-event-topic-frequency.js';

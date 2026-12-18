@@ -53,5 +53,18 @@ export function createPrismaAuditLogRepository(
       if (filter.action) where.action = filter.action;
       return prisma.auditLog.count({ where });
     },
+
+    async groupUnlinkedByActorLabel(limit) {
+      // `actorId: null` is an explicit IS NULL filter, so rows that still
+      // reference a user never fall into a group here.
+      const grouped = await prisma.auditLog.groupBy({
+        by: ['actorLabel'],
+        where: { actorId: null },
+        _count: { _all: true },
+        orderBy: [{ _count: { _all: 'desc' } }, { actorLabel: 'asc' }],
+        take: limit,
+      });
+      return grouped.map((row) => ({ actorLabel: row.actorLabel, count: row._count._all }));
+    },
   };
 }
