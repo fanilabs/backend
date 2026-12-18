@@ -6,6 +6,7 @@ import type {
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createPreviewNotificationPreferenceUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from '../application/index.js';
 import {
@@ -15,6 +16,8 @@ import {
   markNotificationsReadResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
+  previewNotificationPreferenceQuerySchema,
+  previewNotificationPreferenceResponseSchema,
   updateNotificationPreferencesBodySchema,
 } from './schemas.js';
 
@@ -24,6 +27,7 @@ export interface NotificationsUseCases {
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
+  previewNotificationPreference: ReturnType<typeof createPreviewNotificationPreferenceUseCase>;
 }
 
 function serializeNotification(notification: Notification) {
@@ -155,6 +159,26 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           updates: request.body.preferences,
         });
         void reply.status(200).send(ok(preferences.map(serializePreference)));
+      },
+    );
+
+    // #811 — preview the effective decision for a sample event type; never dispatches.
+    app.get(
+      '/notifications/preferences/preview',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: previewNotificationPreferenceQuerySchema,
+          response: { 200: previewNotificationPreferenceResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.previewNotificationPreference({
+          userId: requireUser(request).id,
+          eventType: request.query.eventType,
+        });
+        void reply.status(200).send(ok(result));
       },
     );
   };
