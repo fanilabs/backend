@@ -62,6 +62,7 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
   const useCases = {
     listMissingSettlementTimestamps: createListMissingSettlementTimestampsUseCase(reviewReader),
     getEscrow: createGetEscrowUseCase({ escrowRepository }),
+    getEscrowLiabilities: createGetEscrowLiabilitiesUseCase({ escrowRepository }),
     buildTransactions: createBuildEscrowTransactionsUseCases({
       transactionBuilder: contractClient,
     }),

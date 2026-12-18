@@ -4,6 +4,10 @@ export {
   type BuildEscrowTransactionsDeps,
 } from './build-escrow-transactions.js';
 export {
+  createGetEscrowLiabilitiesUseCase,
+  type GetEscrowLiabilitiesDeps,
+} from './get-escrow-liabilities.js';
+export {
   createSyncEscrowFromEventUseCase,
   type SyncEscrowFromEventDeps,
 } from './sync-escrow-from-event.js';

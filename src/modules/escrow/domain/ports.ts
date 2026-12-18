@@ -1,4 +1,4 @@
-import type { ChainEscrowRecord, Escrow, EscrowStatus } from './entities.js';
+import type { ChainEscrowRecord, Escrow, EscrowStatus, TokenLiability } from './entities.js';
 
 export interface EscrowStatusPatch {
   status: EscrowStatus;
@@ -21,6 +21,8 @@ export interface EscrowRepository {
     patch: EscrowStatusPatch,
     secondaryOperation?: EscrowSecondaryOperation,
   ): Promise<void>;
+  /** Locked and disputed principal summed per token, one entry per token with outstanding funds. */
+  sumOutstandingByToken(): Promise<TokenLiability[]>;
 }
 
 /**

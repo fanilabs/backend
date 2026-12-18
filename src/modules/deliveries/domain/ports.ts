@@ -1,4 +1,11 @@
-import type { CargoCategory, ChainDeliveryRecord, Delivery, DeliveryStatus } from './entities.js';
+import type {
+  CargoCategory,
+  CategoryWeightTotal,
+  ChainDeliveryRecord,
+  Delivery,
+  DeliveryStatus,
+} from './entities.js';
+import type { TimestampSnapshot } from './data-quality.js';
 
 export interface DeliveryFilter {
   senderAddress?: string;
@@ -31,9 +38,15 @@ export interface DeliveryStatusPatch {
  */
 export interface DeliveryRepository {
   findByChainId(chainDeliveryId: bigint): Promise<Delivery | null>;
+  /** Returns only the deliveries that exist; unknown IDs are simply absent. */
+  findManyByChainIds(chainDeliveryIds: bigint[]): Promise<Delivery[]>;
   list(filter: DeliveryFilter): Promise<Delivery[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;
+  /** Milestone dates of every delivery with at least one transit or delivery timestamp. */
+  listTimestampSnapshots(): Promise<TimestampSnapshot[]>;
+  /** Delivered weight and count per cargo category, for categories with at least one delivery. */
+  sumDeliveredWeightByCategory(): Promise<CategoryWeightTotal[]>;
 }
 
 /**

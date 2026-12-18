@@ -8,8 +8,11 @@ import {
 } from '../domain/index.js';
 import type {
   createBuildDeliveryTransactionsUseCases,
+  createGetDeliveredWeightByCategoryUseCase,
   createGetDeliveryUseCase,
   createListDeliveriesUseCase,
+  createListTimestampConflictsUseCase,
+  createLookupDeliveriesUseCase,
 } from '../application/index.js';
 import {
   assignDriverBodySchema,
@@ -17,13 +20,17 @@ import {
   confirmDeliveryBodySchema,
   cargoRequirementsQuerySchema,
   createDeliveryBodySchema,
+  deliveredWeightByCategoryResponseSchema,
   deliveryIdParamsSchema,
   deliveryMilestonesResponseSchema,
   getDeliveryResponseSchema,
   listDeliveriesQuerySchema,
   listDeliveriesResponseSchema,
+  lookupDeliveriesBodySchema,
+  lookupDeliveriesResponseSchema,
   markInTransitBodySchema,
   raiseDisputeBodySchema,
+  timestampConflictsResponseSchema,
   transactionResponseSchema,
   unassignedByOriginResponseSchema,
 } from './schemas.js';
@@ -31,6 +38,9 @@ import {
 export interface DeliveriesUseCases {
   listDeliveries: ReturnType<typeof createListDeliveriesUseCase>;
   getDelivery: ReturnType<typeof createGetDeliveryUseCase>;
+  listTimestampConflicts: ReturnType<typeof createListTimestampConflictsUseCase>;
+  lookupDeliveries: ReturnType<typeof createLookupDeliveriesUseCase>;
+  getDeliveredWeightByCategory: ReturnType<typeof createGetDeliveredWeightByCategoryUseCase>;
   buildTransactions: ReturnType<typeof createBuildDeliveryTransactionsUseCases>;
 }
 
@@ -133,6 +143,31 @@ export function createDeliveriesRoutes(useCases: DeliveriesUseCases): FastifyPlu
         void reply
           .status(200)
           .send(ok({ chainDeliveryId: delivery.chainDeliveryId.toString(), milestones }));
+      },
+    );
+
+    app.post(
+      '/deliveries/lookup',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          body: lookupDeliveriesBodySchema,
+          response: { 200: lookupDeliveriesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const results = await useCases.lookupDeliveries(
+          request.body.chainDeliveryIds.map((id) => BigInt(id)),
+        );
+        void reply.status(200).send(
+          ok(
+            results.map((result) => ({
+              chainDeliveryId: result.chainDeliveryId.toString(),
+              delivery: result.delivery ? serializeDelivery(result.delivery) : null,
+            })),
+          ),
+        );
       },
     );
 

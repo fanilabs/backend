@@ -38,6 +38,7 @@ import { apiErrorResponseSchema } from '../../../shared/validation/api-error-res
 export interface EscrowUseCases {
   listMissingSettlementTimestamps: ReturnType<typeof createListMissingSettlementTimestampsUseCase>;
   getEscrow: ReturnType<typeof createGetEscrowUseCase>;
+  getEscrowLiabilities: ReturnType<typeof createGetEscrowLiabilitiesUseCase>;
   buildTransactions: ReturnType<typeof createBuildEscrowTransactionsUseCases>;
   getDisputedBalances: ReturnType<typeof createGetDisputedBalancesUseCase>;
   getWalletStatement: ReturnType<typeof createGetWalletStatementUseCase>;

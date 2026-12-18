@@ -44,6 +44,26 @@ const escrowDto = z.object({
   createdAtChain: z.string().datetime(),
 });
 
+/**
+ * `GET /escrow/liabilities`: outstanding principal per token.
+ *
+ * `lockedAmount` is principal in `LOCKED` escrows and `disputedAmount` is
+ * principal in `PAUSED` escrows (frozen by a raised dispute). Both are exact
+ * decimal strings in the token's smallest unit, which can exceed the safe
+ * integer range. Entries are sorted by `token`. Tokens with no outstanding
+ * escrow are omitted. Totals are never summed across tokens.
+ *
+ * Errors: `401 UNAUTHORIZED` without a valid bearer token.
+ */
+export const tokenLiabilityDto = z.object({
+  token: z.string(),
+  lockedAmount: z.string().regex(/^\d+$/),
+  disputedAmount: z.string().regex(/^\d+$/),
+});
+export const escrowLiabilitiesResponseSchema = z.object({
+  data: z.array(tokenLiabilityDto),
+});
+
 export const escrowIdParamsSchema = z.object({ chainDeliveryId });
 export const getEscrowResponseSchema = z.object({ data: escrowDto });
 

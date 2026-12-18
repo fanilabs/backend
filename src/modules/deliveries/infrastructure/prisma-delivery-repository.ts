@@ -103,12 +103,52 @@ export function createPrismaDeliveryRepository(prisma: PrismaClient): DeliveryRe
       return record ? toDomain(record) : null;
     },
 
+    async findManyByChainIds(chainDeliveryIds) {
+      if (chainDeliveryIds.length === 0) return [];
+      const records = await prisma.delivery.findMany({
+        where: { chainDeliveryId: { in: chainDeliveryIds } },
+      });
+      return records.map(toDomain);
+    },
+
     async list(filter) {
       const records = await prisma.delivery.findMany({
         where: buildListWhere(filter),
         orderBy: { createdAtChain: 'desc' },
       });
       return records.map(toDomain);
+    },
+
+    async listTimestampSnapshots() {
+      // Only deliveries that reached transit or delivery can violate an
+      // ordering: a bare PENDING/ACTIVE row has no later milestone to conflict.
+      const records = await prisma.delivery.findMany({
+        where: { OR: [{ transitStartedAt: { not: null } }, { deliveredAt: { not: null } }] },
+        select: {
+          chainDeliveryId: true,
+          createdAtChain: true,
+          transitStartedAt: true,
+          deliveredAt: true,
+        },
+        orderBy: { chainDeliveryId: 'asc' },
+      });
+      return records;
+    },
+
+    async sumDeliveredWeightByCategory() {
+      const grouped = await prisma.delivery.groupBy({
+        by: ['cargoCategory'],
+        where: { status: 'DELIVERED' },
+        _sum: { weightGrams: true },
+        _count: { _all: true },
+      });
+      return grouped.map((row) => ({
+        cargoCategory: row.cargoCategory,
+        // Prisma returns the Int sum as a JS number; widen to bigint at the
+        // boundary so totals beyond one shipment's range stay exact.
+        deliveredWeightGrams: BigInt(row._sum.weightGrams ?? 0),
+        shipmentCount: row._count._all,
+      }));
     },
 
     async create(record) {
