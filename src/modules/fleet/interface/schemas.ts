@@ -103,6 +103,64 @@ export const getFleetQuerySchema = z.object({
 });
 export const getFleetResponseSchema = z.object({ data: fleetDto });
 
+export const sharedFleetDriversParamsSchema = z.object({
+  chainFleetId,
+  otherChainFleetId: chainFleetId,
+});
+export const sharedFleetDriversResponseSchema = z.object({
+  data: z.object({
+    driverAddresses: z.array(z.string().max(MAX_ADDRESS_LENGTH)),
+    totalSharedDrivers: z.number().int(),
+  }),
+});
+
+export const fleetInvitationCohortsResponseSchema = z.object({
+  data: z.object({
+    cohorts: z.array(
+      z.object({
+        month: z.string().regex(/^\d{4}-\d{2}$/),
+        invitedCount: z.number().int(),
+        acceptedCount: z.number().int(),
+      }),
+    ),
+  }),
+});
+
+export const listFleetsWithoutActiveDriversQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(100).optional().default(20),
+  offset: z.coerce.number().int().min(0).optional().default(0),
+});
+
+const fleetSummaryDto = z.object({
+  id: z.string().uuid(),
+  chainFleetId: z.string(),
+  ownerAddress: z.string().max(MAX_ADDRESS_LENGTH),
+  treasuryAddress: z.string().max(MAX_ADDRESS_LENGTH),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export const listFleetsWithoutActiveDriversResponseSchema = z.object({
+  data: z.array(fleetSummaryDto),
+  meta: z.object({
+    limit: z.number().int(),
+    offset: z.number().int(),
+    totalCount: z.number().int(),
+  }),
+});
+
+export const fleetDriverTierMixResponseSchema = z.object({
+  data: z.object({
+    totalActiveDrivers: z.number().int(),
+    tiers: z.object({
+      BRONZE: z.number().int(),
+      SILVER: z.number().int(),
+      GOLD: z.number().int(),
+    }),
+    missingProfiles: z.number().int(),
+  }),
+});
+
 export const payoutAddressParamsSchema = z.object({ chainFleetId, driverAddress: stellarAddress });
 export const payoutAddressResponseSchema = z.object({
   data: z.object({ payoutAddress: z.string().max(MAX_ADDRESS_LENGTH) }),

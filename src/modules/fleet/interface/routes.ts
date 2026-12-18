@@ -5,6 +5,10 @@ import type {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetFleetDriverTierMixUseCase,
+  createGetFleetInvitationCohortsUseCase,
+  createGetSharedFleetDriversUseCase,
+  createListFleetsWithoutActiveDriversUseCase,
 } from '../application/index.js';
 import type { createListFleetsByTreasuryUseCase } from '../application/list-fleets-by-treasury.js';
 import type { createGetInvitationLatencyUseCase } from '../application/get-invitation-latency.js';
@@ -23,7 +27,11 @@ import {
   fleetValidationErrorSchema,
   ownerFleetQuerySchema,
   getFleetQuerySchema,
+  fleetDriverTierMixResponseSchema,
+  fleetInvitationCohortsResponseSchema,
   getFleetResponseSchema,
+  listFleetsWithoutActiveDriversQuerySchema,
+  listFleetsWithoutActiveDriversResponseSchema,
   payoutAddressParamsSchema,
   payoutAddressResponseSchema,
   registerFleetBodySchema,
@@ -40,6 +48,10 @@ export interface FleetUseCases {
   listMyFleets: ReturnType<typeof createListMyFleetsUseCase>;
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
+  getSharedFleetDrivers: ReturnType<typeof createGetSharedFleetDriversUseCase>;
+  getFleetInvitationCohorts: ReturnType<typeof createGetFleetInvitationCohortsUseCase>;
+  getFleetDriverTierMix: ReturnType<typeof createGetFleetDriverTierMixUseCase>;
+  listFleetsWithoutActiveDrivers: ReturnType<typeof createListFleetsWithoutActiveDriversUseCase>;
   buildTransactions: ReturnType<typeof createBuildFleetTransactionsUseCases>;
 }
 
@@ -204,6 +216,94 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
           driverLimit: request.query.driverLimit,
         });
         void reply.status(200).send(ok(serializeFleet(fleet)));
+      },
+    );
+
+    app.get(
+      '/fleets/without-active-drivers',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Lists registered fleets with no active driver memberships, including fleets with only pending invitations. Newest first.',
+          querystring: listFleetsWithoutActiveDriversQuerySchema,
+          response: { 200: listFleetsWithoutActiveDriversResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const page = await useCases.listFleetsWithoutActiveDrivers({
+          limit: request.query.limit,
+          offset: request.query.offset,
+        });
+        void reply.status(200).send(
+          ok(page.fleets.map(serializeFleetSummary), {
+            limit: request.query.limit,
+            offset: request.query.offset,
+            totalCount: page.totalCount,
+          }),
+        );
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/driver-tier-mix',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            "Counts the fleet's active drivers by reputation tier. Active drivers without a driver profile are reported separately as missingProfiles.",
+          params: fleetIdParamsSchema,
+          response: { 200: fleetDriverTierMixResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getFleetDriverTierMix({
+          chainFleetId: BigInt(request.params.chainFleetId),
+        });
+        void reply.status(200).send(ok(result));
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/invitation-cohorts',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Groups the fleet invitations by UTC invitation month, with the number of each cohort that was accepted. Later acceptances count toward the original invitation cohort.',
+          params: fleetIdParamsSchema,
+          response: { 200: fleetInvitationCohortsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getFleetInvitationCohorts({
+          chainFleetId: BigInt(request.params.chainFleetId),
+        });
+        void reply.status(200).send(ok(result));
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/shared-drivers/:otherChainFleetId',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Returns the driver addresses with an active membership in both fleets. Pending invitations are not counted.',
+          params: sharedFleetDriversParamsSchema,
+          response: { 200: sharedFleetDriversResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getSharedFleetDrivers({
+          chainFleetId: BigInt(request.params.chainFleetId),
+          otherChainFleetId: BigInt(request.params.otherChainFleetId),
+        });
+        void reply.status(200).send(ok(result));
       },
     );
 

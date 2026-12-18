@@ -18,6 +18,19 @@ export interface FindFleetOptions {
   driverLimit?: number;
 }
 
+export interface OffsetPaginationOptions {
+  /** Page size. Defaults to 20. */
+  limit?: number;
+  /** Number of rows to skip. Defaults to 0. */
+  offset?: number;
+}
+
+export interface FleetPage {
+  fleets: Fleet[];
+  /** Total matching rows across all pages, not just this page. */
+  totalCount: number;
+}
+
 export interface PaginationOptions {
   /** 1-based page number. Defaults to 1. */
   page?: number;
