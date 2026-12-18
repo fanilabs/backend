@@ -4,6 +4,10 @@ export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
 }
 
+export interface UserProfileRepository {
+  updateTimezone(userId: string, timezone: string): Promise<UserRecord>;
+}
+
 export interface WalletAddressRepository {
   findById(id: string): Promise<WalletAddressRecord | null>;
   findByAddress(address: string): Promise<WalletAddressRecord | null>;

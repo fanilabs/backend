@@ -6,6 +6,22 @@ const stellarAddress = z.string().regex(/^G[A-Z2-7]{55}$/, 'Not a valid Stellar 
 /** Maximum length for a challenge string (bounded to prevent oversized payloads). */
 const MAX_CHALLENGE_LENGTH = 512;
 
+/**
+ * Canonical IANA zone names reported by the runtime, plus `UTC` (which
+ * `supportedValuesOf` may omit). Aliases such as `US/Pacific` are rejected so
+ * that the stored value is exactly the canonical name the client sent.
+ */
+const IANA_TIME_ZONES: ReadonlySet<string> = new Set([
+  ...Intl.supportedValuesOf('timeZone'),
+  'UTC',
+]);
+
+/** IANA time zone name, e.g. `America/New_York`. Stored and returned verbatim. */
+const ianaTimezone = z
+  .string()
+  .max(64)
+  .refine((value) => IANA_TIME_ZONES.has(value), 'Not a recognised IANA time zone name');
+
 const walletDto = z.object({
   id: z.string().uuid(),
   address: z.string(),
@@ -19,8 +35,21 @@ export const profileResponseSchema = z.object({
     email: z.string().max(254),
     role: z.string(),
     emailVerifiedAt: z.string().datetime().nullable(),
+    // Response side is deliberately unvalidated against the zone list: a row
+    // written earlier must still serialize even if the runtime's tz data changes.
+    timezone: z.string().max(64).nullable(),
     createdAt: z.string().datetime(),
     wallets: z.array(walletDto),
+  }),
+});
+
+export const updateProfileBodySchema = z.object({
+  timezone: ianaTimezone,
+});
+export const updateProfileResponseSchema = z.object({
+  data: z.object({
+    id: z.string().uuid(),
+    timezone: z.string().max(64),
   }),
 });
 

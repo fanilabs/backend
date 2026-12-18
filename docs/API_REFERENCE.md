@@ -166,7 +166,8 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `GET` | `/api/v1/users/me` | The authenticated user's profile (including `timezone`, an IANA name or `null` if unset) plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `PATCH` | `/api/v1/users/me` | Set the account timezone for local-time reporting: `{ timezone }` → `{ id, timezone }`. `timezone` must be a canonical IANA zone name (e.g. `America/New_York`, `UTC`); aliases such as `US/Eastern` and offsets such as `+05:00` are rejected with `400 VALIDATION_ERROR`. The value is stored and returned verbatim, so DST-observing zones round-trip unchanged. |
 | `GET` | `/api/v1/users/me/wallets` | List the authenticated user's linked wallet addresses |
 | `POST` | `/api/v1/users/me/wallets/challenge` | Issue a short-TTL (5m) challenge string for a Stellar address the client wants to link — `{ address }` → `{ challenge }` |
 | `POST` | `/api/v1/users/me/wallets/confirm` | Complete linking: `{ address, challenge, signature }`, where `signature` is the ed25519 signature (base64) of `challenge` produced by the wallet's own key. The first wallet a user links becomes their primary. |

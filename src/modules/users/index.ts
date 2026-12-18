@@ -7,9 +7,11 @@ import {
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
   createUnlinkWalletUseCase,
+  createUpdateMyTimezoneUseCase,
 } from './application/index.js';
 import {
   createJwtChallengeService,
+  createPrismaUserProfileRepository,
   createPrismaUserReader,
   createPrismaWalletAddressRepository,
   createStellarSignatureVerifier,
@@ -19,11 +21,13 @@ import { createUsersRoutes } from './interface/routes.js';
 export function createUsersModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const userReader = createPrismaUserReader(prisma);
   const walletAddressRepository = createPrismaWalletAddressRepository(prisma);
+  const userProfileRepository = createPrismaUserProfileRepository(prisma);
   const challengeService = createJwtChallengeService();
   const signatureVerifier = createStellarSignatureVerifier();
 
   const useCases = {
     getMyProfile: createGetMyProfileUseCase({ userReader, walletAddressRepository }),
+    updateMyTimezone: createUpdateMyTimezoneUseCase({ userReader, userProfileRepository }),
     requestWalletLinkChallenge: createRequestWalletLinkChallengeUseCase({
       walletAddressRepository,
       challengeService,

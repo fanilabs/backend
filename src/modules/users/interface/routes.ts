@@ -9,6 +9,7 @@ import type {
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
   createUnlinkWalletUseCase,
+  createUpdateMyTimezoneUseCase,
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
@@ -17,12 +18,15 @@ import {
   profileResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
+  updateProfileBodySchema,
+  updateProfileResponseSchema,
   walletIdParamsSchema,
   walletResponseSchema,
 } from './schemas.js';
 
 export interface UsersUseCases {
   getMyProfile: ReturnType<typeof createGetMyProfileUseCase>;
+  updateMyTimezone: ReturnType<typeof createUpdateMyTimezoneUseCase>;
   requestWalletLinkChallenge: ReturnType<typeof createRequestWalletLinkChallengeUseCase>;
   confirmWalletLink: ReturnType<typeof createConfirmWalletLinkUseCase>;
   listWallets: ReturnType<typeof createListWalletsUseCase>;
@@ -71,6 +75,21 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
             })),
           }),
         );
+      },
+    );
+
+    app.patch(
+      '/users/me',
+      {
+        preHandler: authenticate,
+        schema: { body: updateProfileBodySchema, response: { 200: updateProfileResponseSchema } },
+      },
+      async (request, reply) => {
+        const user = await useCases.updateMyTimezone({
+          userId: requireUserId(request),
+          timezone: request.body.timezone,
+        });
+        void reply.status(200).send(ok({ id: user.id, timezone: user.timezone }));
       },
     );
 

@@ -162,6 +162,10 @@ model User {
   /// doesn't force every signed-in user to re-authenticate.
   tokenVersion    Int       @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  /// IANA time zone name (e.g. `Africa/Lagos`) used for local-time reporting.
+  /// Null until the user sets one. Validated against the canonical IANA list
+  /// at the interface boundary; stored verbatim so DST zones round-trip.
+  timezone        String?   @db.VarChar(64)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 

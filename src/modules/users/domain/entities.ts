@@ -13,6 +13,8 @@ export interface UserRecord {
   email: string;
   role: UserRole;
   emailVerifiedAt: Date | null;
+  /** IANA time zone name, or null when the user has not set one. */
+  timezone: string | null;
   createdAt: Date;
 }
 
