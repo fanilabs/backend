@@ -1,10 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
 import { UnauthorizedError } from '../../../shared/errors/index.js';
-import type { WalletAddressRecord } from '../domain/index.js';
+import type { RecipientAddressRecord, WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
+  createCreateRecipientAddressUseCase,
   createGetMyProfileUseCase,
+  createListRecipientAddressesUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
@@ -13,9 +15,12 @@ import type {
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
+  createRecipientBodySchema,
   emptyDataResponseSchema,
+  listRecipientsResponseSchema,
   listWalletsResponseSchema,
   profileResponseSchema,
+  recipientResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
   walletIdParamsSchema,
@@ -40,6 +45,15 @@ function serializeWallet(wallet: WalletAddressRecord) {
     isPrimary: wallet.isPrimary,
     label: wallet.label,
     verifiedAt: wallet.verifiedAt?.toISOString() ?? null,
+  };
+}
+
+function serializeRecipient(recipient: RecipientAddressRecord) {
+  return {
+    id: recipient.id,
+    label: recipient.label,
+    address: recipient.address,
+    createdAt: recipient.createdAt.toISOString(),
   };
 }
 

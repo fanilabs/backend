@@ -166,6 +166,7 @@ model User {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   wallets                  WalletAddress[]
+  recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
@@ -212,6 +213,23 @@ model WalletAddress {
   // can't express a partial (filtered) unique index, so it exists only in
   // that migration — do not "resolve drift" by dropping it.
   @@map("wallet_addresses")
+}
+
+// Private address book of destination wallets a user sends deliveries to.
+// Deliberately NOT a WalletAddress: no ownership proof, no verifiedAt, no
+// link to the account's wallets. Other users may save the same address.
+model RecipientAddress {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  label     String   @db.VarChar(64)
+  address   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, address])
+  @@map("recipient_addresses")
 }
 
 // ─────────────────────────────────────────────────────────────────────────

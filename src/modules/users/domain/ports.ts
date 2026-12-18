@@ -1,4 +1,4 @@
-import type { UserRecord, WalletAddressRecord } from './entities.js';
+import type { RecipientAddressRecord, UserRecord, WalletAddressRecord } from './entities.js';
 
 export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
@@ -17,6 +17,20 @@ export interface WalletAddressRepository {
   remove(id: string): Promise<void>;
   setLabel(userId: string, walletId: string, label: string | null): Promise<WalletAddressRecord | null>;
   setPrimary(userId: string, walletId: string): Promise<WalletAddressRecord>;
+}
+
+/**
+ * Persistence for the private recipient address book. Duplicate
+ * (userId, address) pairs are rejected by the database unique constraint
+ * and surface as a 409 through the shared Prisma error mapping.
+ */
+export interface RecipientAddressRepository {
+  findByUserId(userId: string): Promise<RecipientAddressRecord[]>;
+  create(input: {
+    userId: string;
+    label: string;
+    address: string;
+  }): Promise<RecipientAddressRecord>;
 }
 
 export interface VerifiedChallenge {
