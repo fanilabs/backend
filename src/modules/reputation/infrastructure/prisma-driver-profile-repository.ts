@@ -1,5 +1,9 @@
 import type { DriverProfile as PrismaDriverProfile, PrismaClient } from '@prisma/client';
-import type { DriverProfile, DriverProfileRepository } from '../domain/index.js';
+import type {
+  DriverProfile,
+  DriverProfileRepository,
+  DriverRegistrationMonth,
+} from '../domain/index.js';
 
 function toDomain(record: PrismaDriverProfile): DriverProfile {
   return {
@@ -29,6 +33,19 @@ export function createPrismaDriverProfileRepository(prisma: PrismaClient): Drive
         take: limit,
       });
       return rows.map(toDomain);
+    },
+
+    async countRegistrationsByMonth() {
+      // `registered_at` is TIMESTAMP(3) holding UTC wall-clock values, so
+      // truncating it yields the UTC month directly.
+      return prisma.$queryRaw<DriverRegistrationMonth[]>`
+        SELECT
+          to_char(date_trunc('month', registered_at), 'YYYY-MM') AS month,
+          count(*)::integer AS count
+        FROM driver_profiles
+        GROUP BY date_trunc('month', registered_at)
+        ORDER BY date_trunc('month', registered_at) ASC
+      `;
     },
 
     async upsert(address, fields) {

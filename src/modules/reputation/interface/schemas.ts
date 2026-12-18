@@ -52,4 +52,21 @@ export const listDriverProfilesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   tier: driverTier.optional(),
 });
+const driverRegistrationMonthDto = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .describe('UTC calendar month of registeredAt, formatted YYYY-MM.'),
+  count: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe('Number of driver profiles whose registeredAt falls in this UTC month.'),
+});
+
+/** No request inputs: the trend covers every driver profile. Months with no registrations are omitted. */
+export const driverRegistrationTrendsResponseSchema = z.object({
+  data: z.object({ items: z.array(driverRegistrationMonthDto) }),
+});
+
 export const listDriverProfilesResponseSchema = z.object({ data: z.object({ items: z.array(driverProfileDto), nextCursor: stellarAddress.nullable() }) });

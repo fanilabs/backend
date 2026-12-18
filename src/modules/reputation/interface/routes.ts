@@ -4,10 +4,12 @@ import type { DriverProfile } from '../domain/index.js';
 import type {
   createBuildReputationTransactionsUseCases,
   createGetDriverProfileUseCase,
+  createGetDriverRegistrationTrendsUseCase,
   createListDriverProfilesUseCase,
 } from '../application/index.js';
 import {
   driverAddressParamsSchema,
+  driverRegistrationTrendsResponseSchema,
   getDriverProfileResponseSchema,
   listDriverProfilesQuerySchema,
   listDriverProfilesResponseSchema,
@@ -19,6 +21,7 @@ import {
 export interface ReputationUseCases {
   getDriverProfile: ReturnType<typeof createGetDriverProfileUseCase>;
   listDriverProfiles: ReturnType<typeof createListDriverProfilesUseCase>;
+  getDriverRegistrationTrends: ReturnType<typeof createGetDriverRegistrationTrendsUseCase>;
   buildTransactions: ReturnType<typeof createBuildReputationTransactionsUseCases>;
 }
 
@@ -41,6 +44,15 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       const page = await useCases.listDriverProfiles(request.query);
       void reply.status(200).send(ok({ items: page.items.map(serializeDriverProfile), nextCursor: page.nextCursor }));
     });
+
+    app.get(
+      '/drivers/registration-trends',
+      { schema: { response: { 200: driverRegistrationTrendsResponseSchema } } },
+      async (_request, reply) => {
+        const items = await useCases.getDriverRegistrationTrends();
+        void reply.status(200).send(ok({ items }));
+      },
+    );
 
     app.get(
       '/drivers/:address/reputation',
