@@ -1,4 +1,10 @@
-import type { AdminUser, AuditLogEntry, DisputeReviewItem, UserRole } from './entities.js';
+import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeReviewItem,
+  UnlinkedAuditActorGroup,
+  UserRole,
+} from './entities.js';
 
 /**
  * Reads `disputes`/`deliveries`/`evidence` directly for an admin-focused
@@ -86,6 +92,12 @@ export interface AuditLogRepository {
   record(input: RecordAuditLogInput): Promise<void>;
   list(filter: ListAuditLogFilter): Promise<AuditLogEntry[]>;
   count(filter: ListAuditLogFilter): Promise<number>;
+  /** Groups only rows whose `actorId` is NULL (the actor relation was cleared
+   * by `ON DELETE SET NULL`) by their exact `actorLabel`. Rows are never merged
+   * with rows that still carry an `actorId`, and labels are not normalized, so
+   * an empty-string label stays its own group. Ordered by count desc, then label
+   * asc; at most `limit` groups are returned. */
+  groupUnlinkedByActorLabel(limit: number): Promise<UnlinkedAuditActorGroup[]>;
 }
 
 /**

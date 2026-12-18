@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createListUnlinkedAuditActorsUseCase,
   createUpdateUserRoleUseCase,
 } from './application/index.js';
 import {
@@ -34,6 +35,7 @@ export function createAdminModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       authCacheInvalidator: { invalidateUser: invalidateAuthContext },
     }),
     listAuditLog: createListAuditLogUseCase({ auditLogRepository }),
+    listUnlinkedAuditActors: createListUnlinkedAuditActorsUseCase({ auditLogRepository }),
   };
 
   return createAdminRoutes(useCases);

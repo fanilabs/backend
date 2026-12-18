@@ -4,6 +4,7 @@ import type { AdminUser, AuditLogEntry, DisputeReviewItem } from '../domain/inde
 import type {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createListUnlinkedAuditActorsUseCase,
   createUpdateUserRoleUseCase,
 } from '../application/index.js';
 import {
@@ -11,6 +12,8 @@ import {
   listAuditLogResponseSchema,
   listOpenDisputesQuerySchema,
   listOpenDisputesResponseSchema,
+  listUnlinkedAuditActorsQuerySchema,
+  listUnlinkedAuditActorsResponseSchema,
   updateUserRoleBodySchema,
   updateUserRoleResponseSchema,
   userIdParamsSchema,
@@ -20,6 +23,7 @@ export interface AdminUseCases {
   listOpenDisputes: ReturnType<typeof createListOpenDisputesUseCase>;
   updateUserRole: ReturnType<typeof createUpdateUserRoleUseCase>;
   listAuditLog: ReturnType<typeof createListAuditLogUseCase>;
+  listUnlinkedAuditActors: ReturnType<typeof createListUnlinkedAuditActorsUseCase>;
 }
 
 function serializeDispute(item: DisputeReviewItem) {
@@ -127,6 +131,27 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
           .send(
             ok(items.map(serializeAuditLogEntry), { limit: appliedLimit, nextCursor, totalCount }),
           );
+      },
+    );
+
+    app.get(
+      '/admin/audit-log/unlinked-actors',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Groups audit entries whose actorId has been cleared (null) by exact actorLabel, ordered by count desc then label asc. Entries that still reference an actor are excluded; labels are never merged with named actors.',
+          querystring: listUnlinkedAuditActorsQuerySchema,
+          response: { 200: listUnlinkedAuditActorsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { limit: requestedLimit } = request.query;
+        const { items, limit } = await useCases.listUnlinkedAuditActors({
+          ...(requestedLimit !== undefined && { limit: requestedLimit }),
+        });
+        void reply.status(200).send(ok(items, { limit }));
       },
     );
   };

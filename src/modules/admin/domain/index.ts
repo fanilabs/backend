@@ -3,6 +3,7 @@ export type {
   AuditLogEntry,
   DisputeReviewItem,
   DisputeStatus,
+  UnlinkedAuditActorGroup,
   UserRole,
 } from './entities.js';
 export type {

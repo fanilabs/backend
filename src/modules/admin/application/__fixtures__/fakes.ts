@@ -134,6 +134,21 @@ export function createInMemoryAuditLogRepository(): AuditLogRepository & {
           (filter.action === undefined || entry.action === filter.action),
       ).length;
     },
+    async groupUnlinkedByActorLabel(limit) {
+      const counts = new Map<string, number>();
+      for (const entry of entries) {
+        if (entry.actorId !== null) continue;
+        counts.set(entry.actorLabel, (counts.get(entry.actorLabel) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .map(([actorLabel, count]) => ({ actorLabel, count }))
+        .sort(
+          (a, b) =>
+            b.count - a.count ||
+            (a.actorLabel < b.actorLabel ? -1 : a.actorLabel > b.actorLabel ? 1 : 0),
+        )
+        .slice(0, limit);
+    },
   };
 }
 

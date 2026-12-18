@@ -80,3 +80,21 @@ export const listAuditLogResponseSchema = z.object({
     totalCount: z.number().int(),
   }),
 });
+
+export const listUnlinkedAuditActorsQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(200).optional(),
+});
+/** Audit entries with a cleared `actorId`, grouped by their retained
+ * `actorLabel`. Each group is one exact label; labels are never merged with
+ * each other or with entries that still reference an actor. */
+export const listUnlinkedAuditActorsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      actorLabel: z.string().max(255),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+  meta: z.object({
+    limit: z.number().int(),
+  }),
+});
