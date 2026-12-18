@@ -21,8 +21,16 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
   const prisma = new PrismaClient();
   const createdChainIds: bigint[] = [];
 
+  let readerId: string;
+  let readerHeaders: { authorization: string };
+
   beforeAll(async () => {
     app = await buildApp();
+    const user = await prisma.user.create({
+      data: { email: `${randomUUID()}@example.com`, passwordHash: 'fixture' },
+    });
+    readerId = user.id;
+    readerHeaders = { authorization: `Bearer ${signAccessToken({ sub: user.id, role: user.role })}` };
   });
 
   afterAll(async () => {
@@ -30,6 +38,7 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     if (createdChainIds.length > 0) {
       await prisma.fleet.deleteMany({ where: { chainFleetId: { in: createdChainIds } } });
     }
+    if (readerId) await prisma.user.delete({ where: { id: readerId } });
     await prisma.$disconnect();
     await disconnectPrisma();
   });
@@ -40,17 +49,101 @@ describe.skipIf(!dbAvailable)('fleet routes (integration)', () => {
     return id;
   }
 
-  async function seedFleet() {
+  async function seedFleet(
+    ownerAddress = `GOWNER-${randomUUID()}`,
+    treasuryAddress = `GTREASURY-${randomUUID()}`,
+  ) {
     const chainFleetId = nextChainId();
     await prisma.fleet.create({
       data: {
         chainFleetId,
-        ownerAddress: `GOWNER-${randomUUID()}`,
-        treasuryAddress: `GTREASURY-${randomUUID()}`,
+        ownerAddress,
+        treasuryAddress,
       },
     });
     return chainFleetId;
   }
+
+  it('retrieves all fleets for one owner across pages', async () => {
+    const ownerAddress = Keypair.random().publicKey();
+    const firstId = await seedFleet(ownerAddress);
+    const secondId = await seedFleet(ownerAddress);
+    await seedFleet();
+
+    const ids: string[] = [];
+    for (const page of [1, 2, 3]) {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/v1/fleets?ownerAddress=${ownerAddress}&page=${page}&limit=1`,
+        headers: readerHeaders,
+      });
+      expect(response.statusCode).toBe(200);
+      const { data } = response.json<SuccessBody<{ chainFleetId: string }[]>>();
+      ids.push(...data.map((fleet) => fleet.chainFleetId));
+    }
+    expect(ids.sort()).toEqual([firstId.toString(), secondId.toString()].sort());
+  });
+
+  it('returns only fleets whose treasury exactly matches the wallet', async () => {
+    const treasuryAddress = Keypair.random().publicKey();
+    const firstId = await seedFleet(undefined, treasuryAddress);
+    const secondId = await seedFleet(undefined, treasuryAddress);
+    await seedFleet(undefined, treasuryAddress.toLowerCase());
+    await seedFleet(treasuryAddress);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/fleets/by-treasury?treasuryAddress=${treasuryAddress}`,
+      headers: readerHeaders,
+    });
+    expect(response.statusCode).toBe(200);
+    const { data } = response.json<SuccessBody<{ chainFleetId: string }[]>>();
+    expect(data.map((fleet) => fleet.chainFleetId).sort()).toEqual(
+      [firstId.toString(), secondId.toString()].sort(),
+    );
+  });
+
+  it('summarizes recorded acceptance latency and excludes unaccepted invitations', async () => {
+    const chainFleetId = await seedFleet();
+    const { id: fleetId } = await prisma.fleet.findUniqueOrThrow({ where: { chainFleetId } });
+    const invitedAt = new Date('2025-01-01T00:00:00Z');
+    await prisma.fleetDriver.createMany({
+      data: [
+        { fleetId, driverAddress: 'accepted', status: 'ACTIVE', invitedAt,
+          acceptedAt: new Date(invitedAt.getTime() + 1_000) },
+        { fleetId, driverAddress: 'accepted-then-removed', status: 'ACTIVE', invitedAt,
+          acceptedAt: new Date(invitedAt.getTime() + 3_000), removedAt: new Date() },
+        { fleetId, driverAddress: 'pending', invitedAt },
+      ],
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/fleets/${chainFleetId}/invitation-latency`,
+      headers: readerHeaders,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      data: { count: 2, averageMs: 2_000, minMs: 1_000, maxMs: 3_000 },
+    });
+  });
+
+  it('exports CSV headers for an empty roster and escapes persisted fields', async () => {
+    const chainFleetId = await seedFleet();
+    const url = `/api/v1/fleets/${chainFleetId}/roster.csv`;
+    const empty = await app.inject({ method: 'GET', url, headers: readerHeaders });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.headers['content-type']).toMatch(/^text\/csv/);
+    expect(empty.body).toBe('driverAddress,status\r\n');
+
+    const { id: fleetId } = await prisma.fleet.findUniqueOrThrow({ where: { chainFleetId } });
+    await prisma.fleetDriver.create({
+      data: { fleetId, driverAddress: 'driver,"quoted"\nline', status: 'ACTIVE' },
+    });
+    const populated = await app.inject({ method: 'GET', url, headers: readerHeaders });
+    expect(populated.statusCode).toBe(200);
+    expect(populated.body).toBe('driverAddress,status\r\n"driver,""quoted""\nline",ACTIVE\r\n');
+  });
 
   it('gets a single fleet by chain fleet id', async () => {
     const chainFleetId = await seedFleet();

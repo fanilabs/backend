@@ -1,10 +1,44 @@
-import type { CargoCategory, ChainDeliveryRecord, Delivery, DeliveryStatus } from './entities.js';
+import type {
+  CargoCategory,
+  CategoryWeightTotal,
+  ChainDeliveryRecord,
+  Delivery,
+  DeliveryStatus,
+} from './entities.js';
+import type { TimestampSnapshot } from './data-quality.js';
 
 export interface DeliveryFilter {
   senderAddress?: string;
   recipientAddress?: string;
   driverAddress?: string;
+  /** When true, only deliveries with no assigned driver match. */
+  unassigned?: boolean;
   status?: DeliveryStatus;
+  cargoCategory?: CargoCategory;
+  fragile?: boolean;
+  /** Inclusive upper bound on `weightGrams`. */
+  maxWeightGrams?: number;
+  /** Inclusive lower bound on `createdAtChain`. */
+  createdAfter?: Date;
+  /** Exclusive upper bound on `createdAtChain`. */
+  createdBefore?: Date;
+}
+
+export interface SenderShipmentDate {
+  senderAddress: string;
+  createdAtChain: Date;
+}
+
+export interface CompletedTripTimestamps {
+  transitStartedAt: Date;
+  deliveredAt: Date;
+}
+
+/** Count of shipments for one ordered origin -> destination pair. */
+export interface RouteCount {
+  origin: string;
+  destination: string;
+  count: number;
 }
 
 export interface DeliveryStatusPatch {
@@ -21,9 +55,28 @@ export interface DeliveryStatusPatch {
  */
 export interface DeliveryRepository {
   findByChainId(chainDeliveryId: bigint): Promise<Delivery | null>;
+  /** Returns only the deliveries that exist; unknown IDs are simply absent. */
+  findManyByChainIds(chainDeliveryIds: bigint[]): Promise<Delivery[]>;
   list(filter: DeliveryFilter): Promise<Delivery[]>;
+  /**
+   * Groups deliveries by their ordered (origin, destination) pair. Direction
+   * matters: A -> B and B -> A are returned as separate corridors.
+   */
+  countByRoute(): Promise<RouteCount[]>;
+  /**
+   * Timestamps for trips that have completed: status DELIVERED with both
+   * `transitStartedAt` and `deliveredAt` set. Incomplete trips are never
+   * returned.
+   */
+  listCompletedTripTimestamps(): Promise<CompletedTripTimestamps[]>;
+  /** One row per delivery: the sender and when the shipment was created on-chain. */
+  listSenderShipmentDates(): Promise<SenderShipmentDate[]>;
   create(record: ChainDeliveryRecord): Promise<Delivery>;
   updateStatus(chainDeliveryId: bigint, patch: DeliveryStatusPatch): Promise<void>;
+  /** Milestone dates of every delivery with at least one transit or delivery timestamp. */
+  listTimestampSnapshots(): Promise<TimestampSnapshot[]>;
+  /** Delivered weight and count per cargo category, for categories with at least one delivery. */
+  sumDeliveredWeightByCategory(): Promise<CategoryWeightTotal[]>;
 }
 
 /**

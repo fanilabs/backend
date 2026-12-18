@@ -15,6 +15,7 @@ export interface DriverProfileUpsertFields {
 /** The read model — written exclusively by `syncReputationFromEvent`. */
 export interface DriverProfileRepository {
   findByAddress(address: string): Promise<DriverProfile | null>;
+  list(input: { after?: string; limit: number; tier?: DriverTier }): Promise<DriverProfile[]>;
   upsert(address: string, fields: DriverProfileUpsertFields): Promise<void>;
 }
 

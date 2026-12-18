@@ -1,4 +1,9 @@
-import type { Checkpoint, RawContractEvent, StoredEvent } from './entities.js';
+import type {
+  Checkpoint,
+  EventTopicFrequency,
+  RawContractEvent,
+  StoredEvent,
+} from './entities.js';
 
 export interface CheckpointRepository {
   get(contractName: string, network: string): Promise<Checkpoint | null>;
@@ -26,6 +31,20 @@ export interface FetchEventsResult {
 export interface EventSource {
   getLatestLedger(): Promise<number>;
   fetchEvents(input: { contractId: string; startLedger: number }): Promise<FetchEventsResult>;
+}
+
+/**
+ * Read-side aggregation over stored events. Bounds are inclusive ledger
+ * sequences on one network. Events are grouped by `contractName` and their
+ * primary topic (first topic segment); events with no topics are returned
+ * under `primaryTopic: null`.
+ */
+export interface EventTopicFrequencyReader {
+  countByPrimaryTopic(filter: {
+    network: string;
+    fromLedger: number;
+    toLedger: number;
+  }): Promise<EventTopicFrequency[]>;
 }
 
 /**
