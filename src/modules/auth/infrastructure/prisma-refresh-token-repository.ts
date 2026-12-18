@@ -24,6 +24,13 @@ export function createPrismaRefreshTokenRepository(prisma: PrismaClient): Refres
       const record = await prisma.refreshToken.findUnique({ where: { tokenHash } });
       return record ? toDomain(record) : null;
     },
+    async listActiveForUser(userId, now) {
+      const records = await prisma.refreshToken.findMany({
+        where: { userId, revokedAt: null, expiresAt: { gt: now } },
+        orderBy: { createdAt: 'desc' },
+      });
+      return records.map(toDomain);
+    },
     async revoke(id) {
       await prisma.refreshToken.update({ where: { id }, data: { revokedAt: new Date() } });
     },

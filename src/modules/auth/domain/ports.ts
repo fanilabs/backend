@@ -34,6 +34,8 @@ export interface RefreshTokenRepository {
     expiresAt: Date;
   }): Promise<RefreshTokenRecord>;
   findByTokenHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
+  /** Unrevoked refresh tokens for the user that have not yet expired as of `now`. */
+  listActiveForUser(userId: string, now: Date): Promise<RefreshTokenRecord[]>;
   revoke(id: string): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
   /** Revokes every active token for `userId` except `keepId`; resolves to how many were revoked. */
