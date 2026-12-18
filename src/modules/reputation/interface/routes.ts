@@ -9,6 +9,7 @@ import type {
 import {
   driverAddressParamsSchema,
   driverCargoExperienceResponseSchema,
+  driverFleetAffiliationsResponseSchema,
   getDriverProfileResponseSchema,
   listDriverProfilesQuerySchema,
   listDriverProfilesResponseSchema,
@@ -85,6 +86,26 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       async (request, reply) => {
         const profile = await useCases.getDriverProfile({ address: request.params.address });
         void reply.status(200).send(ok(serializeDriverProfile(profile)));
+      },
+    );
+
+    app.get(
+      '/drivers/:address/fleet-affiliations',
+      {
+        schema: {
+          params: driverAddressParamsSchema,
+          response: { 200: driverFleetAffiliationsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const profile = await useCases.getDriverProfile({ address: request.params.address });
+        const affiliations = (profile.fleetMemberships ?? [])
+          .filter((membership) => membership.status === 'accepted')
+          .map((membership) => ({
+            fleetId: membership.fleetId,
+            acceptedAt: membership.acceptedAt.toISOString(),
+          }));
+        void reply.status(200).send(ok({ address: profile.address, affiliations }));
       },
     );
 
