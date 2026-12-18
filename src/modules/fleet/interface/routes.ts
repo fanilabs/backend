@@ -5,6 +5,7 @@ import type {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetFleetInvitationCohortsUseCase,
   createGetSharedFleetDriversUseCase,
 } from '../application/index.js';
 import {
@@ -12,6 +13,7 @@ import {
   addDriverToFleetBodySchema,
   fleetIdParamsSchema,
   getFleetQuerySchema,
+  fleetInvitationCohortsResponseSchema,
   getFleetResponseSchema,
   payoutAddressParamsSchema,
   payoutAddressResponseSchema,
@@ -27,6 +29,7 @@ export interface FleetUseCases {
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
   getSharedFleetDrivers: ReturnType<typeof createGetSharedFleetDriversUseCase>;
+  getFleetInvitationCohorts: ReturnType<typeof createGetFleetInvitationCohortsUseCase>;
   buildTransactions: ReturnType<typeof createBuildFleetTransactionsUseCases>;
 }
 
@@ -74,6 +77,26 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
           driverLimit: request.query.driverLimit,
         });
         void reply.status(200).send(ok(serializeFleet(fleet)));
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/invitation-cohorts',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Groups the fleet invitations by UTC invitation month, with the number of each cohort that was accepted. Later acceptances count toward the original invitation cohort.',
+          params: fleetIdParamsSchema,
+          response: { 200: fleetInvitationCohortsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getFleetInvitationCohorts({
+          chainFleetId: BigInt(request.params.chainFleetId),
+        });
+        void reply.status(200).send(ok(result));
       },
     );
 

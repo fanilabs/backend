@@ -44,6 +44,11 @@ export function createInMemoryFleetRepository(): FleetRepository & {
         .filter((d) => d.status === 'ACTIVE' && d.removedAt === null)
         .map((d) => d.driverAddress);
     },
+    async listInvitationRecords(chainFleetId) {
+      const row = fleets.get(key(chainFleetId));
+      if (!row) return null;
+      return row.drivers.map((d) => ({ invitedAt: d.invitedAt, acceptedAt: d.acceptedAt }));
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),

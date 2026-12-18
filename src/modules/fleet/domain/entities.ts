@@ -28,6 +28,15 @@ export interface FleetDriver {
   removedAt: Date | null;
 }
 
+/** One invitation as recorded on a `FleetDriver` row. Only the fields needed
+ * to bucket invitations into cohorts; `acceptedAt` is the latest acceptance
+ * for that row (a re-invite clears it), and it may fall in a later month than
+ * `invitedAt`. */
+export interface FleetInvitationRecord {
+  invitedAt: Date;
+  acceptedAt: Date | null;
+}
+
 /** A fleet with its member list attached — what `GET /fleets/:chainFleetId`
  * returns. `totalActiveDrivers` is computed from `drivers`, not stored
  * separately, so it can never drift from the rows it's derived from

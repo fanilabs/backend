@@ -134,6 +134,22 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
       return members.map((member) => member.driverAddress);
     },
 
+    async listInvitationRecords(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: { id: true },
+      });
+      if (!fleet) return null;
+
+      // No `removedAt` filter: a removed driver's invitation still happened
+      // and still belongs to its cohort.
+      return prisma.fleetDriver.findMany({
+        where: { fleetId: fleet.id },
+        select: { invitedAt: true, acceptedAt: true },
+        orderBy: { invitedAt: 'asc' },
+      });
+    },
+
     async create(record) {
       // `upsert`, not `create`: a replayed/redelivered `fleet_registered`
       // for a fleet this repository already indexed must not throw P2002 —

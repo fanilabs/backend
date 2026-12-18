@@ -14,6 +14,13 @@ export {
   type SyncFleetFromEventDeps,
 } from './sync-fleet-from-event.js';
 export {
+  createGetFleetInvitationCohortsUseCase,
+  type FleetInvitationCohort,
+  type FleetInvitationCohortsResult,
+  type GetFleetInvitationCohortsDeps,
+  type GetFleetInvitationCohortsInput,
+} from './get-fleet-invitation-cohorts.js';
+export {
   createGetSharedFleetDriversUseCase,
   type GetSharedFleetDriversDeps,
   type GetSharedFleetDriversInput,

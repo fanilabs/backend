@@ -67,6 +67,18 @@ export const sharedFleetDriversResponseSchema = z.object({
   }),
 });
 
+export const fleetInvitationCohortsResponseSchema = z.object({
+  data: z.object({
+    cohorts: z.array(
+      z.object({
+        month: z.string().regex(/^\d{4}-\d{2}$/),
+        invitedCount: z.number().int(),
+        acceptedCount: z.number().int(),
+      }),
+    ),
+  }),
+});
+
 export const payoutAddressParamsSchema = z.object({ chainFleetId, driverAddress: stellarAddress });
 export const payoutAddressResponseSchema = z.object({
   data: z.object({ payoutAddress: z.string().max(MAX_ADDRESS_LENGTH) }),
