@@ -6,6 +6,14 @@ export {
   type EvidenceWithVerification,
 } from './get-dispute.js';
 export {
+  createGetCaseJournalUseCase,
+  buildCaseJournal,
+  type GetCaseJournalDeps,
+  type GetCaseJournalInput,
+  type GetCaseJournalResult,
+  type CaseJournalEvent,
+} from './get-case-journal.js';
+export {
   createBuildDisputeTransactionsUseCases,
   type BuildDisputeTransactionsDeps,
 } from './build-dispute-transactions.js';

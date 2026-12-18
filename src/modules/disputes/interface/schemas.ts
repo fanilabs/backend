@@ -135,6 +135,35 @@ export const disputeIdParamsSchema = z.object({
 });
 export const getDisputeResponseSchema = z.object({ data: disputeDto });
 
+/**
+ * One entry in a case's chronological journal. `occurredAt` is the event's
+ * own timestamp (opening = `raisedAt`, evidence = `createdAt`, resolution =
+ * `resolvedAt`). Events that share a timestamp are ordered opening, then
+ * evidence (by evidence id), then resolution.
+ */
+const caseJournalEventDto = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('DISPUTE_OPENED'), occurredAt: z.string().datetime() }),
+  z.object({
+    type: z.literal('EVIDENCE_SUBMITTED'),
+    occurredAt: z.string().datetime(),
+    evidenceId: z.string().uuid(),
+    hash: evidenceHash,
+  }),
+  z.object({
+    type: z.literal('DISPUTE_RESOLVED'),
+    occurredAt: z.string().datetime(),
+    status: disputeStatus,
+  }),
+]);
+
+export const getCaseJournalResponseSchema = z.object({
+  data: z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    events: z.array(caseJournalEventDto),
+  }),
+});
+
 export const raiseDisputeBodySchema = z.object({
   callerAddress: stellarAddress,
   chainDeliveryId,

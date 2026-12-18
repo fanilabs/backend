@@ -182,6 +182,14 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 | `GET` | `/api/v1/deliveries/:chainDeliveryId` | Get one delivery by its on-chain id (`404` if not yet indexed) |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 
+### Disputes
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/disputes/:chainDeliveryId/journal` | Chronological case journal — the opening (`DISPUTE_OPENED`, `occurredAt` = `raisedAt`), every evidence submission (`EVIDENCE_SUBMITTED`, `occurredAt` = evidence `createdAt`, with `evidenceId` and `hash`), and the resolution (`DISPUTE_RESOLVED`, `occurredAt` = `resolvedAt`, with `status`) when one exists. Events are sorted by `occurredAt`; ties are ordered opening → evidence (by `evidenceId`) → resolution, so the same case always returns the same sequence. `404` if the dispute is not indexed. |
+
+Response: `{ "data": { "disputeId", "chainDeliveryId", "events": [ { "type", "occurredAt", ... } ] } }`.
+
 ## Prisma / database error mapping
 
 The shared error handler (`src/shared/errors/error-handler.ts`) translates Prisma errors into the standard error envelope. The table below lists every Prisma code that currently has an explicit mapping; the contract is asserted by `src/shared/errors/error-handler.spec.ts`.

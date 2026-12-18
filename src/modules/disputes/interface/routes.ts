@@ -1,9 +1,15 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
-import type { EvidenceWithVerification, GetDisputeResult } from '../application/index.js';
+import type {
+  CaseJournalEvent,
+  EvidenceWithVerification,
+  GetCaseJournalResult,
+  GetDisputeResult,
+} from '../application/index.js';
 import type {
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
+  createGetCaseJournalUseCase,
   createGetDisputeUseCase,
   createUploadEvidenceUseCase,
 } from '../application/index.js';
@@ -12,6 +18,7 @@ import {
   createUploadEvidenceBodySchema,
   disputeIdParamsSchema,
   evidenceIdParamsSchema,
+  getCaseJournalResponseSchema,
   getDisputeResponseSchema,
   raiseDisputeBodySchema,
   resolveDisputeBodySchema,
@@ -22,6 +29,7 @@ import {
 
 export interface DisputeUseCases {
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
+  getCaseJournal: ReturnType<typeof createGetCaseJournalUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
@@ -67,6 +75,26 @@ function serializeEvidence(evidence: EvidenceWithVerification) {
   };
 }
 
+function serializeCaseJournalEvent(event: CaseJournalEvent) {
+  const base = { type: event.type, occurredAt: event.occurredAt.toISOString() };
+  switch (event.type) {
+    case 'EVIDENCE_SUBMITTED':
+      return { ...base, evidenceId: event.evidenceId, hash: event.hash };
+    case 'DISPUTE_RESOLVED':
+      return { ...base, status: event.status };
+    default:
+      return base;
+  }
+}
+
+function serializeCaseJournal(result: GetCaseJournalResult) {
+  return {
+    disputeId: result.disputeId,
+    chainDeliveryId: result.chainDeliveryId.toString(),
+    events: result.events.map(serializeCaseJournalEvent),
+  };
+}
+
 function serializeDispute(result: GetDisputeResult) {
   return {
     id: result.dispute.id,
@@ -102,6 +130,22 @@ export function createDisputeRoutes(
           chainDeliveryId: request.params.chainDeliveryId,
         });
         void reply.status(200).send(ok(serializeDispute(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/journal',
+      {
+        schema: {
+          params: disputeIdParamsSchema,
+          response: { 200: getCaseJournalResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getCaseJournal({
+          chainDeliveryId: request.params.chainDeliveryId,
+        });
+        void reply.status(200).send(ok(serializeCaseJournal(result)));
       },
     );
 

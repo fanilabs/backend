@@ -7,6 +7,7 @@ import { BlockchainError } from '../../shared/errors/index.js';
 import {
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
+  createGetCaseJournalUseCase,
   createGetDisputeUseCase,
   createSyncDisputeFromEventUseCase,
   createUploadEvidenceUseCase,
@@ -110,6 +111,10 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
       disputeRepository,
       evidenceRepository,
       contractReader: contractClient,
+    }),
+    getCaseJournal: createGetCaseJournalUseCase({
+      disputeRepository,
+      evidenceRepository,
     }),
     uploadEvidence: createUploadEvidenceUseCase({
       disputeRepository,
