@@ -21,6 +21,14 @@ export {
   type ResolverOutcome,
 } from './get-resolver-outcomes.js';
 export {
+  createGetEvidenceManifestUseCase,
+  buildEvidenceManifest,
+  type GetEvidenceManifestDeps,
+  type GetEvidenceManifestInput,
+  type GetEvidenceManifestResult,
+  type EvidenceManifestItem,
+} from './get-evidence-manifest.js';
+export {
   createBuildDisputeTransactionsUseCases,
   type BuildDisputeTransactionsDeps,
 } from './build-dispute-transactions.js';

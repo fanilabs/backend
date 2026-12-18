@@ -183,6 +183,26 @@ export const resolverOutcomesResponseSchema = z.object({
   }),
 });
 
+/**
+ * Evidence manifest for one case (#779). Lists identifiers, hashes, media
+ * types and creation times. Storage paths are never included, and a
+ * non-admin only receives the items they could download.
+ */
+export const evidenceManifestResponseSchema = z.object({
+  data: z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    items: z.array(
+      z.object({
+        evidenceId: z.string().uuid(),
+        hash: evidenceHash,
+        mediaType: z.string(),
+        createdAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
 export const raiseDisputeBodySchema = z.object({
   callerAddress: stellarAddress,
   chainDeliveryId,

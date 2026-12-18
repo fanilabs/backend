@@ -5,6 +5,7 @@ import type {
   EvidenceWithVerification,
   GetCaseJournalResult,
   GetDisputeResult,
+  GetEvidenceManifestResult,
   GetResolverOutcomesResult,
 } from '../application/index.js';
 import type {
@@ -12,6 +13,7 @@ import type {
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
   createUploadEvidenceUseCase,
 } from '../application/index.js';
@@ -21,6 +23,7 @@ import {
   disputeIdParamsSchema,
   evidenceIdParamsSchema,
   getCaseJournalResponseSchema,
+  evidenceManifestResponseSchema,
   getDisputeResponseSchema,
   resolverOutcomesResponseSchema,
   raiseDisputeBodySchema,
@@ -34,6 +37,7 @@ export interface DisputeUseCases {
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
   getCaseJournal: ReturnType<typeof createGetCaseJournalUseCase>;
   getResolverOutcomes: ReturnType<typeof createGetResolverOutcomesUseCase>;
+  getEvidenceManifest: ReturnType<typeof createGetEvidenceManifestUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
@@ -89,6 +93,19 @@ function serializeCaseJournalEvent(event: CaseJournalEvent) {
     default:
       return base;
   }
+}
+
+function serializeEvidenceManifest(result: GetEvidenceManifestResult) {
+  return {
+    disputeId: result.disputeId,
+    chainDeliveryId: result.chainDeliveryId.toString(),
+    items: result.items.map((item) => ({
+      evidenceId: item.evidenceId,
+      hash: item.hash,
+      mediaType: item.mediaType,
+      createdAt: item.createdAt.toISOString(),
+    })),
+  };
 }
 
 function serializeResolverOutcomes(result: GetResolverOutcomesResult) {
@@ -178,6 +195,27 @@ export function createDisputeRoutes(
       async (_request, reply) => {
         const result = await useCases.getResolverOutcomes();
         void reply.status(200).send(ok(serializeResolverOutcomes(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/evidence-manifest',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          params: disputeIdParamsSchema,
+          response: { 200: evidenceManifestResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const user = requireUser(request);
+        const result = await useCases.getEvidenceManifest({
+          chainDeliveryId: request.params.chainDeliveryId,
+          requesterId: user.id,
+          requesterRole: user.role,
+        });
+        void reply.status(200).send(ok(serializeEvidenceManifest(result)));
       },
     );
 
