@@ -182,6 +182,11 @@ model User {
   /// reads. Changing it does not touch existing `Delivery` rows, which carry
   /// their own `origin` snapshot.
   defaultOrigin   String?   @map("default_origin") @db.VarChar(200)
+
+  /// IANA time zone name (e.g. `Africa/Lagos`) used for local-time reporting.
+  /// Null until the user sets one. Validated against the canonical IANA list
+  /// at the interface boundary; stored verbatim so DST zones round-trip.
+  timezone        String?   @db.VarChar(64)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
