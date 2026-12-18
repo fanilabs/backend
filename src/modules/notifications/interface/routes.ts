@@ -6,6 +6,7 @@ import type {
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createSetNotificationSavedUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from '../application/index.js';
 import {
@@ -15,6 +16,7 @@ import {
   markNotificationsReadResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
+  setNotificationSavedBodySchema,
   updateNotificationPreferencesBodySchema,
 } from './schemas.js';
 
@@ -22,6 +24,7 @@ export interface NotificationsUseCases {
   listNotifications: ReturnType<typeof createListNotificationsUseCase>;
   getNotification: ReturnType<typeof createGetNotificationUseCase>;
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
+  setNotificationSaved: ReturnType<typeof createSetNotificationSavedUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
 }
@@ -42,6 +45,7 @@ function serializeNotification(notification: Notification) {
     payload: notification.payload,
     status: notification.status,
     readAt: notification.readAt?.toISOString() ?? null,
+    saved: notification.saved,
     sentAt: notification.sentAt?.toISOString() ?? null,
     failureReason: notification.failureReason,
     createdAt: notification.createdAt.toISOString(),
@@ -82,7 +86,7 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
         },
       },
       async (request, reply) => {
-        const { status, unread, channel, limit, before } = request.query;
+        const { status, unread, channel, saved, limit, before } = request.query;
         const {
           items,
           nextCursor,
@@ -92,6 +96,7 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           ...(status && { status }),
           ...(unread !== undefined && { unread }),
           ...(channel !== undefined && { channel }),
+          ...(saved !== undefined && { saved }),
           ...(limit !== undefined && { limit }),
           ...(before !== undefined && { before }),
         });
@@ -115,6 +120,27 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
         const notification = await useCases.getNotification({
           userId: requireUser(request).id,
           notificationId: request.params.id,
+        });
+        void reply.status(200).send(ok(serializeNotification(notification)));
+      },
+    );
+
+    app.put(
+      '/notifications/:id/saved',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          params: notificationIdParamsSchema,
+          body: setNotificationSavedBodySchema,
+          response: { 200: getNotificationResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const notification = await useCases.setNotificationSaved({
+          userId: requireUser(request).id,
+          notificationId: request.params.id,
+          saved: request.body.saved,
         });
         void reply.status(200).send(ok(serializeNotification(notification)));
       },

@@ -30,6 +30,9 @@ export interface ListNotificationsFilter {
   unread?: boolean;
   /** When supplied, only rows whose `channel` matches this value are returned. */
   channel?: NotificationChannel;
+  /** When `true`, only saved rows are returned; `false` only unsaved rows.
+   * Omitting the field places no constraint on the saved flag. */
+  saved?: boolean;
   limit: number;
   /** Composite keyset cursor — only rows strictly older than this
    * (createdAt, id) pair are returned. Replaces the former timestamp-only
@@ -50,6 +53,8 @@ export interface NotificationRepository {
   findById(id: string): Promise<Notification | null>;
   listByUserId(userId: string, filter: ListNotificationsFilter): Promise<Notification[]>;
   markAllRead(userId: string): Promise<number>;
+  /** Sets the recipient-owned saved flag only; `readAt` and `status` are untouched. */
+  setSaved(id: string, saved: boolean): Promise<Notification>;
   markSent(id: string, sentAt: Date): Promise<void>;
   markFailed(id: string, reason?: string): Promise<void>;
 }

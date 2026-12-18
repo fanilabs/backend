@@ -10,6 +10,7 @@ function toDomain(record: PrismaNotification): Notification {
     payload: record.payload as Record<string, unknown>,
     status: record.status,
     readAt: record.readAt,
+    saved: record.saved,
     sentAt: record.sentAt,
     failureReason: record.failureReason,
     attempts: record.attempts,
@@ -62,6 +63,7 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
           ...(filter.unread === true && { readAt: null }),
           ...(filter.unread === false && { readAt: { not: null } }),
           ...(filter.channel !== undefined && { channel: filter.channel }),
+          ...(filter.saved !== undefined && { saved: filter.saved }),
           ...cursorWhere,
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -76,6 +78,11 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
         data: { readAt: new Date() },
       });
       return result.count;
+    },
+
+    async setSaved(id, saved) {
+      const updated = await prisma.notification.update({ where: { id }, data: { saved } });
+      return toDomain(updated);
     },
 
     async markSent(id, sentAt) {

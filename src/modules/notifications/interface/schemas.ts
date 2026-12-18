@@ -53,6 +53,7 @@ const notificationDto = z.object({
   payload: z.record(z.unknown()),
   status: notificationStatus,
   readAt: z.string().datetime().nullable(),
+  saved: z.boolean(),
   sentAt: z.string().datetime().nullable(),
   failureReason: z.string().nullable(),
   createdAt: z.string().datetime(),
@@ -68,6 +69,11 @@ export const listNotificationsQuerySchema = z.object({
     .optional(),
   /** When present, only notifications from this channel are returned. */
   channel: notificationChannel.optional(),
+  /** `true` = only saved rows; `false` = only unsaved rows. Omit for both. */
+  saved: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
   /** Opaque composite cursor from the previous page's `nextCursor` (#695).
    * Do not construct this value yourself — always use the value returned
@@ -84,6 +90,9 @@ export const listNotificationsResponseSchema = z.object({
 
 export const notificationIdParamsSchema = z.object({ id: z.string().uuid() });
 export const getNotificationResponseSchema = z.object({ data: notificationDto });
+
+/** PUT /notifications/:id/saved body — sets the recipient-owned saved flag. */
+export const setNotificationSavedBodySchema = z.object({ saved: z.boolean() });
 export const markNotificationsReadResponseSchema = z.object({
   data: z.object({ count: z.number().int().nonnegative() }),
 });

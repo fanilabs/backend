@@ -649,6 +649,10 @@ model Notification {
   payload       Json
   status        NotificationStatus  @default(PENDING)
   sentAt        DateTime?           @map("sent_at")
+  readAt        DateTime?           @map("read_at")
+  /// Recipient-owned bookmark. Independent of `readAt` and delivery `status`:
+  /// saving or unsaving never changes read state or delivery state.
+  saved         Boolean             @default(false)
   failureReason String?             @map("failure_reason")
   attempts      Int                 @default(0)
   createdAt     DateTime            @default(now()) @map("created_at")

@@ -37,6 +37,7 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         payload: input.payload,
         status: 'PENDING',
         readAt: null,
+        saved: false,
         sentAt: null,
         failureReason: null,
         attempts: 0,
@@ -54,6 +55,7 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         .filter((n) => !filter.status || n.status === filter.status)
         .filter((n) => filter.unread === undefined || (filter.unread ? n.readAt === null : n.readAt !== null))
         .filter((n) => filter.channel === undefined || n.channel === filter.channel)
+        .filter((n) => filter.saved === undefined || n.saved === filter.saved)
         // Apply composite cursor: rows older than (cursor.createdAt, cursor.id)
         .filter((n) => {
           if (!filter.cursor) return true;
@@ -80,6 +82,13 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         }
       }
       return count;
+    },
+    async setSaved(id, saved) {
+      const existing = notifications.get(id);
+      if (!existing) throw new Error(`notification ${id} not found`);
+      const updated = { ...existing, saved };
+      notifications.set(id, updated);
+      return updated;
     },
     async markSent(id, sentAt) {
       const existing = notifications.get(id);
@@ -221,6 +230,7 @@ export function buildNotification(overrides: Partial<Notification> = {}): Notifi
     payload: {},
     status: 'PENDING',
     readAt: null,
+    saved: false,
     sentAt: null,
     failureReason: null,
     attempts: 0,

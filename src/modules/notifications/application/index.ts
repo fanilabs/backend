@@ -26,6 +26,11 @@ export {
   type MarkNotificationsReadInput,
 } from './mark-notifications-read.js';
 export {
+  createSetNotificationSavedUseCase,
+  type SetNotificationSavedDeps,
+  type SetNotificationSavedInput,
+} from './set-notification-saved.js';
+export {
   createGetNotificationPreferencesUseCase,
   type GetNotificationPreferencesDeps,
   type GetNotificationPreferencesInput,

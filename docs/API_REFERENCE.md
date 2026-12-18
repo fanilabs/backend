@@ -263,6 +263,7 @@ Success (`200`):
 | `POST` | `/api/v1/auth/service-credentials/authenticate` | Present a machine credential (`credential`); returns `{ "data": { id, name, scopes, expiresAt } }`. Unknown, revoked and expired credentials all return `401` |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
+| `PUT` | `/api/v1/notifications/:id/saved` | Save or unsave one of the authenticated user's notifications: body `{ "saved": true \| false }` (required boolean). Returns `200` with the updated notification (`data.saved` reflects the new value). Only the saved flag changes: `readAt` and delivery `status` are left intact. Errors: `400 VALIDATION_ERROR` (missing or non-boolean `saved`, or malformed id), `401 UNAUTHORIZED`, `403 FORBIDDEN` (notification belongs to another user), `404 NOT_FOUND` (unknown id). Idempotent. |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |
 | `GET` | `/api/v1/indexer/topic-frequency` | ADMIN only. Count stored blockchain events per `contractName` and primary topic (`topic[0]`) for an inclusive `fromLedger`–`toLedger` interval on the configured network. Events with no topics are returned as `primaryTopic: null`. Returns `{ "data": [{ "contractName", "primaryTopic", "count" }] }`, sorted by contract then topic (nulls last). `400` if a bound is not a non-negative integer, exceeds `Number.MAX_SAFE_INTEGER`, or `fromLedger > toLedger`; `401` unauthenticated; `403` not ADMIN. |
 
@@ -270,13 +271,14 @@ All `/api/v1/notifications*` routes require authentication. The mark-read endpoi
 
 #### Notification list filters
 
-`GET /api/v1/notifications` accepts five optional query filters:
+`GET /api/v1/notifications` accepts six optional query filters:
 
 | Parameter | Type | Description |
 |---|---|---|
 | `status` | `PENDING` \| `SENT` \| `FAILED` | Returns only notifications with this delivery status. |
 | `unread` | `true` \| `false` | `true` returns only rows whose `readAt` is null; `false` returns only rows whose `readAt` is non-null. Omitting the parameter places no constraint on read state. |
 | `channel` | `EMAIL` \| `SMS` \| `PUSH` | Returns only notifications from this channel. |
+| `saved` | `true` \| `false` | Saved-items query: `true` returns only bookmarked notifications (see `PUT /notifications/:id/saved`); `false` returns only unsaved ones. Omitting the parameter places no constraint on saved state. |
 | `limit` | integer 1–100 | Page size. Default: 20. |
 | `before` | ISO 8601 datetime | Cursor — returns only notifications older than this timestamp. Pass the previous page's `meta.nextCursor` to fetch the next page. |
 
