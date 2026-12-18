@@ -67,6 +67,8 @@ export function createRefreshSessionUseCase(deps: RefreshSessionDeps) {
       userId: user.id,
       tokenHash: issued.tokenHash,
       expiresAt: issued.expiresAt,
+      // Rotation continues the same sign-in session, so it keeps its name.
+      name: record.name,
     });
 
     return { accessToken, refreshToken: issued.token };

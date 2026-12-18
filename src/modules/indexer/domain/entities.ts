@@ -33,3 +33,12 @@ export interface StoredEvent {
    * than `new Date()` at processing time. */
   closedAt: Date;
 }
+
+/** Count of stored events for one contract sharing a primary topic (topic[0]).
+ * `primaryTopic` is `null` for events with no topics at all — a distinct
+ * bucket, not folded into any real topic name. */
+export interface EventTopicFrequency {
+  contractName: string;
+  primaryTopic: string | null;
+  count: number;
+}

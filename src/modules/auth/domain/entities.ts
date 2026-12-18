@@ -24,5 +24,7 @@ export interface RefreshTokenRecord {
   tokenHash: string;
   expiresAt: Date;
   revokedAt: Date | null;
+  /** Owner-chosen label for recognising the session; never affects validity. */
+  name: string | null;
   createdAt: Date;
 }

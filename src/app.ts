@@ -20,7 +20,11 @@ import { getQueueHealth } from './shared/queue/index.js';
 import { getPrismaClient } from './shared/database/index.js';
 import { createAuthModule } from './modules/auth/index.js';
 import { createUsersModule } from './modules/users/index.js';
-import { createIndexerHealthPlugin, getIndexerLagMetrics } from './modules/indexer/index.js';
+import {
+  createIndexerHealthPlugin,
+  createIndexerReportPlugin,
+  getIndexerLagMetrics,
+} from './modules/indexer/index.js';
 import { createDeliveriesModule } from './modules/deliveries/index.js';
 import { createEscrowModule } from './modules/escrow/index.js';
 import { createFleetModule } from './modules/fleet/index.js';
@@ -113,6 +117,7 @@ export async function buildApp() {
   await app.register(createAuthModule(prisma), { prefix: '/api/v1' });
   await app.register(createUsersModule(prisma), { prefix: '/api/v1' });
   await app.register(createIndexerHealthPlugin(prisma));
+  await app.register(createIndexerReportPlugin(prisma), { prefix: '/api/v1' });
   await app.register(createDeliveriesModule(prisma), { prefix: '/api/v1' });
   await app.register(createEscrowModule(prisma), { prefix: '/api/v1' });
   await app.register(createFleetModule(prisma), { prefix: '/api/v1' });
