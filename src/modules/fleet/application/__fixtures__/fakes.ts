@@ -44,6 +44,17 @@ export function createInMemoryFleetRepository(): FleetRepository & {
         .filter((d) => d.status === 'ACTIVE' && d.removedAt === null)
         .map((d) => d.driverAddress);
     },
+    async listFleetsWithoutActiveDrivers(options) {
+      const all = [...fleets.values()]
+        .filter((row) => !row.drivers.some((d) => d.status === 'ACTIVE' && d.removedAt === null))
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      const offset = options.offset ?? 0;
+      const limit = options.limit ?? 20;
+      return {
+        fleets: all.slice(offset, offset + limit).map(({ drivers: _drivers, ...fleet }) => fleet),
+        totalCount: all.length,
+      };
+    },
     async listInvitationRecords(chainFleetId) {
       const row = fleets.get(key(chainFleetId));
       if (!row) return null;

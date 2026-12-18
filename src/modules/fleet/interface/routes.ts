@@ -1,12 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
-import type { FleetDriver, FleetWithDrivers } from '../domain/index.js';
+import type { Fleet, FleetDriver, FleetWithDrivers } from '../domain/index.js';
 import type {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
   createGetFleetInvitationCohortsUseCase,
   createGetSharedFleetDriversUseCase,
+  createListFleetsWithoutActiveDriversUseCase,
 } from '../application/index.js';
 import {
   acceptFleetInviteBodySchema,
@@ -15,6 +16,8 @@ import {
   getFleetQuerySchema,
   fleetInvitationCohortsResponseSchema,
   getFleetResponseSchema,
+  listFleetsWithoutActiveDriversQuerySchema,
+  listFleetsWithoutActiveDriversResponseSchema,
   payoutAddressParamsSchema,
   payoutAddressResponseSchema,
   registerFleetBodySchema,
@@ -30,6 +33,7 @@ export interface FleetUseCases {
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
   getSharedFleetDrivers: ReturnType<typeof createGetSharedFleetDriversUseCase>;
   getFleetInvitationCohorts: ReturnType<typeof createGetFleetInvitationCohortsUseCase>;
+  listFleetsWithoutActiveDrivers: ReturnType<typeof createListFleetsWithoutActiveDriversUseCase>;
   buildTransactions: ReturnType<typeof createBuildFleetTransactionsUseCases>;
 }
 
@@ -41,6 +45,17 @@ function serializeFleetDriver(driver: FleetDriver) {
     invitedAt: driver.invitedAt.toISOString(),
     acceptedAt: driver.acceptedAt?.toISOString() ?? null,
     removedAt: driver.removedAt?.toISOString() ?? null,
+  };
+}
+
+function serializeFleetSummary(fleet: Fleet) {
+  return {
+    id: fleet.id,
+    chainFleetId: fleet.chainFleetId.toString(),
+    ownerAddress: fleet.ownerAddress,
+    treasuryAddress: fleet.treasuryAddress,
+    createdAt: fleet.createdAt.toISOString(),
+    updatedAt: fleet.updatedAt.toISOString(),
   };
 }
 
@@ -77,6 +92,33 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
           driverLimit: request.query.driverLimit,
         });
         void reply.status(200).send(ok(serializeFleet(fleet)));
+      },
+    );
+
+    app.get(
+      '/fleets/without-active-drivers',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Lists registered fleets with no active driver memberships, including fleets with only pending invitations. Newest first.',
+          querystring: listFleetsWithoutActiveDriversQuerySchema,
+          response: { 200: listFleetsWithoutActiveDriversResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const page = await useCases.listFleetsWithoutActiveDrivers({
+          limit: request.query.limit,
+          offset: request.query.offset,
+        });
+        void reply.status(200).send(
+          ok(page.fleets.map(serializeFleetSummary), {
+            limit: request.query.limit,
+            offset: request.query.offset,
+            totalCount: page.totalCount,
+          }),
+        );
       },
     );
 

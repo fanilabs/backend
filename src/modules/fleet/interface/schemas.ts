@@ -79,6 +79,29 @@ export const fleetInvitationCohortsResponseSchema = z.object({
   }),
 });
 
+export const listFleetsWithoutActiveDriversQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(100).optional().default(20),
+  offset: z.coerce.number().int().min(0).optional().default(0),
+});
+
+const fleetSummaryDto = z.object({
+  id: z.string().uuid(),
+  chainFleetId: z.string(),
+  ownerAddress: z.string().max(MAX_ADDRESS_LENGTH),
+  treasuryAddress: z.string().max(MAX_ADDRESS_LENGTH),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+export const listFleetsWithoutActiveDriversResponseSchema = z.object({
+  data: z.array(fleetSummaryDto),
+  meta: z.object({
+    limit: z.number().int(),
+    offset: z.number().int(),
+    totalCount: z.number().int(),
+  }),
+});
+
 export const payoutAddressParamsSchema = z.object({ chainFleetId, driverAddress: stellarAddress });
 export const payoutAddressResponseSchema = z.object({
   data: z.object({ payoutAddress: z.string().max(MAX_ADDRESS_LENGTH) }),

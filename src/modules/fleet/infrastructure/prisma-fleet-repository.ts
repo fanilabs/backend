@@ -1,9 +1,17 @@
 import type {
   Fleet as PrismaFleet,
   FleetDriver as PrismaFleetDriver,
+  Prisma,
   PrismaClient,
 } from '@prisma/client';
-import type { Fleet, FleetDriver, FleetRepository, FleetWithDrivers } from '../domain/index.js';
+import type {
+  Fleet,
+  FleetDriver,
+  FleetPage,
+  FleetRepository,
+  FleetWithDrivers,
+  OffsetPaginationOptions,
+} from '../domain/index.js';
 
 function toDriver(record: PrismaFleetDriver): FleetDriver {
   return {
@@ -132,6 +140,25 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
         orderBy: { driverAddress: 'asc' },
       });
       return members.map((member) => member.driverAddress);
+    },
+
+    async listFleetsWithoutActiveDrivers(options) {
+      const limit = options.limit ?? 20;
+      const offset = options.offset ?? 0;
+      const where: Prisma.FleetWhereInput = {
+        drivers: { none: { status: 'ACTIVE', removedAt: null } },
+      };
+
+      const [records, totalCount] = await Promise.all([
+        prisma.fleet.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
+        }),
+        prisma.fleet.count({ where }),
+      ]);
+      return { fleets: records.map(toFleet), totalCount };
     },
 
     async listInvitationRecords(chainFleetId) {

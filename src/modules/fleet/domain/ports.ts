@@ -23,6 +23,19 @@ export interface FindFleetOptions {
   driverLimit?: number;
 }
 
+export interface OffsetPaginationOptions {
+  /** Page size. Defaults to 20. */
+  limit?: number;
+  /** Number of rows to skip. Defaults to 0. */
+  offset?: number;
+}
+
+export interface FleetPage {
+  fleets: Fleet[];
+  /** Total matching rows across all pages, not just this page. */
+  totalCount: number;
+}
+
 export interface PaginationOptions {
   /** 1-based page number. Defaults to 1. */
   page?: number;
@@ -47,6 +60,10 @@ export interface FleetRepository {
    * active (`status === ACTIVE` and `removedAt === null`). Pending invitations
    * are excluded. Returns `null` when no fleet is indexed for `chainFleetId`. */
   findActiveMemberAddresses(chainFleetId: bigint): Promise<string[] | null>;
+  /** Lists registered fleets that have no active membership — pending-only
+   * fleets and fleets whose drivers have all been removed are included.
+   * Newest first, offset-paginated. */
+  listFleetsWithoutActiveDrivers(options: OffsetPaginationOptions): Promise<FleetPage>;
   /** Returns every invitation recorded for the fleet, including drivers since
    * removed. Returns `null` when no fleet is indexed for `chainFleetId`. */
   listInvitationRecords(chainFleetId: bigint): Promise<FleetInvitationRecord[] | null>;

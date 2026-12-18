@@ -14,6 +14,11 @@ export {
   type SyncFleetFromEventDeps,
 } from './sync-fleet-from-event.js';
 export {
+  createListFleetsWithoutActiveDriversUseCase,
+  type ListFleetsWithoutActiveDriversDeps,
+  type ListFleetsWithoutActiveDriversInput,
+} from './list-fleets-without-active-drivers.js';
+export {
   createGetFleetInvitationCohortsUseCase,
   type FleetInvitationCohort,
   type FleetInvitationCohortsResult,
