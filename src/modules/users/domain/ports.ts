@@ -1,7 +1,15 @@
-import type { UserRecord, WalletAddressRecord } from './entities.js';
+import type {
+  NotificationPreferenceRecord,
+  UserRecord,
+  WalletAddressRecord,
+} from './entities.js';
 
 export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
+}
+
+export interface NotificationPreferenceReader {
+  findByUserId(userId: string): Promise<NotificationPreferenceRecord[]>;
 }
 
 export interface WalletAddressRepository {

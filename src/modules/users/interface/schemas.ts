@@ -40,6 +40,35 @@ export const walletResponseSchema = z.object({ data: walletDto });
 
 export const listWalletsResponseSchema = z.object({ data: z.array(walletDto) });
 
+/**
+ * GET /users/me/export — versioned account data inventory. Credentials,
+ * token hashes and other accounts' records are deliberately absent.
+ * `preferences.notifications` lists only explicitly set rows; an absent
+ * eventType means the default (enabled).
+ */
+export const accountDataResponseSchema = z.object({
+  data: z.object({
+    version: z.literal(1),
+    exportedAt: z.string().datetime(),
+    profile: z.object({
+      id: z.string().uuid(),
+      email: z.string().max(254),
+      role: z.string(),
+      emailVerifiedAt: z.string().datetime().nullable(),
+      createdAt: z.string().datetime(),
+    }),
+    wallets: z.array(walletDto),
+    preferences: z.object({
+      notifications: z.array(
+        z.object({
+          eventType: z.string(),
+          disabled: z.boolean(),
+        }),
+      ),
+    }),
+  }),
+});
+
 export const walletIdParamsSchema = z.object({ id: z.string().uuid() });
 
 export const emptyDataResponseSchema = z.object({ data: z.object({}) });

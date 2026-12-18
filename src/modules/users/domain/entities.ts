@@ -1,6 +1,6 @@
-import type { UserRole } from '@prisma/client';
+import type { NotificationEventType, UserRole } from '@prisma/client';
 
-export type { UserRole };
+export type { NotificationEventType, UserRole };
 
 /**
  * `users` reads the account created by the `auth` module but does not own
@@ -23,4 +23,14 @@ export interface WalletAddressRecord {
   isPrimary: boolean;
   verifiedAt: Date | null;
   createdAt: Date;
+}
+
+/**
+ * Only rows the user has explicitly set exist; an absent (userId, eventType)
+ * pair means the default (enabled) behaviour.
+ */
+export interface NotificationPreferenceRecord {
+  userId: string;
+  eventType: NotificationEventType;
+  disabled: boolean;
 }

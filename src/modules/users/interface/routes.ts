@@ -4,6 +4,7 @@ import { UnauthorizedError } from '../../../shared/errors/index.js';
 import type { WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
+  createExportAccountDataUseCase,
   createGetMyProfileUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
@@ -11,6 +12,7 @@ import type {
   createUnlinkWalletUseCase,
 } from '../application/index.js';
 import {
+  accountDataResponseSchema,
   confirmWalletBodySchema,
   emptyDataResponseSchema,
   listWalletsResponseSchema,
@@ -23,6 +25,7 @@ import {
 
 export interface UsersUseCases {
   getMyProfile: ReturnType<typeof createGetMyProfileUseCase>;
+  exportAccountData: ReturnType<typeof createExportAccountDataUseCase>;
   requestWalletLinkChallenge: ReturnType<typeof createRequestWalletLinkChallengeUseCase>;
   confirmWalletLink: ReturnType<typeof createConfirmWalletLinkUseCase>;
   listWallets: ReturnType<typeof createListWalletsUseCase>;
@@ -69,6 +72,29 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
               ...wallet,
               verifiedAt: wallet.verifiedAt?.toISOString() ?? null,
             })),
+          }),
+        );
+      },
+    );
+
+    app.get(
+      '/users/me/export',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: accountDataResponseSchema } },
+      },
+      async (request, reply) => {
+        const document = await useCases.exportAccountData({ userId: requireUserId(request) });
+        void reply.status(200).send(
+          ok({
+            ...document,
+            exportedAt: document.exportedAt.toISOString(),
+            profile: {
+              ...document.profile,
+              emailVerifiedAt: document.profile.emailVerifiedAt?.toISOString() ?? null,
+              createdAt: document.profile.createdAt.toISOString(),
+            },
+            wallets: document.wallets.map(serializeWallet),
           }),
         );
       },

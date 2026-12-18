@@ -167,6 +167,7 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `GET` | `/api/v1/users/me/export` | Versioned account data inventory: `{ version: 1, exportedAt, profile, wallets, preferences: { notifications: [{ eventType, disabled }] } }`. Excludes credentials, token hashes and other accounts' records. `preferences.notifications` lists only explicitly set preferences; an absent `eventType` means enabled. |
 | `GET` | `/api/v1/users/me/wallets` | List the authenticated user's linked wallet addresses |
 | `POST` | `/api/v1/users/me/wallets/challenge` | Issue a short-TTL (5m) challenge string for a Stellar address the client wants to link — `{ address }` → `{ challenge }` |
 | `POST` | `/api/v1/users/me/wallets/confirm` | Complete linking: `{ address, challenge, signature }`, where `signature` is the ed25519 signature (base64) of `challenge` produced by the wallet's own key. The first wallet a user links becomes their primary. |
