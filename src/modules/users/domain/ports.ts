@@ -59,3 +59,12 @@ export interface ChallengeService {
 export interface SignatureVerifier {
   verify(address: string, message: string, signatureBase64: string): boolean;
 }
+
+/**
+ * Emits the account security notice for a wallet that was just linked. Only
+ * called after the `wallet_addresses` row has been created — never for an
+ * idempotent re-confirm, a replayed challenge, or a failed confirmation.
+ */
+export interface WalletLinkNotifier {
+  notifyWalletLinked(input: { userId: string; address: string; linkedAt: Date }): Promise<void>;
+}
