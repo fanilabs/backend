@@ -6,6 +6,9 @@ const stellarAddress = z.string().regex(/^G[A-Z2-7]{55}$/, 'Not a valid Stellar 
 /** Maximum length for a challenge string (bounded to prevent oversized payloads). */
 const MAX_CHALLENGE_LENGTH = 512;
 
+/** Maximum length of a raw language tag, matching the `preferred_language` column. */
+const MAX_LANGUAGE_TAG_LENGTH = 35;
+
 const walletDto = z.object({
   id: z.string().uuid(),
   address: z.string(),
@@ -19,9 +22,24 @@ export const profileResponseSchema = z.object({
     email: z.string().max(254),
     role: z.string(),
     emailVerifiedAt: z.string().datetime().nullable(),
+    /** Canonical BCP 47 tag (e.g. `en-US`), or `null` when no preference is stored. */
+    preferredLanguage: z.string().nullable(),
     createdAt: z.string().datetime(),
     wallets: z.array(walletDto),
   }),
+});
+
+/**
+ * `preferredLanguage` accepts any well-formed BCP 47 tag in any casing or with
+ * `_` separators (e.g. `en-us`, `EN_US`); it is stored and returned canonically.
+ * `null` clears the preference. Malformed tags are rejected by the use case
+ * with `400 VALIDATION_ERROR`.
+ */
+export const setPreferredLanguageBodySchema = z.object({
+  preferredLanguage: z.string().trim().min(1).max(MAX_LANGUAGE_TAG_LENGTH).nullable(),
+});
+export const preferredLanguageResponseSchema = z.object({
+  data: z.object({ preferredLanguage: z.string().nullable() }),
 });
 
 export const requestChallengeBodySchema = z.object({

@@ -7,6 +7,7 @@ import type {
   createGetMyProfileUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
+  createSetPreferredLanguageUseCase,
   createSetPrimaryWalletUseCase,
   createUnlinkWalletUseCase,
 } from '../application/index.js';
@@ -14,9 +15,11 @@ import {
   confirmWalletBodySchema,
   emptyDataResponseSchema,
   listWalletsResponseSchema,
+  preferredLanguageResponseSchema,
   profileResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
+  setPreferredLanguageBodySchema,
   walletIdParamsSchema,
   walletResponseSchema,
 } from './schemas.js';
@@ -28,6 +31,7 @@ export interface UsersUseCases {
   listWallets: ReturnType<typeof createListWalletsUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
+  setPreferredLanguage: ReturnType<typeof createSetPreferredLanguageUseCase>;
 }
 
 function serializeWallet(wallet: WalletAddressRecord) {
@@ -71,6 +75,24 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
             })),
           }),
         );
+      },
+    );
+
+    app.put(
+      '/users/me/language',
+      {
+        preHandler: authenticate,
+        schema: {
+          body: setPreferredLanguageBodySchema,
+          response: { 200: preferredLanguageResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.setPreferredLanguage({
+          userId: requireUserId(request),
+          preferredLanguage: request.body.preferredLanguage,
+        });
+        void reply.status(200).send(ok(result));
       },
     );
 

@@ -26,6 +26,12 @@ export {
   type UnlinkWalletInput,
 } from './unlink-wallet.js';
 export {
+  createSetPreferredLanguageUseCase,
+  type SetPreferredLanguageDeps,
+  type SetPreferredLanguageInput,
+  type SetPreferredLanguageResult,
+} from './set-preferred-language.js';
+export {
   createSetPrimaryWalletUseCase,
   type SetPrimaryWalletDeps,
   type SetPrimaryWalletInput,

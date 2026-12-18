@@ -1,6 +1,8 @@
 export type { UserRecord, UserRole, WalletAddressRecord } from './entities.js';
+export { canonicalizeLanguageTag } from './language.js';
 export type {
   UserReader,
+  UserPreferencesRepository,
   WalletAddressRepository,
   ChallengeService,
   VerifiedChallenge,
@@ -14,4 +16,5 @@ export {
   InvalidWalletChallengeError,
   InvalidWalletSignatureError,
   ChallengeExpiredError,
+  InvalidLanguageTagError,
 } from './errors.js';

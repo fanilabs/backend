@@ -4,6 +4,11 @@ export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
 }
 
+export interface UserPreferencesRepository {
+  /** Resolves `false` when no user row matched `userId`. */
+  setPreferredLanguage(userId: string, preferredLanguage: string | null): Promise<boolean>;
+}
+
 export interface WalletAddressRepository {
   findById(id: string): Promise<WalletAddressRecord | null>;
   findByAddress(address: string): Promise<WalletAddressRecord | null>;

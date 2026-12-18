@@ -166,7 +166,8 @@ All `auth` error responses use the shared envelope: `409 CONFLICT` (duplicate em
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/users/me` | The authenticated user's profile plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `GET` | `/api/v1/users/me` | The authenticated user's profile (including `preferredLanguage`, a canonical BCP 47 tag or `null` when unset) plus linked wallet addresses (requires `Authorization: Bearer <access token>`) |
+| `PUT` | `/api/v1/users/me/language` | Set or clear the preferred language: `{ preferredLanguage }` → `{ preferredLanguage }`. Accepts any well-formed BCP 47 tag in any equivalent spelling (`en-us`, `EN_US`, `en-US` all store as `en-US`; legacy aliases such as `iw` store as `he`); `null` clears it. Extensions, private-use and variant subtags are rejected. Malformed input → `400 VALIDATION_ERROR` |
 | `GET` | `/api/v1/users/me/wallets` | List the authenticated user's linked wallet addresses |
 | `POST` | `/api/v1/users/me/wallets/challenge` | Issue a short-TTL (5m) challenge string for a Stellar address the client wants to link — `{ address }` → `{ challenge }` |
 | `POST` | `/api/v1/users/me/wallets/confirm` | Complete linking: `{ address, challenge, signature }`, where `signature` is the ed25519 signature (base64) of `challenge` produced by the wallet's own key. The first wallet a user links becomes their primary. |
