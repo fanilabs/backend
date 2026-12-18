@@ -36,3 +36,4 @@ export interface ServiceCredentialRecord {
   createdById: string;
   createdAt: Date;
 }
+

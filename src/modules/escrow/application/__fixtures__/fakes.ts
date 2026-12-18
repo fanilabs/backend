@@ -34,6 +34,19 @@ export function createInMemoryEscrowRepository(): EscrowRepository & {
       escrows.set(key(escrow.chainDeliveryId), escrow);
       return escrow;
     },
+    async sumOutstandingByToken() {
+      const totals = new Map<string, { lockedAmount: bigint; disputedAmount: bigint }>();
+      for (const escrow of escrows.values()) {
+        if (escrow.status !== 'LOCKED' && escrow.status !== 'PAUSED') continue;
+        const current = totals.get(escrow.token) ?? { lockedAmount: 0n, disputedAmount: 0n };
+        if (escrow.status === 'LOCKED') current.lockedAmount += escrow.amount;
+        else current.disputedAmount += escrow.amount;
+        totals.set(escrow.token, current);
+      }
+      return [...totals]
+        .map(([token, amounts]) => ({ token, ...amounts }))
+        .sort((a, b) => (a.token < b.token ? -1 : a.token > b.token ? 1 : 0));
+    },
     async updateStatus(chainDeliveryId, patch) {
       const existing = escrows.get(key(chainDeliveryId));
       if (!existing) return;
