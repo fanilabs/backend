@@ -4,11 +4,8 @@ import type {
   AuthCacheInvalidator,
   UserRole,
 } from '../domain/index.js';
-import {
-  AdminUserNotFoundError,
-  CannotChangeOwnRoleError,
-  LastAdministratorError,
-} from '../domain/index.js';
+import { AdminUserNotFoundError } from '../domain/index.js';
+import { assertRoleChangeAllowed } from './role-change-guards.js';
 
 export interface UpdateUserRoleDeps {
   unitOfWork: AdminUnitOfWork;
@@ -24,6 +21,8 @@ export interface UpdateUserRoleInput {
   actorId: string;
   userId: string;
   role: UserRole;
+  /** Operator justification; stored in the audit entry's metadata. */
+  reason: string;
 }
 
 /**
@@ -42,22 +41,26 @@ export interface UpdateUserRoleInput {
 export function createUpdateUserRoleUseCase(deps: UpdateUserRoleDeps) {
   return async function updateUserRole(input: UpdateUserRoleInput): Promise<AdminUser> {
     const updated = await deps.unitOfWork.run(
-      async ({ userRoleRepository, auditLogRepository, sessionRevoker }) => {
+      async ({
+        userRoleRepository,
+        auditLogRepository,
+        sessionRevoker,
+        temporaryRoleGrantRepository,
+      }) => {
         const target = await userRoleRepository.findById(input.userId);
         if (!target) throw new AdminUserNotFoundError();
 
-        if (input.actorId === input.userId) {
-          throw new CannotChangeOwnRoleError();
-        }
-
-        if (target.role === 'ADMIN' && input.role !== 'ADMIN') {
-          const adminCount = await userRoleRepository.countByRole('ADMIN');
-          if (adminCount <= 1) {
-            throw new LastAdministratorError();
-          }
-        }
+        await assertRoleChangeAllowed(userRoleRepository, {
+          actorId: input.actorId,
+          target,
+          role: input.role,
+        });
 
         await userRoleRepository.updateRole(input.userId, input.role);
+
+        // A deliberate manual change wins over any pending temporary grant:
+        // end it now so scheduled expiry can't revert this decision later.
+        await temporaryRoleGrantRepository.supersedeActiveForUser(input.userId, new Date());
 
         // Security issue #12: a role change must take effect immediately, not
         // just for future logins/refreshes — see `SessionRevoker`'s doc
@@ -72,7 +75,7 @@ export function createUpdateUserRoleUseCase(deps: UpdateUserRoleDeps) {
           action: 'user.role_updated',
           entityType: 'User',
           entityId: input.userId,
-          metadata: { previousRole: target.role, newRole: input.role },
+          metadata: { previousRole: target.role, newRole: input.role, reason: input.reason },
         });
 
         return { ...target, role: input.role };

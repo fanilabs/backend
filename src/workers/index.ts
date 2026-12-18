@@ -4,6 +4,10 @@ import { logger } from '../shared/logger/index.js';
 import { getPrismaClient, disconnectPrisma } from '../shared/database/index.js';
 import { disconnectRedis } from '../shared/cache/index.js';
 import { disconnectQueueConnection, closeAllQueues } from '../shared/queue/index.js';
+import {
+  createAdminTemporaryRoleExpiryBackgroundWorker,
+  scheduleAdminTemporaryRoleExpiry,
+} from '../modules/admin/index.js';
 import { createIndexerBackgroundWorker, scheduleIndexer } from '../modules/indexer/index.js';
 import { HEARTBEAT_INTERVAL_MS, createHeartbeatController } from './heartbeat.js';
 import { executeWorkerShutdownSteps } from './shutdown.js';
@@ -21,6 +25,7 @@ export const registerWorkers: Array<() => Worker> = [
   () => createIndexerBackgroundWorker(getPrismaClient()),
   () => createNotificationsBackgroundWorker(getPrismaClient()),
   () => createFraudDetectionCleanupBackgroundWorker(getPrismaClient()),
+  () => createAdminTemporaryRoleExpiryBackgroundWorker(getPrismaClient()),
 ];
 
 async function main(): Promise<void> {
@@ -28,6 +33,7 @@ async function main(): Promise<void> {
   // name+repeat+jobId) — safe to call on every worker-process start.
   await scheduleIndexer();
   await scheduleFraudDetectionCleanup();
+  await scheduleAdminTemporaryRoleExpiry();
 
   const workers = registerWorkers.map((register) => register());
 

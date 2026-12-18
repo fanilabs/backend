@@ -12,6 +12,7 @@ export const QueueName = {
   Notifications: 'notifications',
   ReputationReconciliation: 'reputation-reconciliation',
   FraudActivityCleanup: 'fraud-activity-cleanup',
+  TemporaryRoleExpiry: 'temporary-role-expiry',
 } as const;
 
 export type QueueNameValue = (typeof QueueName)[keyof typeof QueueName];

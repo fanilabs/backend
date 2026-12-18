@@ -48,3 +48,15 @@ export type ChainEscrowRecord = Omit<
   platformFee?: bigint | null;
   isVerified?: boolean;
 };
+
+/**
+ * Outstanding principal for one token, in that token's own smallest unit.
+ * `lockedAmount` covers escrows still `LOCKED`; `disputedAmount` covers
+ * escrows `PAUSED` by a raised dispute. Totals are never combined across
+ * tokens.
+ */
+export interface TokenLiability {
+  token: string;
+  lockedAmount: bigint;
+  disputedAmount: bigint;
+}

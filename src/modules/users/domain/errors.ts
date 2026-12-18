@@ -3,6 +3,7 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
+  ValidationError,
 } from '../../../shared/errors/app-error.js';
 
 export class UserNotFoundError extends NotFoundError {
@@ -44,5 +45,14 @@ export class InvalidWalletSignatureError extends UnauthorizedError {
 export class ChallengeExpiredError extends ConflictError {
   constructor(message = 'Wallet link challenge has already been used or expired') {
     super(message);
+  }
+}
+
+export class InvalidLanguageTagError extends ValidationError {
+  constructor(input: string) {
+    super('Validation failed', {
+      fields: [{ field: 'preferredLanguage', message: 'must be a valid BCP 47 language tag' }],
+      received: input,
+    });
   }
 }

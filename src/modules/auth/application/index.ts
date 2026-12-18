@@ -26,3 +26,20 @@ export {
   type ResetPasswordDeps,
   type ResetPasswordInput,
 } from './reset-password.js';
+export {
+  createIssueServiceCredentialUseCase,
+  type IssueServiceCredentialDeps,
+  type IssueServiceCredentialInput,
+  type IssueServiceCredentialResult,
+} from './issue-service-credential.js';
+export {
+  createRevokeServiceCredentialUseCase,
+  type RevokeServiceCredentialDeps,
+  type RevokeServiceCredentialInput,
+} from './revoke-service-credential.js';
+export {
+  createAuthenticateServiceCredentialUseCase,
+  type AuthenticateServiceCredentialDeps,
+  type AuthenticateServiceCredentialInput,
+  type AuthenticateServiceCredentialResult,
+} from './authenticate-service-credential.js';
