@@ -28,6 +28,13 @@ export {
   type RequestPasswordResetInput,
 } from './request-password-reset.js';
 export {
+  createRegenerateRecoveryCodesUseCase,
+  RECOVERY_CODE_COUNT,
+  type RegenerateRecoveryCodesDeps,
+  type RegenerateRecoveryCodesInput,
+  type RegenerateRecoveryCodesResult,
+} from './regenerate-recovery-codes.js';
+export {
   createResetPasswordUseCase,
   type ResetPasswordDeps,
   type ResetPasswordInput,

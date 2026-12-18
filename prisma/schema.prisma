@@ -173,6 +173,7 @@ model User {
   wallets                  WalletAddress[]
   recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
+  recoveryCodes            RecoveryCode[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   auditLogs                AuditLog[]
@@ -196,6 +197,23 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+/// A single-use account recovery code. Only the SHA-256 hash is stored; the
+/// plaintext is returned once, at generation time. Regenerating a set deletes
+/// every row for the user, so older codes stop matching anything.
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  codeHash  String    @unique @map("code_hash")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
 }
 
 /// A Stellar address linked to a local account. A user may link more than
