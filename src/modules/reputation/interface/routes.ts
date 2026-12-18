@@ -8,6 +8,7 @@ import type {
 } from '../application/index.js';
 import {
   driverAddressParamsSchema,
+  driverCargoExperienceResponseSchema,
   getDriverProfileResponseSchema,
   listDriverProfilesQuerySchema,
   listDriverProfilesResponseSchema,
@@ -84,6 +85,31 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       async (request, reply) => {
         const profile = await useCases.getDriverProfile({ address: request.params.address });
         void reply.status(200).send(ok(serializeDriverProfile(profile)));
+      },
+    );
+
+    app.get(
+      '/drivers/:address/cargo-experience',
+      {
+        schema: {
+          params: driverAddressParamsSchema,
+          response: { 200: driverCargoExperienceResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const profile = await useCases.getDriverProfile({ address: request.params.address });
+        const completedByCategory = new Map<string, number>();
+        for (const delivery of profile.completedDeliveries ?? []) {
+          if (delivery.status !== 'completed') {
+            continue;
+          }
+          const category = delivery.cargoCategory;
+          completedByCategory.set(category, (completedByCategory.get(category) ?? 0) + 1);
+        }
+        const categories = Array.from(completedByCategory.entries())
+          .map(([cargoCategory, completedDeliveries]) => ({ cargoCategory, completedDeliveries }))
+          .sort((a, b) => b.completedDeliveries - a.completedDeliveries || a.cargoCategory.localeCompare(b.cargoCategory));
+        void reply.status(200).send(ok({ address: profile.address, categories }));
       },
     );
 
