@@ -8,6 +8,8 @@ export interface ListOpenDisputesInput {
   limit?: number;
   /** ID cursor — the previous page's `nextCursor` (`raisedAt|chainDeliveryId`). */
   after?: string;
+  /** `true` = only open disputes whose internal review due time has passed. */
+  overdue?: boolean;
 }
 
 export interface ListOpenDisputesResult {
@@ -49,6 +51,9 @@ export function createListOpenDisputesUseCase(deps: ListOpenDisputesDeps) {
     const page = await deps.disputeReviewReader.listOpenDisputes({
       limit,
       ...(input.after && { after: decodeCursor(input.after) }),
+      // `status = OPEN` is applied by the reader in both modes, so a closed
+      // dispute never appears in the overdue queue even if its deadline passed.
+      ...(input.overdue && { overdueBefore: new Date() }),
     });
     const hasMore = page.length > limit;
     const items = page.slice(0, limit);

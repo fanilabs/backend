@@ -10,6 +10,22 @@ export {
   type UpdateUserRoleInput,
 } from './update-user-role.js';
 export {
+  createSetDisputeReviewDueUseCase,
+  type SetDisputeReviewDueDeps,
+  type SetDisputeReviewDueInput,
+} from './set-dispute-review-due.js';
+export {
+  createPreviewUserRoleChangeUseCase,
+  type PreviewUserRoleChangeDeps,
+  type PreviewUserRoleChangeInput,
+  type UserRoleChangePreview,
+} from './preview-user-role-change.js';
+export {
+  createAddDisputeReviewNoteUseCase,
+  type AddDisputeReviewNoteDeps,
+  type AddDisputeReviewNoteInput,
+} from './add-dispute-review-note.js';
+export {
   createListAuditLogUseCase,
   type ListAuditLogDeps,
   type ListAuditLogInput,
@@ -21,3 +37,10 @@ export {
   type ListUnlinkedAuditActorsInput,
   type ListUnlinkedAuditActorsResult,
 } from './list-unlinked-audit-actors.js';
+export {
+  createListRegistrationVerificationLagUseCase,
+  type ListRegistrationVerificationLagDeps,
+  type ListRegistrationVerificationLagInput,
+  type ListRegistrationVerificationLagResult,
+  type RegistrationCohortLag,
+} from './list-registration-verification-lag.js';

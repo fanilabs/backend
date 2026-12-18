@@ -161,6 +161,7 @@ export function buildDisputeReviewItem(
     raisedBy: 'GRAISER',
     raisedAt: new Date('2026-01-01T00:00:00Z'),
     evidenceCount: 0,
+    reviewDueAt: null,
     ...overrides,
   };
 }

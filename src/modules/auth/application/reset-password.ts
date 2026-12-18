@@ -1,4 +1,5 @@
 import type {
+  Mailer,
   PasswordHasher,
   RefreshTokenRepository,
   TokenService,
@@ -11,6 +12,7 @@ export interface ResetPasswordDeps {
   passwordHasher: PasswordHasher;
   tokenService: TokenService;
   refreshTokenRepository: RefreshTokenRepository;
+  mailer: Mailer;
 }
 
 export interface ResetPasswordInput {
@@ -31,9 +33,10 @@ export interface ResetPasswordInput {
  *   - `passwordHasher`: hashes the new password before it is stored.
  *   - `tokenService`: peeks the token subject and verifies the reset token.
  *   - `refreshTokenRepository`: revokes every refresh token for the user.
+ *   - `mailer`: sends a confirmation to the account email after the change commits.
  * @returns An async function that accepts a {@link ResetPasswordInput}
  *   (`token` and `newPassword`) and resolves once the password has been
- *   updated and all sessions invalidated. It rejects with
+ *   updated, all sessions invalidated and the confirmation sent. It rejects with
  *   {@link InvalidPasswordResetTokenError} when the token is missing, unknown,
  *   or no longer matches the user's current password hash.
  */
@@ -71,5 +74,10 @@ export function createResetPasswordUseCase(deps: ResetPasswordDeps) {
     // with a stolen session could continue making authenticated requests.
     await deps.refreshTokenRepository.revokeAllForUser(user.id);
     await deps.userRepository.incrementTokenVersion(user.id);
+
+    // Sent only after the change has committed, so a failed update never
+    // produces a confirmation. The mailbox owner learns of the change even
+    // when someone else initiated it.
+    await deps.mailer.sendPasswordChangedEmail(user.email);
   };
 }
