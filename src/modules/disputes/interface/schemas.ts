@@ -5,7 +5,7 @@ import { stellarAddress } from '../../../shared/validation/stellar-address.js';
 export { transactionResponseSchema } from '../../../shared/validation/transaction-response.js';
 
 const chainDeliveryId = chainId;
-const evidenceHash = z
+export const evidenceHash = z
   .string()
   .max(64)
   .regex(/^[0-9a-fA-F]{64}$/, 'Must be a 64-character hex SHA-256 digest')
@@ -198,6 +198,23 @@ export const evidenceManifestResponseSchema = z.object({
         hash: evidenceHash,
         mediaType: z.string(),
         createdAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
+export const evidenceHashParamsSchema = z.object({ evidenceHash });
+
+/** Admin-only reuse lookup (#780). One entry per distinct case that holds the hash. */
+export const reusedEvidenceHashResponseSchema = z.object({
+  data: z.object({
+    hash: evidenceHash,
+    caseCount: z.number().int().nonnegative(),
+    cases: z.array(
+      z.object({
+        disputeId: z.string().uuid(),
+        chainDeliveryId: z.string(),
+        status: disputeStatus,
       }),
     ),
   }),

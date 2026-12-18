@@ -9,6 +9,7 @@ import {
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createFindReusedEvidenceHashUseCase,
   createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
   createSyncDisputeFromEventUseCase,
@@ -17,6 +18,7 @@ import {
 import {
   createLocalEvidenceStorage,
   createPrismaDisputeRepository,
+  createPrismaEvidenceHashIndex,
   createPrismaEvidenceRepository,
   createPrismaResolutionOutcomeReader,
   createPrismaWalletOwnershipRepository,
@@ -121,6 +123,9 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
     }),
     getResolverOutcomes: createGetResolverOutcomesUseCase({
       resolutionOutcomeReader: createPrismaResolutionOutcomeReader(prisma),
+    }),
+    findReusedEvidenceHash: createFindReusedEvidenceHashUseCase({
+      evidenceHashIndex: createPrismaEvidenceHashIndex(prisma),
     }),
     getEvidenceManifest: createGetEvidenceManifestUseCase({
       disputeRepository,

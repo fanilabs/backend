@@ -29,6 +29,14 @@ export {
   type EvidenceManifestItem,
 } from './get-evidence-manifest.js';
 export {
+  createFindReusedEvidenceHashUseCase,
+  distinctCasesForHash,
+  type FindReusedEvidenceHashDeps,
+  type FindReusedEvidenceHashInput,
+  type FindReusedEvidenceHashResult,
+  type ReusedEvidenceCase,
+} from './find-reused-evidence-hash.js';
+export {
   createBuildDisputeTransactionsUseCases,
   type BuildDisputeTransactionsDeps,
 } from './build-dispute-transactions.js';

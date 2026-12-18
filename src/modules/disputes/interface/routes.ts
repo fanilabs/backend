@@ -5,6 +5,7 @@ import type {
   EvidenceWithVerification,
   GetCaseJournalResult,
   GetDisputeResult,
+  FindReusedEvidenceHashResult,
   GetEvidenceManifestResult,
   GetResolverOutcomesResult,
 } from '../application/index.js';
@@ -13,6 +14,7 @@ import type {
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createFindReusedEvidenceHashUseCase,
   createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
   createUploadEvidenceUseCase,
@@ -21,11 +23,13 @@ import {
   addEvidenceHashBodySchema,
   createUploadEvidenceBodySchema,
   disputeIdParamsSchema,
+  evidenceHashParamsSchema,
   evidenceIdParamsSchema,
   getCaseJournalResponseSchema,
   evidenceManifestResponseSchema,
   getDisputeResponseSchema,
   resolverOutcomesResponseSchema,
+  reusedEvidenceHashResponseSchema,
   raiseDisputeBodySchema,
   resolveDisputeBodySchema,
   resolveDisputeSplitFundsBodySchema,
@@ -38,6 +42,7 @@ export interface DisputeUseCases {
   getCaseJournal: ReturnType<typeof createGetCaseJournalUseCase>;
   getResolverOutcomes: ReturnType<typeof createGetResolverOutcomesUseCase>;
   getEvidenceManifest: ReturnType<typeof createGetEvidenceManifestUseCase>;
+  findReusedEvidenceHash: ReturnType<typeof createFindReusedEvidenceHashUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
@@ -93,6 +98,18 @@ function serializeCaseJournalEvent(event: CaseJournalEvent) {
     default:
       return base;
   }
+}
+
+function serializeReusedEvidenceHash(result: FindReusedEvidenceHashResult) {
+  return {
+    hash: result.hash,
+    caseCount: result.caseCount,
+    cases: result.cases.map((item) => ({
+      disputeId: item.disputeId,
+      chainDeliveryId: item.chainDeliveryId.toString(),
+      status: item.status,
+    })),
+  };
 }
 
 function serializeEvidenceManifest(result: GetEvidenceManifestResult) {
@@ -216,6 +233,25 @@ export function createDisputeRoutes(
           requesterRole: user.role,
         });
         void reply.status(200).send(ok(serializeEvidenceManifest(result)));
+      },
+    );
+
+    app.get(
+      '/disputes/evidence-hashes/:evidenceHash/cases',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description: 'Requires ADMIN role.',
+          params: evidenceHashParamsSchema,
+          response: { 200: reusedEvidenceHashResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.findReusedEvidenceHash({
+          hash: request.params.evidenceHash,
+        });
+        void reply.status(200).send(ok(serializeReusedEvidenceHash(result)));
       },
     );
 

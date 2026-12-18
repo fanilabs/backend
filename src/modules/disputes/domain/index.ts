@@ -7,6 +7,8 @@ export type {
   DisputeTransactionBuilder,
   DisputeUpsertFields,
   EscrowStatusForDispute,
+  EvidenceHashIndex,
+  EvidenceHashOccurrence,
   EvidenceRepository,
   EvidenceStorage,
   RaiseDisputeTxInput,
