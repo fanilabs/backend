@@ -4,6 +4,7 @@ import type { AdminUser, AuditLogEntry, DisputeReviewItem } from '../domain/inde
 import type {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createPreviewUserRoleChangeUseCase,
   createUpdateUserRoleUseCase,
 } from '../application/index.js';
 import {
@@ -11,6 +12,7 @@ import {
   listAuditLogResponseSchema,
   listOpenDisputesQuerySchema,
   listOpenDisputesResponseSchema,
+  previewUserRoleChangeResponseSchema,
   updateUserRoleBodySchema,
   updateUserRoleResponseSchema,
   userIdParamsSchema,
@@ -18,6 +20,7 @@ import {
 
 export interface AdminUseCases {
   listOpenDisputes: ReturnType<typeof createListOpenDisputesUseCase>;
+  previewUserRoleChange: ReturnType<typeof createPreviewUserRoleChangeUseCase>;
   updateUserRole: ReturnType<typeof createUpdateUserRoleUseCase>;
   listAuditLog: ReturnType<typeof createListAuditLogUseCase>;
 }
@@ -93,6 +96,29 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
           role: request.body.role,
         });
         void reply.status(200).send(ok(serializeUser(user)));
+      },
+    );
+
+    app.post(
+      '/admin/users/:id/role/preview',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Read-only: returns the current role of the target user and the effect of applying `role`, and writes neither user state nor audit-log records. Applying the change always revokes the target\'s sessions (`invalidatesAccessTokens`). Errors: 400 VALIDATION_ERROR (invalid id or role), 401 UNAUTHORIZED, 403 FORBIDDEN (own role, or not ADMIN), 404 NOT_FOUND (unknown user), 409 CONFLICT (would demote the last administrator).',
+          params: userIdParamsSchema,
+          body: updateUserRoleBodySchema,
+          response: { 200: previewUserRoleChangeResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const preview = await useCases.previewUserRoleChange({
+          actorId: requireUser(request).id,
+          userId: request.params.id,
+          role: request.body.role,
+        });
+        void reply.status(200).send(ok(preview));
       },
     );
 

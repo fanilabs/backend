@@ -50,6 +50,20 @@ export const updateUserRoleResponseSchema = z.object({
   data: z.object({ id: z.string().uuid(), email: z.string().max(254), role: userRole }),
 });
 
+/** Same body as `updateUserRoleBodySchema`: a preview takes the change it
+ * would apply. */
+export const previewUserRoleChangeResponseSchema = z.object({
+  data: z.object({
+    userId: z.string().uuid(),
+    currentRole: userRole,
+    proposedRole: userRole,
+    roleChanged: z.boolean(),
+    /** Always `true` today: applying any role change revokes all of the
+     * target's sessions, even when the role is unchanged. */
+    invalidatesAccessTokens: z.boolean(),
+  }),
+});
+
 export const listAuditLogQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).optional(),
   before: z.string().uuid().optional(),
