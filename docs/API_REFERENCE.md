@@ -137,6 +137,7 @@ Empty dataset:
 | `POST` | `/api/v1/auth/login` | Exchange credentials for an access + refresh token pair |
 | `POST` | `/api/v1/auth/refresh` | Rotate a refresh token for a new access + refresh pair; the presented token is revoked |
 | `POST` | `/api/v1/auth/logout` | Revoke a refresh token (idempotent — unknown/already-revoked tokens still return success) |
+| `POST` | `/api/v1/auth/revoke-other-sessions` | Body `{ refreshToken }`. Revokes every other active refresh session of the token's account and keeps the presented session. Returns `{ "data": { "revokedCount": 2 } }`; repeating the call returns `revokedCount: 0`. Invalid, expired or revoked tokens return `401 UNAUTHORIZED`. |
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |

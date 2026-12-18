@@ -33,5 +33,12 @@ export function createPrismaRefreshTokenRepository(prisma: PrismaClient): Refres
         data: { revokedAt: new Date() },
       });
     },
+    async revokeOtherSessionsForUser(userId, keepId) {
+      const result = await prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null, id: { not: keepId } },
+        data: { revokedAt: new Date() },
+      });
+      return result.count;
+    },
   };
 }
