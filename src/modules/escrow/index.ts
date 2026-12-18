@@ -8,10 +8,15 @@ import { BlockchainError } from '../../shared/errors/index.js';
 import { logger } from '../../shared/logger/index.js';
 import {
   createBuildEscrowTransactionsUseCases,
+  createGetDisputedBalancesUseCase,
+  createCountEscrowsByAmountBandUseCase,
+  createGetDailyNetFundingUseCase,
   createGetEscrowUseCase,
+  createGetWalletStatementUseCase,
   createSyncEscrowFromEventUseCase,
 } from './application/index.js';
 import {
+  createPrismaEscrowReportReader,
   createPrismaEscrowRepository,
   createSorobanEscrowContractClient,
   subscribeEscrowEventSync,
@@ -60,6 +65,10 @@ export function createEscrowModule(prisma: PrismaClient): FastifyPluginAsyncZod 
     buildTransactions: createBuildEscrowTransactionsUseCases({
       transactionBuilder: contractClient,
     }),
+    getDisputedBalances: createGetDisputedBalancesUseCase({ escrowReportReader }),
+    getWalletStatement: createGetWalletStatementUseCase({ escrowReportReader }),
+    countByAmountBand: createCountEscrowsByAmountBandUseCase({ escrowReportReader }),
+    getDailyNetFunding: createGetDailyNetFundingUseCase({ escrowReportReader }),
   };
 
   const listMissingSettlementTimestamps = createListMissingSettlementTimestamps(

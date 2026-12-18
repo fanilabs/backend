@@ -126,6 +126,118 @@ Empty dataset:
 { "data": { "total": 0 } }
 ```
 
+## Escrow reporting contract
+
+### Disputed balances by initiating wallet
+
+`GET /api/v1/escrow/disputed-balances` — **requires `ADMIN` role** (`401` without a token, `403` for other roles).
+
+Summarises escrows currently in dispute (`status = PAUSED`) grouped by `disputedBy` and `token`. Amounts are in each token's base units and must not be summed across tokens.
+
+- A row with `disputedBy: null` is a dispute recorded without a resolvable initiating wallet. It is reported in its own bucket, never dropped or merged into another wallet's total.
+- Rows are sorted by `token`, then `disputedBy` (the `null` bucket first).
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "disputedBy": "GABC...", "token": "CTOKEN...", "disputedAmount": "2500", "disputedCount": 2 },
+    { "disputedBy": null, "token": "CTOKEN...", "disputedAmount": "100", "disputedCount": 1 }
+  ]
+}
+```
+
+Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`.
+
+### Wallet escrow statement
+
+`GET /api/v1/escrow/wallets/:address/statement` — public, like `GET /escrow/:chainDeliveryId`.
+
+Returns every escrow in which the Stellar address `:address` is the sender, recipient or driver. Each escrow appears **once**: `roles` lists every role the address holds on it (`SENDER`, `RECIPIENT`, `DRIVER`), so an address occupying two roles on the same escrow receives one row with both roles.
+
+Rows are sorted by `createdAtChain` ascending, then `chainDeliveryId`. The response is not paginated. A malformed `:address` returns `400 VALIDATION_ERROR`; an address with no escrows returns `200` with `"data": []`.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    {
+      "chainDeliveryId": "42",
+      "token": "CTOKEN...",
+      "amount": "2500",
+      "status": "RELEASED",
+      "createdAtChain": "2026-12-01T10:00:00.000Z",
+      "roles": ["SENDER", "DRIVER"]
+    }
+  ]
+}
+```
+
+### Escrow counts by amount band
+
+`POST /api/v1/escrow/amount-bands` — public. Counts escrows of a single `token` that fall into each caller-specified amount band. Counts include escrows of every status.
+
+Request body:
+
+```json
+{
+  "token": "CTOKEN...",
+  "bands": [
+    { "lower": "0", "upper": "1000" },
+    { "lower": "1000", "upper": "10000" },
+    { "lower": "10000", "upper": null }
+  ]
+}
+```
+
+- Bands are **lower-inclusive and upper-exclusive**: `[lower, upper)`. Adjacent bands such as `[0, 1000)` and `[1000, 10000)` do not overlap.
+- `upper: null` (or omitted) means the band has no upper bound.
+- Amounts are non-negative integer strings in the token's base units.
+- Between 1 and 50 bands per request. Bands may be sent in any order; results are returned in request order.
+- Validation errors (`400 VALIDATION_ERROR`): an `upper` not greater than its `lower`; overlapping bands (including two bands with the same `lower`, or an unbounded band followed by another band); malformed amounts or token address; an empty or oversized `bands` array.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "lower": "0", "upper": "1000", "count": 14 },
+    { "lower": "1000", "upper": "10000", "count": 3 },
+    { "lower": "10000", "upper": null, "count": 0 }
+  ]
+}
+```
+
+### Daily net escrow funding
+
+`GET /api/v1/escrow/net-funding?from=YYYY-MM-DD&to=YYYY-MM-DD[&token=C...]` — public.
+
+For each UTC day and token, reports:
+
+- `enteredAmount`: principal of escrows **created** that day (funding in);
+- `exitedAmount`: principal **released or refunded** that day (funding out);
+- `netAmount`: `enteredAmount − exitedAmount`, a signed integer string.
+
+A same-day funding followed by a full refund therefore nets to `"0"`. All amounts are in the token's base units and must not be summed across tokens.
+
+- `from` and `to` are inclusive. The range may span at most 366 days.
+- `token` is optional; omit it to get every token.
+- Only days with activity appear, sorted by `date` then `token`.
+- Validation errors (`400 VALIDATION_ERROR`): malformed or non-existent dates, `to` before `from`, a range longer than 366 days, or a malformed token address.
+
+Success (`200`):
+
+```json
+{
+  "data": [
+    { "date": "2026-12-01", "token": "CTOKEN...", "enteredAmount": "5000", "exitedAmount": "1200", "netAmount": "3800" },
+    { "date": "2026-12-02", "token": "CTOKEN...", "enteredAmount": "300", "exitedAmount": "300", "netAmount": "0" }
+  ]
+}
+```
+
 ## Implemented Today
 
 | Method | Path | Description |

@@ -68,3 +68,66 @@ export interface EscrowTransactionBuilder {
   buildReleaseEscrow(input: ReleaseEscrowTxInput): Promise<string>;
   buildRefundEscrow(input: RefundEscrowTxInput): Promise<string>;
 }
+
+/** One `(disputedBy, token)` bucket of currently disputed (`PAUSED`) escrows.
+ * `disputedBy` is `null` when the dispute was recorded without a resolvable
+ * initiating wallet; such escrows are reported in their own bucket rather
+ * than dropped or merged into another. */
+export interface DisputedBalanceRow {
+  disputedBy: string | null;
+  token: string;
+  disputedAmount: bigint;
+  disputedCount: number;
+}
+
+/** Read-only aggregate queries over the escrow read model. Kept separate from
+ * `EscrowRepository` so the per-escrow CRUD/sync port stays focused. */
+export interface EscrowReportReader {
+  getDisputedBalances(): Promise<DisputedBalanceRow[]>;
+  /** Every escrow where `address` is the sender, recipient or driver. */
+  findEscrowsForWallet(address: string): Promise<WalletEscrowRecord[]>;
+  /** Escrow count per band, in the same order as `bands`. Counts every escrow
+   * of `token` regardless of status. */
+  countEscrowsByAmountBands(token: string, bands: AmountBand[]): Promise<number[]>;
+  /** Principal in (escrow creation) and out (release / refund) per day and token. */
+  getPrincipalMovementsByDay(query: PrincipalMovementQuery): Promise<PrincipalMovementRow[]>;
+}
+
+export type EscrowParticipantRole = 'SENDER' | 'RECIPIENT' | 'DRIVER';
+
+/** An escrow in which a wallet appears in at least one participant role. */
+export interface WalletEscrowRecord {
+  chainDeliveryId: bigint;
+  senderAddress: string;
+  recipientAddress: string;
+  driverAddress: string;
+  token: string;
+  amount: bigint;
+  status: EscrowStatus;
+  createdAtChain: Date;
+}
+
+/** A half-open amount interval `[lower, upper)` in token base units.
+ * `upper: null` means the band has no upper bound. */
+export interface AmountBand {
+  lower: bigint;
+  upper: bigint | null;
+}
+
+/** One day's principal movement for one token. `direction` IN = principal
+ * entering escrow (escrow created), OUT = principal leaving (released or
+ * refunded). `day` is the UTC calendar day formatted `YYYY-MM-DD`. */
+export interface PrincipalMovementRow {
+  day: string;
+  token: string;
+  direction: 'IN' | 'OUT';
+  amount: bigint;
+}
+
+export interface PrincipalMovementQuery {
+  /** Inclusive lower bound, UTC midnight of the first day. */
+  from: Date;
+  /** Exclusive upper bound, UTC midnight after the last day. */
+  toExclusive: Date;
+  token?: string;
+}
