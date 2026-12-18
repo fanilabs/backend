@@ -10,6 +10,11 @@ export {
   type UpdateUserRoleInput,
 } from './update-user-role.js';
 export {
+  createAssignDisputeUseCase,
+  type AssignDisputeDeps,
+  type AssignDisputeInput,
+} from './assign-dispute.js';
+export {
   createSetDisputeReviewDueUseCase,
   type SetDisputeReviewDueDeps,
   type SetDisputeReviewDueInput,

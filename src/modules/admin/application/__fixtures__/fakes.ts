@@ -5,6 +5,8 @@ import type {
   AuditLogEntry,
   AuditLogRepository,
   AuthCacheInvalidator,
+  DisputeAssignment,
+  DisputeAssignmentRepository,
   DisputeReviewItem,
   DisputeReviewReader,
   SessionRevoker,
@@ -161,6 +163,8 @@ export function buildDisputeReviewItem(
     raisedBy: 'GRAISER',
     raisedAt: new Date('2026-01-01T00:00:00Z'),
     evidenceCount: 0,
+    assigneeId: null,
+    assignmentVersion: 0,
     reviewDueAt: null,
     ...overrides,
   };
@@ -218,10 +222,47 @@ export function createFakeAuthCacheInvalidator(): AuthCacheInvalidator & {
   };
 }
 
+export function createInMemoryDisputeAssignmentRepository(): DisputeAssignmentRepository & {
+  seed(assignment: DisputeAssignment): void;
+  snapshot(): DisputeAssignment[];
+  restore(assignments: DisputeAssignment[]): void;
+} {
+  const assignments = new Map<bigint, DisputeAssignment>();
+  return {
+    seed(assignment) {
+      assignments.set(assignment.chainDeliveryId, { ...assignment });
+    },
+    snapshot() {
+      return [...assignments.values()].map((assignment) => ({ ...assignment }));
+    },
+    restore(saved) {
+      assignments.clear();
+      for (const assignment of saved) {
+        assignments.set(assignment.chainDeliveryId, { ...assignment });
+      }
+    },
+    async findByChainDeliveryId(chainDeliveryId) {
+      const existing = assignments.get(chainDeliveryId);
+      return existing ? { ...existing } : null;
+    },
+    async assign({ chainDeliveryId, assigneeId, expectedVersion }) {
+      const existing = assignments.get(chainDeliveryId);
+      if (!existing || existing.assignmentVersion !== expectedVersion) return false;
+      assignments.set(chainDeliveryId, {
+        chainDeliveryId,
+        assigneeId,
+        assignmentVersion: expectedVersion + 1,
+      });
+      return true;
+    },
+  };
+}
+
 export type InMemoryAdminScope = {
   userRoleRepository: ReturnType<typeof createInMemoryUserRoleRepository>;
   auditLogRepository: ReturnType<typeof createInMemoryAuditLogRepository>;
   sessionRevoker: ReturnType<typeof createFakeSessionRevoker>;
+  disputeAssignmentRepository: ReturnType<typeof createInMemoryDisputeAssignmentRepository>;
 };
 
 /**
@@ -230,18 +271,27 @@ export type InMemoryAdminScope = {
  * the unit of work rolls back the same way Prisma's `$transaction` does
  * (#276). Lets the use-case spec assert atomicity without a database.
  */
-export function createInMemoryAdminUnitOfWork(scope: InMemoryAdminScope): AdminUnitOfWork {
+export function createInMemoryAdminUnitOfWork(
+  partial: Omit<InMemoryAdminScope, 'disputeAssignmentRepository'> &
+    Partial<Pick<InMemoryAdminScope, 'disputeAssignmentRepository'>>,
+): AdminUnitOfWork {
+  const scope: InMemoryAdminScope = {
+    disputeAssignmentRepository: createInMemoryDisputeAssignmentRepository(),
+    ...partial,
+  };
   return {
     async run(work) {
       const usersBefore = scope.userRoleRepository.snapshot();
       const auditBefore = scope.auditLogRepository.snapshot();
       const revokedBefore = scope.sessionRevoker.allRevoked();
+      const assignmentsBefore = scope.disputeAssignmentRepository.snapshot();
       try {
         return await work(scope);
       } catch (error) {
         scope.userRoleRepository.restore(usersBefore);
         scope.auditLogRepository.restore(auditBefore);
         scope.sessionRevoker.restore(revokedBefore);
+        scope.disputeAssignmentRepository.restore(assignmentsBefore);
         throw error;
       }
     },

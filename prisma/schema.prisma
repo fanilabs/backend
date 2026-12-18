@@ -192,7 +192,8 @@ model User {
   auditLogs                AuditLog[]
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
-  raisedDisputes           Dispute[]
+  raisedDisputes           Dispute[]                @relation("DisputeRaiser")
+  assignedDisputes         Dispute[]                @relation("DisputeAssignee")
   disputeReviewNotes       DisputeReviewNote[]
   serviceCredentials       ServiceCredential[]
 
@@ -406,6 +407,13 @@ model Dispute {
   /// `downloadEvidence`'s doc comment for why that `null` case is *not*
   /// treated as "fall back to current wallet ownership".
   raisedByUserId  String?       @map("raised_by_user_id")
+  /// Administrator currently reviewing this dispute (`null` when unassigned).
+  /// Changed only through the admin module's assign operation, which also
+  /// bumps `assignmentVersion` so concurrent reassignments can be detected.
+  assigneeId        String?   @map("assignee_id")
+  /// Optimistic-concurrency token for `assigneeId`: incremented on every
+  /// successful assignment change, and required to match on write.
+  assignmentVersion Int       @default(0) @map("assignment_version")
   resolvedBy      String?       @map("resolved_by")
   resolvedAt      DateTime?     @map("resolved_at")
   senderShareBps  Int?          @map("sender_share_bps")
@@ -418,10 +426,12 @@ model Dispute {
   delivery    Delivery            @relation(fields: [chainDeliveryId], references: [chainDeliveryId])
   evidence    Evidence[]
   reviewNotes DisputeReviewNote[]
-  raiser      User?               @relation(fields: [raisedByUserId], references: [id], onDelete: SetNull)
+  raiser      User?               @relation("DisputeRaiser", fields: [raisedByUserId], references: [id], onDelete: SetNull)
+  assignee    User?               @relation("DisputeAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
   @@index([raisedByUserId])
   @@index([status, raisedAt, chainDeliveryId])
+  @@index([assigneeId, status, raisedAt, chainDeliveryId])
   @@index([status, reviewDueAt])
   @@map("disputes")
 }
