@@ -290,7 +290,10 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/deliveries` | List deliveries — public read model, optional `senderAddress`/`recipientAddress`/`driverAddress`/`status` query filters |
+| `GET` | `/api/v1/deliveries` | List deliveries — public read model, optional `senderAddress`/`recipientAddress`/`driverAddress`/`status` query filters, plus optional `createdAfter` (inclusive) and `createdBefore` (exclusive) UTC ISO-8601 bounds on the on-chain creation time. Filters combine as an intersection; `createdAfter` must be earlier than `createdBefore` (otherwise `400 VALIDATION_ERROR`). Results are ordered by `createdAtChain` descending |
+| `GET` | `/api/v1/deliveries/search/cargo-requirements` | Find PENDING (unassigned) deliveries matching optional `cargoCategory`, `fragile` (`true`/`false`) and `maxWeightGrams` (inclusive limit) — for matching available carrying capacity. Filters intersect; `400 VALIDATION_ERROR` on invalid values |
+| `GET` | `/api/v1/deliveries/dispatch/unassigned` | Dispatch view: PENDING deliveries with no driver, grouped by `origin` (groups sorted by origin). A delivery leaves the view once a driver is assigned |
+| `GET` | `/api/v1/deliveries/:chainDeliveryId/milestones` | Recorded lifecycle milestones (`CREATED`, `TRANSIT_STARTED`, `DELIVERED`) in chronological order, from the chain timestamps. Only milestones that have occurred are included; a pending shipment returns only `CREATED`. `404` if not yet indexed |
 | `GET` | `/api/v1/deliveries/:chainDeliveryId` | Get one delivery by its on-chain id (`404` if not yet indexed) |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 
@@ -309,3 +312,56 @@ The shared error handler (`src/shared/errors/error-handler.ts`) translates Prism
 | any other code | `500` | `INTERNAL_ERROR` | — | Unmapped Prisma codes are masked as generic `500` responses; raw database metadata is never returned to clients |
 
 Clients should treat `P2024` as a transient condition: honor the `Retry-After` header (in seconds) before retrying the request. All other mapped codes are deterministic and should not be retried without changing the request.
+
+## Fleet queries
+
+### Find fleets by owner wallet
+
+`GET /api/v1/fleets?ownerAddress=<wallet>&page=1&limit=20` requires a bearer
+access token. The owner wallet must be a valid Stellar public key and is
+matched exactly. The one-based page defaults to 1 (maximum 10,000,000).
+The page size defaults to 20 and accepts 1 through 100.
+
+The response contains `data` with fleet summaries (local `id`, decimal string
+`chainFleetId`, `ownerAddress`, `treasuryAddress`, `createdAt`, and `updatedAt`)
+and `meta` with `page` and `limit`. Results are newest first, with descending
+chain fleet ID breaking timestamp ties. Advance `page` until a short or empty
+page is returned. Invalid inputs return `400 VALIDATION_ERROR`. Missing or
+invalid credentials return `401 UNAUTHORIZED`.
+
+### Find fleets by treasury wallet
+
+`GET /api/v1/fleets/by-treasury?treasuryAddress=<wallet>&page=1&limit=20`
+requires a bearer access token and a valid Stellar public key. It matches
+the stored treasury address exactly, including case. Pagination, ordering,
+and the response shape match the owner lookup. Invalid inputs return
+`400 VALIDATION_ERROR`. Missing or invalid credentials return `401 UNAUTHORIZED`.
+
+### Invitation acceptance latency
+
+`GET /api/v1/fleets/{chainFleetId}/invitation-latency` requires a bearer access
+token and a non-negative decimal chain fleet ID that fits in a signed 64-bit
+integer. The response contains `data.count`, `data.averageMs`, `data.minMs`,
+and `data.maxMs`. Each recorded acceptance contributes its `acceptedAt` minus
+`invitedAt` in milliseconds, including accepted memberships later removed.
+Memberships without `acceptedAt` are excluded. Values use the persisted
+timestamps, so an acceptance indexed without its original invitation can
+reflect a fallback invitation time. When the sample count is zero, the
+average, minimum, and maximum are null.
+
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
+
+### Export a fleet membership roster
+
+`GET /api/v1/fleets/{chainFleetId}/roster.csv` requires a bearer access
+token and accepts the same chain fleet IDs as the latency endpoint. The
+response is a UTF-8 `text/csv` attachment with CRLF record endings and
+`driverAddress,status` as the first line, even when the fleet is empty.
+Rows are ordered by driver address and include every recorded membership,
+including removed memberships. The status column preserves the recorded
+`PENDING` or `ACTIVE` value. Fields containing commas, quotes, or line
+breaks are quoted, with embedded quotes doubled.
+
+Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
+return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.

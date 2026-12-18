@@ -11,3 +11,5 @@ export {
   createSyncReputationFromEventUseCase,
   type SyncReputationFromEventDeps,
 } from './sync-reputation-from-event.js';
+
+export { createListDriverProfilesUseCase } from './list-driver-profiles.js';
