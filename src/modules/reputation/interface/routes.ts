@@ -12,6 +12,8 @@ import {
   listDriverProfilesQuerySchema,
   listDriverProfilesResponseSchema,
   registerDriverBodySchema,
+  tierKycCoverageQuerySchema,
+  tierKycCoverageResponseSchema,
   transactionResponseSchema,
   updateDriverKycStatusBodySchema,
 } from './schemas.js';
@@ -41,6 +43,35 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       const page = await useCases.listDriverProfiles(request.query);
       void reply.status(200).send(ok({ items: page.items.map(serializeDriverProfile), nextCursor: page.nextCursor }));
     });
+
+    app.get(
+      '/drivers/kyc-coverage',
+      {
+        schema: {
+          querystring: tierKycCoverageQuerySchema,
+          response: { 200: tierKycCoverageResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const tiers = request.query.tiers;
+        const coverage = await Promise.all(
+          tiers.map(async (tier) => {
+            const page = await useCases.listDriverProfiles({ tier, limit: 1000 });
+            let verified = 0;
+            let unverified = 0;
+            for (const profile of page.items) {
+              if (profile.kycVerified) {
+                verified += 1;
+              } else {
+                unverified += 1;
+              }
+            }
+            return { tier, verified, unverified };
+          }),
+        );
+        void reply.status(200).send(ok({ tiers: coverage }));
+      },
+    );
 
     app.get(
       '/drivers/:address/reputation',
