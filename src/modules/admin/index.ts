@@ -3,12 +3,14 @@ import type { PrismaClient } from '@prisma/client';
 import {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createListRegistrationVerificationLagUseCase,
   createUpdateUserRoleUseCase,
 } from './application/index.js';
 import {
   createPrismaAdminUnitOfWork,
   createPrismaAuditLogRepository,
   createPrismaDisputeReviewReader,
+  createPrismaRegistrationVerificationReader,
 } from './infrastructure/index.js';
 import { createAdminRoutes } from './interface/routes.js';
 import { invalidateAuthContext } from '../../shared/cache/index.js';
@@ -34,6 +36,10 @@ export function createAdminModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       authCacheInvalidator: { invalidateUser: invalidateAuthContext },
     }),
     listAuditLog: createListAuditLogUseCase({ auditLogRepository }),
+    listRegistrationVerificationLag: createListRegistrationVerificationLagUseCase({
+      registrationVerificationReader: createPrismaRegistrationVerificationReader(prisma),
+      clock: { now: () => new Date() },
+    }),
   };
 
   return createAdminRoutes(useCases);

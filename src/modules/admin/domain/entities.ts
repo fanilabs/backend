@@ -26,3 +26,10 @@ export interface AuditLogEntry {
   metadata: Record<string, unknown> | null;
   createdAt: Date;
 }
+
+/** One account's signup and verification timestamps — the only two fields
+ * the registration verification-lag report reads from `users`. */
+export interface RegistrationVerificationRecord {
+  createdAt: Date;
+  emailVerifiedAt: Date | null;
+}

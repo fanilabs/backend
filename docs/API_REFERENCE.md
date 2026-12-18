@@ -315,6 +315,35 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 | `GET` | `/api/v1/escrow/liabilities` | Outstanding escrow liability per token, for finance reconciliation. `lockedAmount` sums `LOCKED` principal and `disputedAmount` sums `PAUSED` principal (frozen by a raised dispute). Both are exact decimal strings in the token's smallest unit. Returns `{ "data": [{ "token", "lockedAmount", "disputedAmount" }] }` sorted by token, with each token reported separately and never summed across tokens. `401` without a valid token. |
 | `POST` | `/api/v1/transactions/build/create-delivery` | Unsigned XDR for `delivery_contract.create_delivery` — `{ senderAddress, recipientAddress, origin, destination, ... }` |
 
+### Admin
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/admin/registrations/verification-lag` | Requires `ADMIN`. Registration verification lag per signup cohort — see below |
+
+`GET /api/v1/admin/registrations/verification-lag` takes one optional query parameter, `days` (integer 1–365, default 30). Any other value returns `400 VALIDATION_ERROR`. The window is the trailing `days` days ending now.
+
+Accounts are grouped into cohorts by the UTC calendar day they were created. The response's `data` array has one entry per cohort that has at least one signup, oldest first:
+
+```json
+{
+  "data": [
+    {
+      "cohort": "2026-12-01",
+      "registered": 12,
+      "verified": 10,
+      "outstanding": 2,
+      "verificationLagSeconds": { "median": 84, "average": 311 }
+    }
+  ],
+  "meta": { "days": 30, "asOf": "2026-12-18T09:00:00.000Z" }
+}
+```
+
+- `registered` = `verified + outstanding`.
+- `outstanding` counts accounts whose email is still unverified. They are excluded from the lag statistics entirely.
+- `verificationLagSeconds.median` and `.average` are computed over `verified` accounts only, from `createdAt` to `emailVerifiedAt`, rounded to whole seconds. Both are `null` when the cohort has no verified accounts.
+
 ### Disputes
 
 | Method | Path | Description |
