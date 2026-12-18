@@ -62,3 +62,9 @@ export {
   type ListRegistrationVerificationLagResult,
   type RegistrationCohortLag,
 } from './list-registration-verification-lag.js';
+export {
+  createListEntityAuditTrailUseCase,
+  type EntityAuditTrailReader,
+  type ListEntityAuditTrailDeps,
+  type ListEntityAuditTrailInput,
+} from './list-entity-audit-trail.js';
