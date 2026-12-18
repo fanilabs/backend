@@ -99,6 +99,16 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
         }
       }
     },
+    async revokeOtherSessionsForUser(userId, keepId) {
+      let revokedCount = 0;
+      for (const record of records.values()) {
+        if (record.userId === userId && record.id !== keepId && record.revokedAt === null) {
+          record.revokedAt = new Date();
+          revokedCount += 1;
+        }
+      }
+      return revokedCount;
+    },
   };
 }
 
