@@ -19,5 +19,8 @@ export function createLoggerMailer(): Mailer {
     async sendPasswordResetEmail(to, token) {
       log.info({ to, token }, 'Password reset email (logged, not sent — see LoggerMailer)');
     },
+    async sendPasswordChangedEmail(to) {
+      log.info({ to }, 'Password changed email (logged, not sent — see LoggerMailer)');
+    },
   };
 }

@@ -1,26 +1,32 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
 import { UnauthorizedError } from '../../../shared/errors/index.js';
-import type { WalletAddressRecord } from '../domain/index.js';
+import type { RecipientAddressRecord, WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
+  createCreateRecipientAddressUseCase,
   createGetMyProfileUseCase,
+  createListRecipientAddressesUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetDefaultOriginUseCase,
   createSetPrimaryWalletUseCase,
+  createSetWalletLabelUseCase,
   createUnlinkWalletUseCase,
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
-  defaultOriginResponseSchema,
+  createRecipientBodySchema,
   emptyDataResponseSchema,
+  listRecipientsResponseSchema,
   listWalletsResponseSchema,
   profileResponseSchema,
+  recipientResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
   setDefaultOriginBodySchema,
   walletIdParamsSchema,
+  walletLabelBodySchema,
   walletResponseSchema,
 } from './schemas.js';
 
@@ -32,6 +38,7 @@ export interface UsersUseCases {
   listWallets: ReturnType<typeof createListWalletsUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
+  setWalletLabel: ReturnType<typeof createSetWalletLabelUseCase>;
 }
 
 function serializeWallet(wallet: WalletAddressRecord) {
@@ -39,7 +46,17 @@ function serializeWallet(wallet: WalletAddressRecord) {
     id: wallet.id,
     address: wallet.address,
     isPrimary: wallet.isPrimary,
+    label: wallet.label,
     verifiedAt: wallet.verifiedAt?.toISOString() ?? null,
+  };
+}
+
+function serializeRecipient(recipient: RecipientAddressRecord) {
+  return {
+    id: recipient.id,
+    label: recipient.label,
+    address: recipient.address,
+    createdAt: recipient.createdAt.toISOString(),
   };
 }
 
@@ -169,6 +186,11 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
         void reply.status(200).send(ok({}));
       },
     );
+
+    app.put('/users/me/wallets/:id/label', { preHandler: authenticate, schema: { params: walletIdParamsSchema, body: walletLabelBodySchema, response: { 200: walletResponseSchema } } }, async (request, reply) => {
+      const wallet = await useCases.setWalletLabel({ userId: requireUserId(request), walletId: request.params.id, label: request.body.label });
+      void reply.status(200).send(ok(serializeWallet(wallet)));
+    });
 
     app.put(
       '/users/me/wallets/:id/primary',

@@ -13,6 +13,7 @@ const walletDto = z.object({
   id: z.string().uuid(),
   address: z.string(),
   isPrimary: z.boolean(),
+  label: z.string().max(64).nullable().describe("Private wallet label, at most 64 characters; whitespace-only input clears it."),
   verifiedAt: z.string().datetime().nullable(),
 });
 
@@ -52,6 +53,29 @@ export const walletResponseSchema = z.object({ data: walletDto });
 
 export const listWalletsResponseSchema = z.object({ data: z.array(walletDto) });
 
+export const walletLabelBodySchema = z.object({ label: z.string().max(64).nullable() });
+
 export const walletIdParamsSchema = z.object({ id: z.string().uuid() });
 
 export const emptyDataResponseSchema = z.object({ data: z.object({}) });
+
+/**
+ * Private address book entry. Saving one does not prove the caller controls
+ * `address` and does not link it to the account's wallets. The same address
+ * may appear in several users' address books.
+ */
+export const createRecipientBodySchema = z.object({
+  label: z.string().trim().min(1).max(64),
+  address: stellarAddress,
+});
+
+const recipientDto = z.object({
+  id: z.string().uuid(),
+  label: z.string(),
+  address: z.string(),
+  createdAt: z.string().datetime(),
+});
+
+export const recipientResponseSchema = z.object({ data: recipientDto });
+
+export const listRecipientsResponseSchema = z.object({ data: z.array(recipientDto) });

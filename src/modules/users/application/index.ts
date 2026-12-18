@@ -30,9 +30,5 @@ export {
   type SetPrimaryWalletDeps,
   type SetPrimaryWalletInput,
 } from './set-primary-wallet.js';
-export {
-  createSetDefaultOriginUseCase,
-  type SetDefaultOriginDeps,
-  type SetDefaultOriginInput,
-  type SetDefaultOriginResult,
-} from './set-default-origin.js';
+
+export { createSetWalletLabelUseCase } from './set-wallet-label.js';

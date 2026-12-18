@@ -22,6 +22,12 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
     async findByChainId(chainDeliveryId) {
       return deliveries.get(key(chainDeliveryId)) ?? null;
     },
+    async findManyByChainIds(chainDeliveryIds) {
+      const wanted = new Set(chainDeliveryIds.map((id) => id.toString()));
+      return [...deliveries.values()].filter((delivery) =>
+        wanted.has(delivery.chainDeliveryId.toString()),
+      );
+    },
     async list(filter) {
       return [...deliveries.values()].filter((delivery) => {
         if (filter.senderAddress && delivery.senderAddress !== filter.senderAddress) return false;
@@ -30,8 +36,44 @@ export function createInMemoryDeliveryRepository(): DeliveryRepository & {
         }
         if (filter.driverAddress && delivery.driverAddress !== filter.driverAddress) return false;
         if (filter.status && delivery.status !== filter.status) return false;
+        if (filter.unassigned && delivery.driverAddress !== null) return false;
+        if (filter.cargoCategory && delivery.cargoCategory !== filter.cargoCategory) return false;
+        if (filter.fragile !== undefined && delivery.fragile !== filter.fragile) return false;
+        if (filter.maxWeightGrams !== undefined && delivery.weightGrams > filter.maxWeightGrams) {
+          return false;
+        }
+        if (filter.createdAfter && delivery.createdAtChain < filter.createdAfter) return false;
+        if (filter.createdBefore && delivery.createdAtChain >= filter.createdBefore) return false;
         return true;
       });
+    },
+    async listTimestampSnapshots() {
+      return [...deliveries.values()]
+        .filter((delivery) => delivery.transitStartedAt !== null || delivery.deliveredAt !== null)
+        .map(({ chainDeliveryId, createdAtChain, transitStartedAt, deliveredAt }) => ({
+          chainDeliveryId,
+          createdAtChain,
+          transitStartedAt,
+          deliveredAt,
+        }));
+    },
+    async sumDeliveredWeightByCategory() {
+      const totals = new Map<string, { deliveredWeightGrams: bigint; shipmentCount: number }>();
+      for (const delivery of deliveries.values()) {
+        if (delivery.status !== 'DELIVERED') continue;
+        const current = totals.get(delivery.cargoCategory) ?? {
+          deliveredWeightGrams: 0n,
+          shipmentCount: 0,
+        };
+        totals.set(delivery.cargoCategory, {
+          deliveredWeightGrams: current.deliveredWeightGrams + BigInt(delivery.weightGrams),
+          shipmentCount: current.shipmentCount + 1,
+        });
+      }
+      return [...totals].map(([cargoCategory, total]) => ({
+        cargoCategory: cargoCategory as Delivery['cargoCategory'],
+        ...total,
+      }));
     },
     async create(record) {
       const delivery: Delivery = { id: randomUUID(), ...record };

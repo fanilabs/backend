@@ -17,7 +17,7 @@ export interface GetMyProfileResult {
   emailVerifiedAt: Date | null;
   defaultOrigin: string | null;
   createdAt: Date;
-  wallets: Array<{ id: string; address: string; isPrimary: boolean; verifiedAt: Date | null }>;
+  wallets: Array<{ id: string; address: string; isPrimary: boolean; label: string | null; verifiedAt: Date | null }>;
 }
 
 /** Creates a use case that retrieves a user's profile and linked wallet addresses. */
@@ -36,6 +36,7 @@ export function createGetMyProfileUseCase(deps: GetMyProfileDeps) {
         id: wallet.id,
         address: wallet.address,
         isPrimary: wallet.isPrimary,
+        label: wallet.label,
         verifiedAt: wallet.verifiedAt,
       })),
     };
