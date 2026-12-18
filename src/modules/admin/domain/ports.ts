@@ -1,4 +1,10 @@
-import type { AdminUser, AuditLogEntry, DisputeReviewItem, UserRole } from './entities.js';
+import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeReviewItem,
+  RegistrationVerificationRecord,
+  UserRole,
+} from './entities.js';
 
 /**
  * Reads `disputes`/`deliveries`/`evidence` directly for an admin-focused
@@ -86,6 +92,15 @@ export interface AuditLogRepository {
   record(input: RecordAuditLogInput): Promise<void>;
   list(filter: ListAuditLogFilter): Promise<AuditLogEntry[]>;
   count(filter: ListAuditLogFilter): Promise<number>;
+}
+
+/**
+ * Reads signup and email-verification timestamps for accounts created at or
+ * after `since`, for the registration verification-lag report. Returns raw
+ * per-account rows; cohorting and aggregation happen in the use case.
+ */
+export interface RegistrationVerificationReader {
+  listRegisteredSince(since: Date): Promise<RegistrationVerificationRecord[]>;
 }
 
 /**

@@ -4,6 +4,7 @@ import type { AdminUser, AuditLogEntry, DisputeReviewItem } from '../domain/inde
 import type {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createListRegistrationVerificationLagUseCase,
   createUpdateUserRoleUseCase,
 } from '../application/index.js';
 import {
@@ -11,6 +12,8 @@ import {
   listAuditLogResponseSchema,
   listOpenDisputesQuerySchema,
   listOpenDisputesResponseSchema,
+  listRegistrationVerificationLagQuerySchema,
+  listRegistrationVerificationLagResponseSchema,
   updateUserRoleBodySchema,
   updateUserRoleResponseSchema,
   userIdParamsSchema,
@@ -20,6 +23,7 @@ export interface AdminUseCases {
   listOpenDisputes: ReturnType<typeof createListOpenDisputesUseCase>;
   updateUserRole: ReturnType<typeof createUpdateUserRoleUseCase>;
   listAuditLog: ReturnType<typeof createListAuditLogUseCase>;
+  listRegistrationVerificationLag: ReturnType<typeof createListRegistrationVerificationLagUseCase>;
 }
 
 function serializeDispute(item: DisputeReviewItem) {
@@ -127,6 +131,29 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
           .send(
             ok(items.map(serializeAuditLogEntry), { limit: appliedLimit, nextCursor, totalCount }),
           );
+      },
+    );
+
+    app.get(
+      '/admin/registrations/verification-lag',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Per UTC signup-day cohort: registered, verified and outstanding (unverified) account counts, plus median and average seconds from account creation to email verification over verified accounts only.',
+          querystring: listRegistrationVerificationLagQuerySchema,
+          response: { 200: listRegistrationVerificationLagResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { days } = request.query;
+        const result = await useCases.listRegistrationVerificationLag({
+          ...(days !== undefined && { days }),
+        });
+        void reply
+          .status(200)
+          .send(ok(result.cohorts, { days: result.days, asOf: result.asOf.toISOString() }));
       },
     );
   };
