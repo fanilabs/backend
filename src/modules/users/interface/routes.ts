@@ -114,6 +114,22 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
     );
 
     app.get(
+      '/users/me/sign-ins',
+      { preHandler: authenticate, schema: { response: { 200: listSignInEventsResponseSchema } } },
+      async (request, reply) => {
+        const events = await useCases.listSignInEvents({ userId: requireUserId(request) });
+        void reply.status(200).send(
+          ok(
+            events.map((event) => ({
+              id: event.id,
+              signedInAt: event.createdAt.toISOString(),
+            })),
+          ),
+        );
+      },
+    );
+
+    app.get(
       '/users/me/wallets',
       { preHandler: authenticate, schema: { response: { 200: listWalletsResponseSchema } } },
       async (request, reply) => {

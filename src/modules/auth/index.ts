@@ -19,6 +19,7 @@ import {
   createJwtTokenService,
   createPrismaRecoveryCodeRepository,
   createPrismaRefreshTokenRepository,
+  createPrismaSignInEventRepository,
   createPrismaUserRepository,
   createRecoveryCodeGenerator,
   selectMailer,
@@ -57,6 +58,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+      signInEventRepository,
     }),
     refreshSession: createRefreshSessionUseCase({
       userRepository,

@@ -6,6 +6,7 @@ import type {
   PasswordHasher,
   RefreshTokenRecord,
   RefreshTokenRepository,
+  SignInEventRepository,
   TokenService,
   User,
   UserRepository,
@@ -116,6 +117,18 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
         }
       }
       return revokedCount;
+    },
+  };
+}
+
+export function createInMemorySignInEventRepository(): SignInEventRepository & {
+  recorded: string[];
+} {
+  const recorded: string[] = [];
+  return {
+    recorded,
+    async record({ userId }) {
+      recorded.push(userId);
     },
   };
 }
