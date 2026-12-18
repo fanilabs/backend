@@ -82,6 +82,39 @@ export const listNotificationsResponseSchema = z.object({
   }),
 });
 
+/** Maximum inclusive span for GET /notifications/activity, in UTC calendar days. */
+export const MAX_NOTIFICATION_ACTIVITY_DAYS = 90;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const utcDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date in YYYY-MM-DD format')
+  .refine((day) => {
+    const ms = Date.parse(`${day}T00:00:00.000Z`);
+    return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === day;
+  }, 'must be a real calendar date');
+
+export const notificationActivityQuerySchema = z
+  .object({ from: utcDay, to: utcDay })
+  .refine(({ from, to }) => from <= to, {
+    message: '`from` must not be after `to`',
+    path: ['from'],
+  })
+  .refine(
+    ({ from, to }) =>
+      (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`)) / DAY_MS + 1 <=
+      MAX_NOTIFICATION_ACTIVITY_DAYS,
+    {
+      message: `the interval must not exceed ${MAX_NOTIFICATION_ACTIVITY_DAYS} days`,
+      path: ['to'],
+    },
+  );
+
+export const notificationActivityResponseSchema = z.object({
+  data: z.array(z.object({ date: utcDay, count: z.number().int().nonnegative() })),
+});
+
 export const notificationIdParamsSchema = z.object({ id: z.string().uuid() });
 export const getNotificationResponseSchema = z.object({ data: notificationDto });
 export const markNotificationsReadResponseSchema = z.object({

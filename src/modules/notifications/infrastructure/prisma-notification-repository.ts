@@ -1,5 +1,9 @@
 import type { Notification as PrismaNotification, Prisma, PrismaClient } from '@prisma/client';
-import type { Notification, NotificationRepository } from '../domain/index.js';
+import type {
+  Notification,
+  NotificationDailyCount,
+  NotificationRepository,
+} from '../domain/index.js';
 
 function toDomain(record: PrismaNotification): Notification {
   return {
@@ -68,6 +72,22 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
         take: filter.limit,
       });
       return records.map(toDomain);
+    },
+
+    async countByDayForUser(userId, range) {
+      // `created_at` is TIMESTAMP(3) holding UTC wall-clock values. The bounds
+      // are ISO strings cast to `timestamp` (not `timestamptz`): Postgres drops
+      // the literal's `Z` suffix, so no session time zone is applied.
+      return prisma.$queryRaw<NotificationDailyCount[]>`
+        SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS "date",
+               count(*)::int AS "count"
+        FROM notifications
+        WHERE user_id = ${userId}
+          AND created_at >= ${range.from.toISOString()}::timestamp
+          AND created_at < ${range.to.toISOString()}::timestamp
+        GROUP BY 1
+        ORDER BY 1
+      `;
     },
 
     async markAllRead(userId) {
