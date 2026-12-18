@@ -38,6 +38,8 @@ export interface RefreshTokenRepository {
   listActiveForUser(userId: string, now: Date): Promise<RefreshTokenRecord[]>;
   revoke(id: string): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
+  /** Revokes every active token for `userId` except `keepId`; resolves to how many were revoked. */
+  revokeOtherSessionsForUser(userId: string, keepId: string): Promise<number>;
 }
 
 export interface PasswordHasher {
@@ -89,6 +91,8 @@ export interface TokenService {
 export interface Mailer {
   sendVerificationEmail(to: string, token: string): Promise<void>;
   sendPasswordResetEmail(to: string, token: string): Promise<void>;
+  /** Confirms a committed password replacement to the account mailbox. */
+  sendPasswordChangedEmail(to: string): Promise<void>;
 }
 
 export interface Clock {

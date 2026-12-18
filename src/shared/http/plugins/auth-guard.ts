@@ -74,8 +74,8 @@ export const authGuard = {
       return;
     }
 
-    const header = request.headers.authorization;
-    if (!header?.startsWith('Bearer ')) {
+    const token = extractBearerToken(request);
+    if (!token) {
       throw new UnauthorizedError('Missing or malformed Authorization header');
     }
 
@@ -86,17 +86,17 @@ export const authGuard = {
       throw new UnauthorizedError('Invalid or expired access token');
     }
 
-  let currentUser = await readAuthContext(claims.sub);
-  if (!currentUser) {
-    const row = await getPrismaClient().user.findUnique({
-      where: { id: claims.sub },
-      select: { role: true, tokenVersion: true },
-    });
-    if (row) {
-      currentUser = { role: row.role, tokenVersion: row.tokenVersion };
-      await writeAuthContext(claims.sub, currentUser);
+    let currentUser = await readAuthContext(claims.sub);
+    if (!currentUser) {
+      const row = await getPrismaClient().user.findUnique({
+        where: { id: claims.sub },
+        select: { role: true, tokenVersion: true },
+      });
+      if (row) {
+        currentUser = { role: row.role, tokenVersion: row.tokenVersion };
+        await writeAuthContext(claims.sub, currentUser);
+      }
     }
-  }
 
     // Tokens issued before `tokenVersion` existed carry no such claim —
     // treated as version 0 (the column's default) so they keep working

@@ -30,3 +30,5 @@ export {
   type SetPrimaryWalletDeps,
   type SetPrimaryWalletInput,
 } from './set-primary-wallet.js';
+
+export { createSetWalletLabelUseCase } from './set-wallet-label.js';

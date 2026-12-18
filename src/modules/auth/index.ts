@@ -10,6 +10,7 @@ import {
   createRegisterUserUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
+  createRevokeOtherSessionsUseCase,
   createVerifyEmailUseCase,
 } from './application/index.js';
 import {
@@ -59,8 +60,9 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       clock: { now: () => new Date() },
     }),
     logout: createLogoutUseCase({ refreshTokenRepository, tokenService }),
-    listSessions: createListSessionsUseCase({
+    revokeOtherSessions: createRevokeOtherSessionsUseCase({
       refreshTokenRepository,
+      tokenService,
       clock: { now: () => new Date() },
     }),
     verifyEmail: createVerifyEmailUseCase({ userRepository, tokenService }),
@@ -74,6 +76,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+      mailer,
     }),
   };
 

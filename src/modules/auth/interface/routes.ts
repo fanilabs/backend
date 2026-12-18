@@ -8,6 +8,7 @@ import type {
   createRegisterUserUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
+  createRevokeOtherSessionsUseCase,
   createVerifyEmailUseCase,
 } from '../application/index.js';
 import {
@@ -21,7 +22,8 @@ import {
   registerResponseSchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
-  sessionListResponseSchema,
+  revokeOtherSessionsBodySchema,
+  revokeOtherSessionsResponseSchema,
   verifyEmailBodySchema,
 } from './schemas.js';
 
@@ -30,7 +32,7 @@ export interface AuthUseCases {
   login: ReturnType<typeof createLoginUseCase>;
   refreshSession: ReturnType<typeof createRefreshSessionUseCase>;
   logout: ReturnType<typeof createLogoutUseCase>;
-  listSessions: ReturnType<typeof createListSessionsUseCase>;
+  revokeOtherSessions: ReturnType<typeof createRevokeOtherSessionsUseCase>;
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
@@ -107,6 +109,20 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
             })),
           }),
         );
+      },
+    );
+
+    app.post(
+      '/auth/revoke-other-sessions',
+      {
+        schema: {
+          body: revokeOtherSessionsBodySchema,
+          response: { 200: revokeOtherSessionsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.revokeOtherSessions(request.body);
+        void reply.status(200).send(ok(result));
       },
     );
 

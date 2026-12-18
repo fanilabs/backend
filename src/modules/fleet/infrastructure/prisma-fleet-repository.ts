@@ -1,9 +1,17 @@
 import type {
   Fleet as PrismaFleet,
   FleetDriver as PrismaFleetDriver,
+  Prisma,
   PrismaClient,
 } from '@prisma/client';
-import type { Fleet, FleetDriver, FleetRepository, FleetWithDrivers } from '../domain/index.js';
+import type {
+  Fleet,
+  FleetDriver,
+  FleetPage,
+  FleetRepository,
+  FleetWithDrivers,
+  OffsetPaginationOptions,
+} from '../domain/index.js';
 
 function toDriver(record: PrismaFleetDriver): FleetDriver {
   return {
@@ -90,33 +98,125 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
 
     async listFleetsByOwner(ownerAddress, options) {
       const limit = options?.limit ?? 20;
-      const offset = options?.offset ?? 0;
-
+      const page = options?.page ?? 1;
       const records = await prisma.fleet.findMany({
         where: { ownerAddress },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { chainFleetId: 'desc' }],
         take: limit,
-        skip: offset,
-        include: {
+        skip: (page - 1) * limit,
+      });
+      return records.map(toFleet);
+    },
+
+    async listFleetsByTreasury(treasuryAddress, { page = 1, limit = 20 } = {}) {
+      const records = await prisma.fleet.findMany({
+        where: { treasuryAddress },
+        orderBy: [{ createdAt: 'desc' }, { chainFleetId: 'desc' }],
+        take: limit,
+        skip: (page - 1) * limit,
+      });
+      return records.map(toFleet);
+    },
+
+    async findAcceptedInvitations(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: {
           drivers: {
-            where: { removedAt: null },
-            take: 100,
-            orderBy: { invitedAt: 'desc' },
+            where: { acceptedAt: { not: null } },
+            select: { invitedAt: true, acceptedAt: true },
           },
         },
       });
+      return fleet?.drivers.flatMap(({ invitedAt, acceptedAt }) =>
+        acceptedAt === null ? [] : [{ invitedAt, acceptedAt }],
+      ) ?? null;
+    },
 
-      // Active driver counts are computed per fleet from the full, unfiltered
-      // membership so they stay correct regardless of the bounded `drivers`
-      // include above.
-      return Promise.all(
-        records.map(async (record) => {
-          const totalActiveDrivers = await prisma.fleetDriver.count({
-            where: { fleetId: record.id, status: 'ACTIVE', removedAt: null },
-          });
-          return toFleetWithDrivers(record, totalActiveDrivers);
+    async findMembershipRoster(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: {
+          drivers: {
+            orderBy: { driverAddress: 'asc' },
+            select: { driverAddress: true, status: true },
+          },
+        },
+      });
+      return fleet?.drivers ?? null;
+    },
+
+    async findActiveMemberAddresses(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: { id: true },
+      });
+      if (!fleet) return null;
+
+      const members = await prisma.fleetDriver.findMany({
+        where: { fleetId: fleet.id, status: 'ACTIVE', removedAt: null },
+        select: { driverAddress: true },
+        orderBy: { driverAddress: 'asc' },
+      });
+      return members.map((member) => member.driverAddress);
+    },
+
+    async listFleetsWithoutActiveDrivers(options) {
+      const limit = options.limit ?? 20;
+      const offset = options.offset ?? 0;
+      const where: Prisma.FleetWhereInput = {
+        drivers: { none: { status: 'ACTIVE', removedAt: null } },
+      };
+
+      const [records, totalCount] = await Promise.all([
+        prisma.fleet.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          take: limit,
+          skip: offset,
         }),
-      );
+        prisma.fleet.count({ where }),
+      ]);
+      return { fleets: records.map(toFleet), totalCount };
+    },
+
+    async listActiveMemberTiers(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: { id: true },
+      });
+      if (!fleet) return null;
+
+      const members = await prisma.fleetDriver.findMany({
+        where: { fleetId: fleet.id, status: 'ACTIVE', removedAt: null },
+        select: { driverAddress: true },
+      });
+      if (members.length === 0) return [];
+
+      // `FleetDriver` and `DriverProfile` share only the address, with no
+      // foreign key, so the tier is resolved with a second lookup.
+      const profiles = await prisma.driverProfile.findMany({
+        where: { address: { in: members.map((member) => member.driverAddress) } },
+        select: { address: true, tier: true },
+      });
+      const tierByAddress = new Map(profiles.map((profile) => [profile.address, profile.tier]));
+      return members.map((member) => tierByAddress.get(member.driverAddress) ?? null);
+    },
+
+    async listInvitationRecords(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: { id: true },
+      });
+      if (!fleet) return null;
+
+      // No `removedAt` filter: a removed driver's invitation still happened
+      // and still belongs to its cohort.
+      return prisma.fleetDriver.findMany({
+        where: { fleetId: fleet.id },
+        select: { invitedAt: true, acceptedAt: true },
+        orderBy: { invitedAt: 'asc' },
+      });
     },
 
     async create(record) {

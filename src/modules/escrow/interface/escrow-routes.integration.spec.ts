@@ -97,6 +97,38 @@ describe.skipIf(!dbAvailable)('escrow routes (integration)', () => {
     return chainDeliveryId;
   }
 
+  it('reports the missing settlement timestamp without modifying settled escrows', async () => {
+    const { accessToken } = await registerUser();
+    const email = createdEmails[createdEmails.length - 1];
+    const admin = await prisma.user.update({ where: { email }, data: { role: 'ADMIN' } });
+    expect(accessToken).toBeTruthy();
+    const token = signAccessToken({ sub: admin.id, role: 'ADMIN' });
+    const released = await seedEscrow();
+    const refunded = await seedEscrow();
+    const complete = await seedEscrow();
+    await prisma.escrow.update({ where: { chainDeliveryId: released }, data: { status: 'RELEASED' } });
+    await prisma.escrow.update({ where: { chainDeliveryId: refunded }, data: { status: 'REFUNDED' } });
+    await prisma.escrow.update({
+      where: { chainDeliveryId: complete },
+      data: { status: 'RELEASED', releasedAt: new Date() },
+    });
+    const where = { chainDeliveryId: { in: [released, refunded, complete] } };
+    const before = await prisma.escrow.findMany({ where, orderBy: { chainDeliveryId: 'asc' } });
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/escrow/missing-settlement-timestamps',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(response.statusCode).toBe(200);
+    const rows = response.json<SuccessBody<Array<{ chainDeliveryId: string; missingTimestamp: string }>>>().data;
+    expect(rows.filter((row) => where.chainDeliveryId.in.map(String).includes(row.chainDeliveryId)))
+      .toEqual([
+        { chainDeliveryId: released.toString(), missingTimestamp: 'releasedAt' },
+        { chainDeliveryId: refunded.toString(), missingTimestamp: 'refundedAt' },
+      ].sort((a, b) => a.chainDeliveryId.localeCompare(b.chainDeliveryId)));
+    expect(await prisma.escrow.findMany({ where, orderBy: { chainDeliveryId: 'asc' } })).toEqual(before);
+  });
+
   it('gets a single escrow by chain delivery id', async () => {
     const chainDeliveryId = await seedEscrow();
 
