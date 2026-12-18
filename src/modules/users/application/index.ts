@@ -30,3 +30,13 @@ export {
   type SetPrimaryWalletDeps,
   type SetPrimaryWalletInput,
 } from './set-primary-wallet.js';
+export {
+  createCreateRecipientAddressUseCase,
+  type CreateRecipientAddressDeps,
+  type CreateRecipientAddressInput,
+} from './create-recipient-address.js';
+export {
+  createListRecipientAddressesUseCase,
+  type ListRecipientAddressesDeps,
+  type ListRecipientAddressesInput,
+} from './list-recipient-addresses.js';

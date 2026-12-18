@@ -1,10 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok } from '../../../shared/http/index.js';
 import { UnauthorizedError } from '../../../shared/errors/index.js';
-import type { WalletAddressRecord } from '../domain/index.js';
+import type { RecipientAddressRecord, WalletAddressRecord } from '../domain/index.js';
 import type {
   createConfirmWalletLinkUseCase,
+  createCreateRecipientAddressUseCase,
   createGetMyProfileUseCase,
+  createListRecipientAddressesUseCase,
   createListWalletsUseCase,
   createRequestWalletLinkChallengeUseCase,
   createSetPrimaryWalletUseCase,
@@ -12,9 +14,12 @@ import type {
 } from '../application/index.js';
 import {
   confirmWalletBodySchema,
+  createRecipientBodySchema,
   emptyDataResponseSchema,
+  listRecipientsResponseSchema,
   listWalletsResponseSchema,
   profileResponseSchema,
+  recipientResponseSchema,
   requestChallengeBodySchema,
   requestChallengeResponseSchema,
   walletIdParamsSchema,
@@ -28,6 +33,8 @@ export interface UsersUseCases {
   listWallets: ReturnType<typeof createListWalletsUseCase>;
   unlinkWallet: ReturnType<typeof createUnlinkWalletUseCase>;
   setPrimaryWallet: ReturnType<typeof createSetPrimaryWalletUseCase>;
+  createRecipientAddress: ReturnType<typeof createCreateRecipientAddressUseCase>;
+  listRecipientAddresses: ReturnType<typeof createListRecipientAddressesUseCase>;
 }
 
 function serializeWallet(wallet: WalletAddressRecord) {
@@ -36,6 +43,15 @@ function serializeWallet(wallet: WalletAddressRecord) {
     address: wallet.address,
     isPrimary: wallet.isPrimary,
     verifiedAt: wallet.verifiedAt?.toISOString() ?? null,
+  };
+}
+
+function serializeRecipient(recipient: RecipientAddressRecord) {
+  return {
+    id: recipient.id,
+    label: recipient.label,
+    address: recipient.address,
+    createdAt: recipient.createdAt.toISOString(),
   };
 }
 
@@ -145,6 +161,34 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
           walletId: request.params.id,
         });
         void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.get(
+      '/users/me/recipients',
+      { preHandler: authenticate, schema: { response: { 200: listRecipientsResponseSchema } } },
+      async (request, reply) => {
+        const recipients = await useCases.listRecipientAddresses({
+          userId: requireUserId(request),
+        });
+        void reply.status(200).send(ok(recipients.map(serializeRecipient)));
+      },
+    );
+
+    // 409 CONFLICT if this address is already saved in the caller's address book
+    // (unique on userId + address, mapped by the shared Prisma error handler).
+    app.post(
+      '/users/me/recipients',
+      {
+        preHandler: authenticate,
+        schema: { body: createRecipientBodySchema, response: { 200: recipientResponseSchema } },
+      },
+      async (request, reply) => {
+        const recipient = await useCases.createRecipientAddress({
+          userId: requireUserId(request),
+          ...request.body,
+        });
+        void reply.status(200).send(ok(serializeRecipient(recipient)));
       },
     );
 
