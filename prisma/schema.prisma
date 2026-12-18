@@ -162,20 +162,63 @@ model User {
   /// doesn't force every signed-in user to re-authenticate.
   tokenVersion    Int       @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  /// Replacement address staged by an account email change. `email` stays
+  /// authoritative until the owner proves control of this address. Unique so
+  /// two accounts can never hold the same pending claim at once.
+  pendingEmail    String?   @unique @map("pending_email") @db.VarChar(254)
+
+  /// Set by self-service deactivation (`POST /auth/deactivate`). A
+  /// deactivated account cannot log in or refresh a session; the row is kept
+  /// (never deleted) so historical records stay attached to it. Non-null
+  /// means deactivated.
+  deactivatedAt   DateTime? @map("deactivated_at")
+
+  /// Private pickup origin prefilled into new shipments. Only ever returned
+  /// to the owner (`GET /users/me`); never exposed on public or counterparty
+  /// reads. Changing it does not touch existing `Delivery` rows, which carry
+  /// their own `origin` snapshot.
+  defaultOrigin   String?   @map("default_origin") @db.VarChar(200)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   wallets                  WalletAddress[]
+  walletLinkEvents         WalletLinkEvent[]
+  recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
   temporaryRoleGrants      TemporaryRoleGrant[]
+  loginLinkTokens          LoginLinkToken[]
+  recoveryCodes            RecoveryCode[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   auditLogs                AuditLog[]
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
-  raisedDisputes           Dispute[]
+  raisedDisputes           Dispute[]                @relation("DisputeRaiser")
+  assignedDisputes         Dispute[]                @relation("DisputeAssignee")
+  disputeReviewNotes       DisputeReviewNote[]
+  serviceCredentials       ServiceCredential[]
 
   @@map("users")
+}
+
+/// Admin-issued machine credential for backend integrations (issue #842).
+/// Scoped and expiring; individually revocable. Only the SHA-256 hash of the
+/// secret is persisted — the raw token is returned exactly once at issuance.
+model ServiceCredential {
+  id          String    @id @default(uuid())
+  name        String    @db.VarChar(100)
+  tokenHash   String    @unique @map("token_hash")
+  scopes      String[]
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String    @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([createdById])
+  @@map("service_credentials")
 }
 
 model RefreshToken {
@@ -184,6 +227,7 @@ model RefreshToken {
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
+  name      String?   @db.VarChar(100)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
@@ -193,6 +237,15 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+  @@map("login_link_tokens")
+  @@map("recovery_codes")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
 /// A Stellar address linked to a local account. A user may link more than
 /// one address (e.g. a personal wallet and a fleet treasury they control).
 model WalletAddress {
@@ -200,6 +253,7 @@ model WalletAddress {
   userId     String    @map("user_id")
   address    String    @unique
   isPrimary  Boolean   @default(false) @map("is_primary")
+  label      String?   @db.VarChar(64)
   verifiedAt DateTime? @map("verified_at")
   createdAt  DateTime  @default(now()) @map("created_at")
 
@@ -212,6 +266,48 @@ model WalletAddress {
   // can't express a partial (filtered) unique index, so it exists only in
   // that migration — do not "resolve drift" by dropping it.
   @@map("wallet_addresses")
+}
+
+enum WalletLinkAction {
+  LINKED
+  UNLINKED
+
+  @@map("wallet_link_action")
+}
+
+/// Append-only history of wallet link/unlink events. Deliberately has no FK
+/// to `wallet_addresses`: an unlink deletes the wallet row, and the event must
+/// remain visible after that row is gone.
+model WalletLinkEvent {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  walletId  String           @map("wallet_id")
+  address   String
+  action    WalletLinkAction
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("wallet_link_events")
+}
+
+// Private address book of destination wallets a user sends deliveries to.
+// Deliberately NOT a WalletAddress: no ownership proof, no verifiedAt, no
+// link to the account's wallets. Other users may save the same address.
+model RecipientAddress {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  label     String   @db.VarChar(64)
+  address   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, address])
+  @@map("recipient_addresses")
+}
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -312,19 +408,54 @@ model Dispute {
   /// `downloadEvidence`'s doc comment for why that `null` case is *not*
   /// treated as "fall back to current wallet ownership".
   raisedByUserId  String?       @map("raised_by_user_id")
+  /// Administrator currently reviewing this dispute (`null` when unassigned).
+  /// Changed only through the admin module's assign operation, which also
+  /// bumps `assignmentVersion` so concurrent reassignments can be detected.
+  assigneeId        String?   @map("assignee_id")
+  /// Optimistic-concurrency token for `assigneeId`: incremented on every
+  /// successful assignment change, and required to match on write.
+  assignmentVersion Int       @default(0) @map("assignment_version")
   resolvedBy      String?       @map("resolved_by")
   resolvedAt      DateTime?     @map("resolved_at")
   senderShareBps  Int?          @map("sender_share_bps")
+  /// Internal admin review deadline. Never exposed to dispute participants;
+  /// only the admin module reads or writes it.
+  reviewDueAt     DateTime?     @map("review_due_at")
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  delivery Delivery   @relation(fields: [chainDeliveryId], references: [chainDeliveryId])
-  evidence Evidence[]
-  raiser   User?      @relation(fields: [raisedByUserId], references: [id], onDelete: SetNull)
+  delivery    Delivery            @relation(fields: [chainDeliveryId], references: [chainDeliveryId])
+  evidence    Evidence[]
+  reviewNotes DisputeReviewNote[]
+  raiser      User?               @relation("DisputeRaiser", fields: [raisedByUserId], references: [id], onDelete: SetNull)
+  assignee    User?               @relation("DisputeAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 
   @@index([raisedByUserId])
   @@index([status, raisedAt, chainDeliveryId])
+  @@index([assigneeId, status, raisedAt, chainDeliveryId])
+  @@index([status, reviewDueAt])
   @@map("disputes")
+}
+
+/// Private administrator review notes on a dispute. Only the admin module
+/// reads or writes these rows; participant-facing dispute responses must not
+/// include them. `authorLabel` snapshots the author's email at write time so
+/// authorship survives the author's account being deleted (`authorId` is then
+/// set to null, matching `AuditLog`).
+model DisputeReviewNote {
+  id          String   @id @default(uuid())
+  disputeId   String   @map("dispute_id")
+  authorId    String?  @map("author_id")
+  authorLabel String   @map("author_label")
+  body        String   @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([disputeId, createdAt(sort: Desc)])
+  @@index([authorId])
+  @@map("dispute_review_notes")
 }
 
 /// Only the 32-byte hash is recorded on-chain (dispute_resolution_contract

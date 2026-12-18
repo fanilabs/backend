@@ -3,9 +3,14 @@ import type { PrismaClient } from '@prisma/client';
 import type { Worker } from 'bullmq';
 import { getConfig } from '../../shared/config/index.js';
 import { getSorobanClient } from '../../blockchain/soroban-client.js';
-import { createGetIndexerHealthUseCase, type ContractHealth } from './application/index.js';
+import {
+  createCountEventTopicFrequencyUseCase,
+  createGetIndexerHealthUseCase,
+  type ContractHealth,
+} from './application/index.js';
 import {
   createPrismaCheckpointRepository,
+  createPrismaEventTopicFrequencyReader,
   createSorobanEventSource,
 } from './infrastructure/index.js';
 import {
@@ -13,7 +18,7 @@ import {
   scheduleIndexerPolling,
   type TrackedContractConfig,
 } from './infrastructure/queue.js';
-import { createIndexerHealthRoutes } from './interface/routes.js';
+import { createIndexerHealthRoutes, createIndexerReportRoutes } from './interface/routes.js';
 
 /**
  * Indexer scope grows one module at a time (ROADMAP.md §5): all five
@@ -46,6 +51,17 @@ export function createIndexerHealthPlugin(prisma: PrismaClient): FastifyPluginAs
     trackedContracts: getTrackedContracts(),
     network: config.STELLAR_NETWORK,
     lagAlertThreshold: config.INDEXER_LAG_ALERT_LEDGERS,
+  });
+}
+
+/** Mounted under `/api/v1` in `src/app.ts`; ADMIN-only. */
+export function createIndexerReportPlugin(prisma: PrismaClient): FastifyPluginAsyncZod {
+  const config = getConfig();
+  return createIndexerReportRoutes({
+    countEventTopicFrequency: createCountEventTopicFrequencyUseCase({
+      eventTopicFrequencyReader: createPrismaEventTopicFrequencyReader(prisma),
+    }),
+    network: config.STELLAR_NETWORK,
   });
 }
 

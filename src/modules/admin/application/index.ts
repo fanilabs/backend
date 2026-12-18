@@ -23,8 +23,42 @@ export {
   type ExpireTemporaryRolesResult,
 } from './expire-temporary-roles.js';
 export {
+  createAssignDisputeUseCase,
+  type AssignDisputeDeps,
+  type AssignDisputeInput,
+} from './assign-dispute.js';
+export {
+  createSetDisputeReviewDueUseCase,
+  type SetDisputeReviewDueDeps,
+  type SetDisputeReviewDueInput,
+} from './set-dispute-review-due.js';
+export {
+  createPreviewUserRoleChangeUseCase,
+  type PreviewUserRoleChangeDeps,
+  type PreviewUserRoleChangeInput,
+  type UserRoleChangePreview,
+} from './preview-user-role-change.js';
+export {
+  createAddDisputeReviewNoteUseCase,
+  type AddDisputeReviewNoteDeps,
+  type AddDisputeReviewNoteInput,
+} from './add-dispute-review-note.js';
+export {
   createListAuditLogUseCase,
   type ListAuditLogDeps,
   type ListAuditLogInput,
   type ListAuditLogResult,
 } from './list-audit-log.js';
+export {
+  createListUnlinkedAuditActorsUseCase,
+  type ListUnlinkedAuditActorsDeps,
+  type ListUnlinkedAuditActorsInput,
+  type ListUnlinkedAuditActorsResult,
+} from './list-unlinked-audit-actors.js';
+export {
+  createListRegistrationVerificationLagUseCase,
+  type ListRegistrationVerificationLagDeps,
+  type ListRegistrationVerificationLagInput,
+  type ListRegistrationVerificationLagResult,
+  type RegistrationCohortLag,
+} from './list-registration-verification-lag.js';
