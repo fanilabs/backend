@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type { Notification, NotificationPreference } from '../domain/index.js';
 import type {
@@ -25,6 +26,24 @@ export interface NotificationsUseCases {
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
 }
+
+const notificationChannelSchema = z.enum(['EMAIL', 'SMS', 'PUSH']);
+
+const notificationDeliveryLatencyQuerySchema = z.object({
+  channel: notificationChannelSchema.optional(),
+});
+
+const notificationDeliveryLatencyResponseSchema = z.object({
+  channels: z.array(
+    z.object({
+      channel: notificationChannelSchema,
+      sampleSize: z.number().int().nonnegative(),
+      averageLatencyMs: z.number().nonnegative(),
+      minLatencyMs: z.number().nonnegative(),
+      maxLatencyMs: z.number().nonnegative(),
+    }),
+  ),
+});
 
 function serializeNotification(notification: Notification) {
   return {
@@ -98,6 +117,62 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
         void reply
           .status(200)
           .send(ok(items.map(serializeNotification), { limit: appliedLimit, nextCursor }));
+      },
+    );
+
+    app.get(
+      '/notifications/delivery-latency',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: notificationDeliveryLatencyQuerySchema,
+          response: { 200: notificationDeliveryLatencyResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { channel } = request.query;
+        const { items } = await useCases.listNotifications({
+          userId: requireUser(request).id,
+          status: 'SENT',
+          ...(channel !== undefined && { channel }),
+          limit: 1000,
+        });
+
+        const buckets = new Map<
+          Notification['channel'],
+          { sampleSize: number; totalMs: number; minMs: number; maxMs: number }
+        >();
+
+        for (const notification of items) {
+          if (notification.status !== 'SENT' || notification.sentAt === null) continue;
+          const latencyMs = notification.sentAt.getTime() - notification.createdAt.getTime();
+          if (latencyMs < 0) continue;
+          const bucket = buckets.get(notification.channel);
+          if (bucket) {
+            bucket.sampleSize += 1;
+            bucket.totalMs += latencyMs;
+            bucket.minMs = Math.min(bucket.minMs, latencyMs);
+            bucket.maxMs = Math.max(bucket.maxMs, latencyMs);
+          } else {
+            buckets.set(notification.channel, {
+              sampleSize: 1,
+              totalMs: latencyMs,
+              minMs: latencyMs,
+              maxMs: latencyMs,
+            });
+          }
+        }
+
+        const channels = [...buckets.entries()].map(([bucketChannel, bucket]) => ({
+          channel: bucketChannel,
+          sampleSize: bucket.sampleSize,
+          averageLatencyMs: bucket.totalMs / bucket.sampleSize,
+          minLatencyMs: bucket.minMs,
+          maxLatencyMs: bucket.maxMs,
+        }));
+
+        void reply.status(200).send(ok({ channels }));
       },
     );
 
