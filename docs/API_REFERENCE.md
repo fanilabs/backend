@@ -333,6 +333,21 @@ All `/api/v1/admin/*` routes require `ADMIN`. The preview returns the same error
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v1/admin/registrations/verification-lag` | Requires `ADMIN`. Registration verification lag per signup cohort — see below |
+| `GET` | `/api/v1/admin/audit-log/activity-by-day` | Requires `ADMIN`. Audit-log entries counted per UTC day over a bounded window — see below |
+
+`GET /api/v1/admin/audit-log/activity-by-day` takes two required query parameters, `from` and `to`, each a `YYYY-MM-DD` UTC calendar date. The window is `[from, to)`: `from` is included and `to` is excluded. `from` must be before `to`, and the window may span at most 90 days. Any other input returns `400 VALIDATION_ERROR`, including malformed dates, dates that are not real calendar days, and windows that break these bounds. `401` without a valid token and `403` for non-admin callers.
+
+The response's `data` array has one entry per UTC day in the window, oldest first, including days with zero audit-log entries:
+
+```json
+{
+  "data": [
+    { "day": "2026-01-01", "count": 12 },
+    { "day": "2026-01-02", "count": 0 },
+    { "day": "2026-01-03", "count": 4 }
+  ]
+}
+```
 
 `GET /api/v1/admin/registrations/verification-lag` takes one optional query parameter, `days` (integer 1–365, default 30). Any other value returns `400 VALIDATION_ERROR`. The window is the trailing `days` days ending now.
 

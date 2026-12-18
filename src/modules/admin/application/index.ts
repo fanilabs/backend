@@ -62,3 +62,9 @@ export {
   type ListRegistrationVerificationLagResult,
   type RegistrationCohortLag,
 } from './list-registration-verification-lag.js';
+export {
+  createCountAuditActionsByDayUseCase,
+  type CountAuditActionsByDayDeps,
+  type CountAuditActionsByDayInput,
+  type AuditActionDayCount,
+} from './count-audit-actions-by-day.js';
