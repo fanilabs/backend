@@ -32,10 +32,46 @@ export interface RefreshTokenRepository {
     userId: string;
     tokenHash: string;
     expiresAt: Date;
+    name?: string | null;
   }): Promise<RefreshTokenRecord>;
   findByTokenHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
+  /** Unrevoked refresh tokens for the user that have not yet expired as of `now`. */
+  listActiveForUser(userId: string, now: Date): Promise<RefreshTokenRecord[]>;
   revoke(id: string): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
+  /** Revokes every active token for `userId` except `keepId`; resolves to how many were revoked. */
+  revokeOtherSessionsForUser(userId: string, keepId: string): Promise<number>;
+}
+
+export interface RecoveryCodeRepository {
+  /**
+   * Atomically replaces every recovery code for the user with the given
+   * hashes. Older codes — used or not — are deleted in the same transaction,
+   * so regeneration invalidates them all.
+   */
+  replaceAllForUser(userId: string, codeHashes: string[]): Promise<void>;
+  /**
+   * Atomically marks the code as used. Resolves `true` only for the one caller
+   * that flips an unused code for this user; any later or concurrent attempt
+   * resolves `false`.
+   */
+  consume(userId: string, codeHash: string): Promise<boolean>;
+}
+
+/**
+ * Generates recovery codes and hashes them for storage. Plaintext codes
+ * are only ever returned to the caller once; `hash` must normalise the input
+ * the same way on every call so a code entered with or without separators
+ * still matches.
+ */
+export interface RecoveryCodeGenerator {
+  generate(count: number): string[];
+  hash(code: string): string;
+}
+
+export interface SignInEventRepository {
+  /** Records a successful sign-in and prunes the user's history to its bound. */
+  record(input: { userId: string }): Promise<void>;
 }
 
 export interface PasswordHasher {
@@ -87,6 +123,8 @@ export interface TokenService {
 export interface Mailer {
   sendVerificationEmail(to: string, token: string): Promise<void>;
   sendPasswordResetEmail(to: string, token: string): Promise<void>;
+  /** Confirms a committed password replacement to the account mailbox. */
+  sendPasswordChangedEmail(to: string): Promise<void>;
 }
 
 export interface Clock {

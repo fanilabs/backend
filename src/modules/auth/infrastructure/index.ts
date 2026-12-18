@@ -5,3 +5,5 @@ export { createSmtpMailer } from './smtp-mailer.js';
 export { selectMailer } from './select-mailer.js';
 export { createPrismaUserRepository } from './prisma-user-repository.js';
 export { createPrismaRefreshTokenRepository } from './prisma-refresh-token-repository.js';
+export { createPrismaRecoveryCodeRepository } from './prisma-recovery-code-repository.js';
+export { createRecoveryCodeGenerator } from './recovery-code-generator.js';

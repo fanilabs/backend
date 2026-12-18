@@ -2,6 +2,8 @@ export type { User, UserRole, RefreshTokenRecord } from './entities.js';
 export type {
   UserRepository,
   RefreshTokenRepository,
+  RecoveryCodeRepository,
+  RecoveryCodeGenerator,
   PasswordHasher,
   TokenService,
   IssuedRefreshToken,

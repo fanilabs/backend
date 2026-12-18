@@ -276,3 +276,38 @@ export interface DisputeTransactionBuilder {
 }
 
 
+
+/** One resolved-or-open case as seen by the resolver-outcomes report. */
+export interface ResolutionOutcomeRecord {
+  status: DisputeStatus;
+  /** `null` only for a case that was never resolved by an account. */
+  resolvedBy: string | null;
+  /** `null` when no confirmed or proposed share is recorded for the case. */
+  senderShareBps: number | null;
+}
+
+/**
+ * Read-only port for the admin resolver-outcomes report (#778). Returns
+ * every dispute that has a `resolvedBy` account. Filtering out open cases
+ * happens in the application layer so the rule stays unit-testable.
+ */
+export interface ResolutionOutcomeReader {
+  listResolutionOutcomes(): Promise<ResolutionOutcomeRecord[]>;
+}
+
+/** One evidence row that carries a given hash, with its owning case. A case
+ * with the same hash on several rows appears once per row here. */
+export interface EvidenceHashOccurrence {
+  disputeId: string;
+  chainDeliveryId: bigint;
+  status: DisputeStatus;
+}
+
+/**
+ * Read-only port for the admin evidence-reuse lookup (#780). Returns every
+ * evidence row with the given hash. Collapsing rows into distinct cases
+ * happens in the application layer.
+ */
+export interface EvidenceHashIndex {
+  findOccurrencesByHash(hash: string): Promise<EvidenceHashOccurrence[]>;
+}

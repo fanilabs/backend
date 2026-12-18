@@ -162,11 +162,18 @@ model User {
   /// doesn't force every signed-in user to re-authenticate.
   tokenVersion    Int       @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  /// Private pickup origin prefilled into new shipments. Only ever returned
+  /// to the owner (`GET /users/me`); never exposed on public or counterparty
+  /// reads. Changing it does not touch existing `Delivery` rows, which carry
+  /// their own `origin` snapshot.
+  defaultOrigin   String?   @map("default_origin") @db.VarChar(200)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   wallets                  WalletAddress[]
+  recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
+  recoveryCodes            RecoveryCode[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   auditLogs                AuditLog[]
@@ -183,6 +190,7 @@ model RefreshToken {
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
+  name      String?   @db.VarChar(100)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
@@ -192,6 +200,23 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+/// A single-use account recovery code. Only the SHA-256 hash is stored; the
+/// plaintext is returned once, at generation time. Regenerating a set deletes
+/// every row for the user, so older codes stop matching anything.
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  codeHash  String    @unique @map("code_hash")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
 /// A Stellar address linked to a local account. A user may link more than
 /// one address (e.g. a personal wallet and a fleet treasury they control).
 model WalletAddress {
@@ -199,6 +224,7 @@ model WalletAddress {
   userId     String    @map("user_id")
   address    String    @unique
   isPrimary  Boolean   @default(false) @map("is_primary")
+  label      String?   @db.VarChar(64)
   verifiedAt DateTime? @map("verified_at")
   createdAt  DateTime  @default(now()) @map("created_at")
 
@@ -211,6 +237,23 @@ model WalletAddress {
   // can't express a partial (filtered) unique index, so it exists only in
   // that migration — do not "resolve drift" by dropping it.
   @@map("wallet_addresses")
+}
+
+// Private address book of destination wallets a user sends deliveries to.
+// Deliberately NOT a WalletAddress: no ownership proof, no verifiedAt, no
+// link to the account's wallets. Other users may save the same address.
+model RecipientAddress {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  label     String   @db.VarChar(64)
+  address   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, address])
+  @@map("recipient_addresses")
 }
 
 // ─────────────────────────────────────────────────────────────────────────

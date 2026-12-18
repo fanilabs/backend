@@ -4,18 +4,25 @@ import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
   createLoginUseCase,
+  createListSessionsUseCase,
   createLogoutUseCase,
   createRefreshSessionUseCase,
+  createRegenerateRecoveryCodesUseCase,
   createRegisterUserUseCase,
+  createRenameSessionUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
+  createRevokeOtherSessionsUseCase,
   createVerifyEmailUseCase,
 } from './application/index.js';
 import {
   createBcryptPasswordHasher,
   createJwtTokenService,
+  createPrismaRecoveryCodeRepository,
   createPrismaRefreshTokenRepository,
+  createPrismaSignInEventRepository,
   createPrismaUserRepository,
+  createRecoveryCodeGenerator,
   selectMailer,
 } from './infrastructure/index.js';
 import { createAuthRoutes } from './interface/routes.js';
@@ -31,6 +38,8 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const config = getConfig();
   const userRepository = createPrismaUserRepository(prisma);
   const refreshTokenRepository = createPrismaRefreshTokenRepository(prisma);
+  const recoveryCodeRepository = createPrismaRecoveryCodeRepository(prisma);
+  const recoveryCodeGenerator = createRecoveryCodeGenerator();
   const passwordHasher = createBcryptPasswordHasher();
   const tokenService = createJwtTokenService();
   // Selects the configured provider: `logger` in dev/test, the real
@@ -50,6 +59,7 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+      signInEventRepository,
     }),
     refreshSession: createRefreshSessionUseCase({
       userRepository,
@@ -58,6 +68,11 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       clock: { now: () => new Date() },
     }),
     logout: createLogoutUseCase({ refreshTokenRepository, tokenService }),
+    revokeOtherSessions: createRevokeOtherSessionsUseCase({
+      refreshTokenRepository,
+      tokenService,
+      clock: { now: () => new Date() },
+    }),
     verifyEmail: createVerifyEmailUseCase({ userRepository, tokenService }),
     requestPasswordReset: createRequestPasswordResetUseCase({
       userRepository,
@@ -69,6 +84,11 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       passwordHasher,
       tokenService,
       refreshTokenRepository,
+      mailer,
+    }),
+    regenerateRecoveryCodes: createRegenerateRecoveryCodesUseCase({
+      recoveryCodeRepository,
+      recoveryCodeGenerator,
     }),
   };
 

@@ -12,6 +12,12 @@ export {
 } from './refresh-session.js';
 export { createLogoutUseCase, type LogoutDeps, type LogoutInput } from './logout.js';
 export {
+  createRevokeOtherSessionsUseCase,
+  type RevokeOtherSessionsDeps,
+  type RevokeOtherSessionsInput,
+  type RevokeOtherSessionsResult,
+} from './revoke-other-sessions.js';
+export {
   createVerifyEmailUseCase,
   type VerifyEmailDeps,
   type VerifyEmailInput,
@@ -21,6 +27,13 @@ export {
   type RequestPasswordResetDeps,
   type RequestPasswordResetInput,
 } from './request-password-reset.js';
+export {
+  createRegenerateRecoveryCodesUseCase,
+  RECOVERY_CODE_COUNT,
+  type RegenerateRecoveryCodesDeps,
+  type RegenerateRecoveryCodesInput,
+  type RegenerateRecoveryCodesResult,
+} from './regenerate-recovery-codes.js';
 export {
   createResetPasswordUseCase,
   type ResetPasswordDeps,

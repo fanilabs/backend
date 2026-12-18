@@ -1,11 +1,11 @@
-import type {
-  DeliveryParticipationCounts,
-  UserRecord,
-  WalletAddressRecord,
-} from './entities.js';
+import type { RecipientAddressRecord, UserRecord, WalletAddressRecord } from './entities.js';
 
 export interface UserReader {
   findById(id: string): Promise<UserRecord | null>;
+}
+
+export interface UserPreferencesRepository {
+  setDefaultOrigin(userId: string, origin: string | null): Promise<void>;
 }
 
 export interface WalletAddressRepository {
@@ -19,7 +19,22 @@ export interface WalletAddressRepository {
     verifiedAt: Date;
   }): Promise<WalletAddressRecord>;
   remove(id: string): Promise<void>;
+  setLabel(userId: string, walletId: string, label: string | null): Promise<WalletAddressRecord | null>;
   setPrimary(userId: string, walletId: string): Promise<WalletAddressRecord>;
+}
+
+/**
+ * Persistence for the private recipient address book. Duplicate
+ * (userId, address) pairs are rejected by the database unique constraint
+ * and surface as a 409 through the shared Prisma error mapping.
+ */
+export interface RecipientAddressRepository {
+  findByUserId(userId: string): Promise<RecipientAddressRecord[]>;
+  create(input: {
+    userId: string;
+    label: string;
+    address: string;
+  }): Promise<RecipientAddressRecord>;
 }
 
 export interface VerifiedChallenge {
@@ -50,10 +65,10 @@ export interface SignatureVerifier {
 }
 
 /**
- * Read-only view of the deliveries read model (written by the deliveries
- * module's event sync). Counts deliveries in which any of the given Stellar
- * addresses holds each role; a delivery counts once per role it matches.
+ * Emits the account security notice for a wallet that was just linked. Only
+ * called after the `wallet_addresses` row has been created — never for an
+ * idempotent re-confirm, a replayed challenge, or a failed confirmation.
  */
-export interface DeliveryParticipationReader {
-  countByRole(addresses: string[]): Promise<DeliveryParticipationCounts>;
+export interface WalletLinkNotifier {
+  notifyWalletLinked(input: { userId: string; address: string; linkedAt: Date }): Promise<void>;
 }

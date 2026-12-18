@@ -1,16 +1,18 @@
 export type {
-  DeliveryParticipationCounts,
+  RecipientAddressRecord,
   UserRecord,
   UserRole,
   WalletAddressRecord,
 } from './entities.js';
 export type {
+  RecipientAddressRepository,
   UserReader,
+  UserPreferencesRepository,
   WalletAddressRepository,
   ChallengeService,
   VerifiedChallenge,
   SignatureVerifier,
-  DeliveryParticipationReader,
+  WalletLinkNotifier,
 } from './ports.js';
 export {
   UserNotFoundError,
