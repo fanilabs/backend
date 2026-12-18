@@ -182,6 +182,7 @@ model User {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   wallets                  WalletAddress[]
+  walletLinkEvents         WalletLinkEvent[]
   recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
   loginLinkTokens          LoginLinkToken[]
@@ -264,6 +265,30 @@ model WalletAddress {
   @@map("wallet_addresses")
 }
 
+enum WalletLinkAction {
+  LINKED
+  UNLINKED
+
+  @@map("wallet_link_action")
+}
+
+/// Append-only history of wallet link/unlink events. Deliberately has no FK
+/// to `wallet_addresses`: an unlink deletes the wallet row, and the event must
+/// remain visible after that row is gone.
+model WalletLinkEvent {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  walletId  String           @map("wallet_id")
+  address   String
+  action    WalletLinkAction
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("wallet_link_events")
+}
+
 // Private address book of destination wallets a user sends deliveries to.
 // Deliberately NOT a WalletAddress: no ownership proof, no verifiedAt, no
 // link to the account's wallets. Other users may save the same address.
@@ -279,6 +304,7 @@ model RecipientAddress {
 
   @@unique([userId, address])
   @@map("recipient_addresses")
+}
 }
 
 // ─────────────────────────────────────────────────────────────────────────

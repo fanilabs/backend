@@ -57,6 +57,18 @@ export const walletLabelBodySchema = z.object({ label: z.string().max(64).nullab
 
 export const walletIdParamsSchema = z.object({ id: z.string().uuid() });
 
+export const walletLinkHistoryResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string().uuid(),
+      walletId: z.string().uuid(),
+      address: z.string(),
+      action: z.enum(['LINKED', 'UNLINKED']),
+      occurredAt: z.string().datetime(),
+    }),
+  ),
+});
+
 export const emptyDataResponseSchema = z.object({ data: z.object({}) });
 
 /**
