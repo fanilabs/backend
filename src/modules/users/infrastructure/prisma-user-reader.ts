@@ -6,7 +6,14 @@ export function createPrismaUserReader(prisma: PrismaClient): UserReader {
     async findById(id) {
       return prisma.user.findUnique({
         where: { id },
-        select: { id: true, email: true, role: true, emailVerifiedAt: true, createdAt: true },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          emailVerifiedAt: true,
+          defaultOrigin: true,
+          createdAt: true,
+        },
       });
     },
   };

@@ -4,6 +4,7 @@ export type {
   DisputeReviewItem,
   DisputeReviewNote,
   DisputeStatus,
+  RegistrationVerificationRecord,
   UserRole,
 } from './entities.js';
 export type {
@@ -16,6 +17,7 @@ export type {
   DisputeReviewReader,
   ListAuditLogFilter,
   RecordAuditLogInput,
+  RegistrationVerificationReader,
   SessionRevoker,
   UserRoleRepository,
 } from './ports.js';

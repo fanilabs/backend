@@ -3,6 +3,7 @@ import type {
   AuditLogEntry,
   DisputeReviewItem,
   DisputeReviewNote,
+  RegistrationVerificationRecord,
   UserRole,
 } from './entities.js';
 
@@ -92,6 +93,15 @@ export interface AuditLogRepository {
   record(input: RecordAuditLogInput): Promise<void>;
   list(filter: ListAuditLogFilter): Promise<AuditLogEntry[]>;
   count(filter: ListAuditLogFilter): Promise<number>;
+}
+
+/**
+ * Reads signup and email-verification timestamps for accounts created at or
+ * after `since`, for the registration verification-lag report. Returns raw
+ * per-account rows; cohorting and aggregation happen in the use case.
+ */
+export interface RegistrationVerificationReader {
+  listRegisteredSince(since: Date): Promise<RegistrationVerificationRecord[]>;
 }
 
 /**

@@ -20,3 +20,10 @@ export {
   type ListAuditLogInput,
   type ListAuditLogResult,
 } from './list-audit-log.js';
+export {
+  createListRegistrationVerificationLagUseCase,
+  type ListRegistrationVerificationLagDeps,
+  type ListRegistrationVerificationLagInput,
+  type ListRegistrationVerificationLagResult,
+  type RegistrationCohortLag,
+} from './list-registration-verification-lag.js';
