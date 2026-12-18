@@ -22,6 +22,52 @@ export interface ReputationUseCases {
   buildTransactions: ReturnType<typeof createBuildReputationTransactionsUseCases>;
 }
 
+const SCORE_BUCKET_SIZE = 10;
+const SCORE_BUCKET_COUNT = 100 / SCORE_BUCKET_SIZE;
+
+export interface ScoreBucket {
+  min: number;
+  max: number;
+  count: number;
+}
+
+export interface TierScoreDistribution {
+  tier: DriverProfile['tier'];
+  total: number;
+  buckets: ScoreBucket[];
+}
+
+/**
+ * Bucket reputation scores into half-open intervals [min, max) so a score on a
+ * boundary is counted in exactly one bucket. The final bucket is inclusive of
+ * the maximum score (100).
+ */
+export function bucketScoresByTier(profiles: DriverProfile[]): TierScoreDistribution[] {
+  const byTier = new Map<DriverProfile['tier'], number[]>();
+  for (const profile of profiles) {
+    const scores = byTier.get(profile.tier) ?? [];
+    scores.push(profile.reputationScore);
+    byTier.set(profile.tier, scores);
+  }
+
+  const distributions: TierScoreDistribution[] = [];
+  for (const [tier, scores] of byTier) {
+    const buckets: ScoreBucket[] = [];
+    for (let i = 0; i < SCORE_BUCKET_COUNT; i += 1) {
+      const min = i * SCORE_BUCKET_SIZE;
+      const max = min + SCORE_BUCKET_SIZE;
+      const isLast = i === SCORE_BUCKET_COUNT - 1;
+      const count = scores.filter((score) =>
+        isLast ? score >= min && score <= max : score >= min && score < max,
+      ).length;
+      buckets.push({ min, max, count });
+    }
+    distributions.push({ tier, total: scores.length, buckets });
+  }
+
+  return distributions;
+}
+
 function serializeDriverProfile(profile: DriverProfile) {
   return {
     id: profile.id,
@@ -53,6 +99,20 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       async (request, reply) => {
         const profile = await useCases.getDriverProfile({ address: request.params.address });
         void reply.status(200).send(ok(serializeDriverProfile(profile)));
+      },
+    );
+
+    app.get(
+      '/drivers/reputation/distribution',
+      {
+        schema: {
+          response: { 200: getDriverProfileResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const page = await useCases.listDriverProfiles({ limit: 1000 });
+        const distribution = bucketScoresByTier(page.items);
+        void reply.status(200).send(ok({ distribution }));
       },
     );
 
