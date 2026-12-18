@@ -217,6 +217,9 @@ export function createFakeTokenService(): TokenService {
       }
       return { userId: decoded.payload.sub };
     },
+    issueLoginLinkToken() {
+      return encodeFakeToken('login', { jti: randomUUID() });
+    },
     issuePasswordResetToken(user) {
       return encodeFakeToken('reset', { sub: user.id, pwFingerprint: user.passwordHash });
     },
@@ -242,13 +245,13 @@ export function createFakeTokenService(): TokenService {
 
 export function createFakeMailer(): Mailer & {
   sent: Array<{
-    kind: 'verification' | 'password-reset' | 'password-changed';
+    kind: 'verification' | 'password-reset' | 'login-link' | 'password-changed';
     to: string;
     token?: string;
   }>;
 } {
   const sent: Array<{
-    kind: 'verification' | 'password-reset' | 'password-changed';
+    kind: 'verification' | 'password-reset' | 'login-link' | 'password-changed';
     to: string;
     token?: string;
   }> = [];
@@ -259,6 +262,9 @@ export function createFakeMailer(): Mailer & {
     },
     async sendPasswordResetEmail(to, token) {
       sent.push({ kind: 'password-reset', to, token });
+    },
+    async sendLoginLinkEmail(to, token) {
+      sent.push({ kind: 'login-link', to, token });
     },
     async sendPasswordChangedEmail(to) {
       sent.push({ kind: 'password-changed', to });

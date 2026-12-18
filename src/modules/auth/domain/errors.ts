@@ -35,6 +35,12 @@ export class InvalidPasswordResetTokenError extends UnauthorizedError {
   }
 }
 
+export class InvalidLoginLinkError extends UnauthorizedError {
+  constructor() {
+    super('Login link is invalid, expired, or has already been used');
+  }
+}
+
 export class UserNotFoundError extends NotFoundError {
   constructor() {
     super('User not found');
