@@ -314,6 +314,9 @@ model Dispute {
   resolvedBy      String?       @map("resolved_by")
   resolvedAt      DateTime?     @map("resolved_at")
   senderShareBps  Int?          @map("sender_share_bps")
+  /// Internal admin review deadline. Never exposed to dispute participants;
+  /// only the admin module reads or writes it.
+  reviewDueAt     DateTime?     @map("review_due_at")
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
@@ -323,6 +326,7 @@ model Dispute {
 
   @@index([raisedByUserId])
   @@index([status, raisedAt, chainDeliveryId])
+  @@index([status, reviewDueAt])
   @@map("disputes")
 }
 

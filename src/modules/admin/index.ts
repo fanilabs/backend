@@ -3,9 +3,11 @@ import type { PrismaClient } from '@prisma/client';
 import {
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
+  createSetDisputeReviewDueUseCase,
   createUpdateUserRoleUseCase,
 } from './application/index.js';
 import {
+  createPrismaAdminDisputeUnitOfWork,
   createPrismaAdminUnitOfWork,
   createPrismaAuditLogRepository,
   createPrismaDisputeReviewReader,
@@ -21,9 +23,11 @@ export function createAdminModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const disputeReviewReader = createPrismaDisputeReviewReader(prisma);
   const auditLogRepository = createPrismaAuditLogRepository(prisma);
   const unitOfWork = createPrismaAdminUnitOfWork(prisma);
+  const disputeUnitOfWork = createPrismaAdminDisputeUnitOfWork(prisma);
 
   const useCases = {
     listOpenDisputes: createListOpenDisputesUseCase({ disputeReviewReader }),
+    setDisputeReviewDue: createSetDisputeReviewDueUseCase({ unitOfWork: disputeUnitOfWork }),
     updateUserRole: createUpdateUserRoleUseCase({
       unitOfWork,
       // #369: role changes must evict the shared auth guard's cached

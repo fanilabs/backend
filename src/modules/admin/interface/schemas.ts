@@ -23,25 +23,47 @@ const disputeCursor = z
     { message: 'Invalid dispute cursor' },
   );
 
+const chainDeliveryIdParam = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,18})$/)
+  .refine((id) => BigInt(id) <= 9_223_372_036_854_775_807n, {
+    message: 'Invalid chain delivery id',
+  });
+
+const disputeReviewItem = z.object({
+  chainDeliveryId: z.string(),
+  status: disputeStatus,
+  raisedBy: z.string().max(255),
+  raisedAt: z.string().datetime(),
+  evidenceCount: z.number().int(),
+  /** Internal admin review deadline (ISO-8601 UTC), `null` when unset. */
+  reviewDueAt: z.string().datetime().nullable(),
+});
+
 export const listOpenDisputesQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).optional(),
   after: disputeCursor.optional(),
+  /** `true` = only open disputes whose review due time has passed. Closed
+   * disputes never appear here, whatever their deadline. */
+  overdue: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
 });
 export const listOpenDisputesResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      chainDeliveryId: z.string(),
-      status: disputeStatus,
-      raisedBy: z.string().max(255),
-      raisedAt: z.string().datetime(),
-      evidenceCount: z.number().int(),
-    }),
-  ),
+  data: z.array(disputeReviewItem),
   meta: z.object({
     limit: z.number().int(),
     nextCursor: z.string().nullable(),
   }),
 });
+
+export const disputeReviewDueParamsSchema = z.object({ chainDeliveryId: chainDeliveryIdParam });
+/** `reviewDueAt: null` clears the deadline. */
+export const setDisputeReviewDueBodySchema = z.object({
+  reviewDueAt: z.string().datetime().nullable(),
+});
+export const setDisputeReviewDueResponseSchema = z.object({ data: disputeReviewItem });
 
 export const userIdParamsSchema = z.object({ id: z.string().uuid() });
 

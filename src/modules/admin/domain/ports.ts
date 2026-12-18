@@ -15,7 +15,34 @@ export interface DisputeReviewReader {
   listOpenDisputes(filter: {
     limit: number;
     after?: { raisedAt: Date; chainDeliveryId: bigint };
+    /** When set, only disputes whose review due time is strictly before this instant. */
+    overdueBefore?: Date;
   }): Promise<DisputeReviewItem[]>;
+}
+
+/**
+ * Reads and writes the internal review deadline on a single dispute. Used
+ * only inside `AdminDisputeUnitOfWork`, so the deadline write and its
+ * audit-log entry commit together.
+ */
+export interface DisputeReviewDeadlineRepository {
+  findReviewItem(chainDeliveryId: bigint): Promise<DisputeReviewItem | null>;
+  setReviewDueAt(chainDeliveryId: bigint, reviewDueAt: Date | null): Promise<void>;
+}
+
+export interface AdminDisputeTransactionScope {
+  disputeReviewDeadlineRepository: DisputeReviewDeadlineRepository;
+  userRoleRepository: UserRoleRepository;
+  auditLogRepository: AuditLogRepository;
+}
+
+/**
+ * Separate from `AdminUnitOfWork` so the deadline path does not widen the
+ * scope the role-change use case and its spec already build. Same atomicity
+ * guarantee as `AdminUnitOfWork` (#276).
+ */
+export interface AdminDisputeUnitOfWork {
+  run<T>(work: (scope: AdminDisputeTransactionScope) => Promise<T>): Promise<T>;
 }
 
 /**
