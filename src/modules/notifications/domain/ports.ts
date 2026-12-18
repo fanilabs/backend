@@ -45,10 +45,30 @@ export interface ListNotificationsFilter {
  * reacting to *other* modules' on-chain events, then mutated by
  * `sendNotification` as delivery is attempted.
  */
+/** One bucket of `NotificationRepository.countByAttemptsAndStatus`: how many
+ * of a user's rows finished in `status` after exactly `attempts` delivery
+ * attempts. Zero-attempt rows (never picked up by a sender) are their own bucket. */
+export interface NotificationAttemptGroup {
+  attempts: number;
+  status: NotificationStatus;
+  count: number;
+}
+
+export interface NotificationAttemptDistributionFilter {
+  /** When supplied, only rows from this channel are counted. */
+  channel?: NotificationChannel;
+}
+
 export interface NotificationRepository {
   create(input: CreateNotificationInput): Promise<Notification>;
   findById(id: string): Promise<Notification | null>;
   listByUserId(userId: string, filter: ListNotificationsFilter): Promise<Notification[]>;
+  /** Groups the user's rows by `(attempts, status)`. Only buckets with at
+   * least one row are returned; the zero-attempt bucket is included like any other. */
+  countByAttemptsAndStatus(
+    userId: string,
+    filter: NotificationAttemptDistributionFilter,
+  ): Promise<NotificationAttemptGroup[]>;
   markAllRead(userId: string): Promise<number>;
   markSent(id: string, sentAt: Date): Promise<void>;
   markFailed(id: string, reason?: string): Promise<void>;

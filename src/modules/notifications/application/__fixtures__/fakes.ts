@@ -70,6 +70,20 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
 
       return results.slice(0, filter.limit);
     },
+    async countByAttemptsAndStatus(userId, filter) {
+      const counts = new Map<string, { attempts: number; status: Notification['status']; count: number }>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId) continue;
+        if (filter.channel !== undefined && n.channel !== filter.channel) continue;
+        const key = `${n.attempts}:${n.status}`;
+        const existing = counts.get(key);
+        if (existing) existing.count += 1;
+        else counts.set(key, { attempts: n.attempts, status: n.status, count: 1 });
+      }
+      return [...counts.values()].sort(
+        (a, b) => a.attempts - b.attempts || a.status.localeCompare(b.status),
+      );
+    },
     async markAllRead(userId) {
       const readAt = new Date();
       let count = 0;

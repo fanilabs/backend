@@ -82,6 +82,29 @@ export const listNotificationsResponseSchema = z.object({
   }),
 });
 
+/**
+ * GET /notifications/attempt-distribution query. `channel` mirrors the list
+ * endpoint's filter; any other value fails validation with `400 VALIDATION_ERROR`.
+ */
+export const notificationAttemptDistributionQuerySchema = z.object({
+  channel: notificationChannel.optional(),
+});
+
+/**
+ * One `(attempts, status)` bucket. `attempts` is the number of delivery
+ * attempts recorded on the row (0 = never attempted); `status` is its current
+ * status. Buckets with no rows are omitted.
+ */
+export const notificationAttemptDistributionResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      attempts: z.number().int().nonnegative(),
+      status: notificationStatus,
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
 export const notificationIdParamsSchema = z.object({ id: z.string().uuid() });
 export const getNotificationResponseSchema = z.object({ data: notificationDto });
 export const markNotificationsReadResponseSchema = z.object({

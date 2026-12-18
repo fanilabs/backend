@@ -88,5 +88,22 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
         data: { status: 'FAILED', failureReason: reason ?? null, attempts: { increment: 1 } },
       });
     },
+
+    async countByAttemptsAndStatus(userId, filter) {
+      const grouped = await prisma.notification.groupBy({
+        by: ['attempts', 'status'],
+        where: {
+          userId,
+          ...(filter.channel !== undefined && { channel: filter.channel }),
+        },
+        _count: { _all: true },
+        orderBy: [{ attempts: 'asc' }, { status: 'asc' }],
+      });
+      return grouped.map((row) => ({
+        attempts: row.attempts,
+        status: row.status,
+        count: row._count._all,
+      }));
+    },
   };
 }

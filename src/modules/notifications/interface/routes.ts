@@ -6,6 +6,7 @@ import type {
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createNotificationAttemptDistributionUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from '../application/index.js';
 import {
@@ -13,6 +14,8 @@ import {
   listNotificationsQuerySchema,
   listNotificationsResponseSchema,
   markNotificationsReadResponseSchema,
+  notificationAttemptDistributionQuerySchema,
+  notificationAttemptDistributionResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
   updateNotificationPreferencesBodySchema,
@@ -21,6 +24,9 @@ import {
 export interface NotificationsUseCases {
   listNotifications: ReturnType<typeof createListNotificationsUseCase>;
   getNotification: ReturnType<typeof createGetNotificationUseCase>;
+  getNotificationAttemptDistribution: ReturnType<
+    typeof createNotificationAttemptDistributionUseCase
+  >;
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
@@ -117,6 +123,26 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           notificationId: request.params.id,
         });
         void reply.status(200).send(ok(serializeNotification(notification)));
+      },
+    );
+
+    app.get(
+      '/notifications/attempt-distribution',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: notificationAttemptDistributionQuerySchema,
+          response: { 200: notificationAttemptDistributionResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { channel } = request.query;
+        const groups = await useCases.getNotificationAttemptDistribution({
+          userId: requireUser(request).id,
+          ...(channel !== undefined && { channel }),
+        });
+        void reply.status(200).send(ok(groups));
       },
     );
 
