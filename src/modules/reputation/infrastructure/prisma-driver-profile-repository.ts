@@ -31,6 +31,29 @@ export function createPrismaDriverProfileRepository(prisma: PrismaClient): Drive
       return rows.map(toDomain);
     },
 
+    async listAwaitingFirstDelivery({ after, limit }) {
+      // Keyset pagination over (registeredAt, address): resolve the cursor's registration time first.
+      const anchor = after
+        ? await prisma.driverProfile.findUnique({ where: { address: after }, select: { registeredAt: true } })
+        : null;
+      if (after && !anchor) return [];
+
+      const rows = await prisma.driverProfile.findMany({
+        where: {
+          deliveriesCompleted: 0,
+          ...(anchor && {
+            OR: [
+              { registeredAt: { gt: anchor.registeredAt } },
+              { registeredAt: anchor.registeredAt, address: { gt: after } },
+            ],
+          }),
+        },
+        orderBy: [{ registeredAt: 'asc' }, { address: 'asc' }],
+        take: limit,
+      });
+      return rows.map(toDomain);
+    },
+
     async upsert(address, fields) {
       const data = {
         reputationScore: fields.reputationScore,
