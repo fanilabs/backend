@@ -17,6 +17,6 @@ import type { DeliveryFunnelCounts, DriverTierCounts, GmvByToken } from './entit
  */
 export interface AnalyticsReader {
   getGmvByToken(): Promise<GmvByToken[]>;
-  getDeliveryFunnelCounts(): Promise<DeliveryFunnelCounts>;
+  getDeliveryFunnelCounts(window?: { from?: Date; to?: Date }): Promise<DeliveryFunnelCounts>;
   getDriverTierCounts(): Promise<DriverTierCounts>;
 }

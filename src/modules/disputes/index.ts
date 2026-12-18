@@ -1,5 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { PrismaClient } from '@prisma/client';
+import { createGetDisputeJournalUseCase } from './application/get-dispute-journal.js';
+import { createListDisputesAwaitingEvidenceUseCase } from './application/list-disputes-awaiting-evidence.js';
+import { createGetResolutionTimesUseCase } from './application/get-resolution-times.js';
+import { createPrismaDisputeReviewReader } from './infrastructure/prisma-review-reader.js';
 import { accessSync, constants, mkdirSync } from 'node:fs';
 import { getConfig } from '../../shared/config/index.js';
 import { getSorobanClient } from '../../blockchain/index.js';
@@ -26,6 +30,9 @@ import {
   createSorobanEscrowStateReader,
   subscribeDisputeEventSync,
 } from './infrastructure/index.js';
+import { createDisputeReports } from './application/dispute-reports.js';
+import { createPrismaDisputeReportReader } from './infrastructure/prisma-dispute-report-reader.js';
+import { createDisputeReportRoutes } from './interface/report-routes.js';
 import { createDisputeRoutes } from './interface/routes.js';
 import type {
   DisputeContractReader,
@@ -111,7 +118,11 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
   });
   subscribeDisputeEventSync(syncDisputeFromEvent);
 
+  const reviewReader = createPrismaDisputeReviewReader(prisma);
   const useCases = {
+    getDisputeJournal: createGetDisputeJournalUseCase(reviewReader),
+    listDisputesAwaitingEvidence: createListDisputesAwaitingEvidenceUseCase(reviewReader),
+    getResolutionTimes: createGetResolutionTimesUseCase(reviewReader),
     getDispute: createGetDisputeUseCase({
       disputeRepository,
       evidenceRepository,
@@ -150,7 +161,12 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
     }),
   };
 
-  return createDisputeRoutes(useCases, {
-    evidenceMaxBytes: config.EVIDENCE_MAX_BYTES,
-  });
+  const reports = createDisputeReports(createPrismaDisputeReportReader(prisma));
+
+  return async (app) => {
+    await app.register(createDisputeRoutes(useCases, {
+      evidenceMaxBytes: config.EVIDENCE_MAX_BYTES,
+    }));
+    await app.register(createDisputeReportRoutes(reports));
+  };
 }

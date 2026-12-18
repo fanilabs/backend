@@ -7,6 +7,10 @@ import {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetFleetDriverTierMixUseCase,
+  createGetFleetInvitationCohortsUseCase,
+  createGetSharedFleetDriversUseCase,
+  createListFleetsWithoutActiveDriversUseCase,
   createSyncFleetFromEventUseCase,
 } from './application/index.js';
 import {
@@ -14,6 +18,10 @@ import {
   createSorobanFleetContractClient,
   subscribeFleetEventSync,
 } from './infrastructure/index.js';
+import { createListFleetsByTreasuryUseCase } from './application/list-fleets-by-treasury.js';
+import { createGetInvitationLatencyUseCase } from './application/get-invitation-latency.js';
+import { createExportMembershipRosterUseCase } from './application/export-membership-roster.js';
+import { createListMyFleetsUseCase } from './application/list-my-fleets.js';
 import { createFleetRoutes } from './interface/routes.js';
 import type { FleetContractReader, FleetTransactionBuilder } from './domain/index.js';
 
@@ -47,8 +55,18 @@ export function createFleetModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   subscribeFleetEventSync(syncFleetFromEvent);
 
   const useCases = {
+    listFleetsByTreasury: createListFleetsByTreasuryUseCase(fleetRepository),
+    getInvitationLatency: createGetInvitationLatencyUseCase(fleetRepository),
+    exportMembershipRoster: createExportMembershipRosterUseCase(fleetRepository),
+    listMyFleets: createListMyFleetsUseCase(fleetRepository),
     getFleet: createGetFleetUseCase({ fleetRepository }),
     getPayoutAddress: createGetPayoutAddressUseCase({ contractReader: contractClient }),
+    getSharedFleetDrivers: createGetSharedFleetDriversUseCase({ fleetRepository }),
+    getFleetInvitationCohorts: createGetFleetInvitationCohortsUseCase({ fleetRepository }),
+    getFleetDriverTierMix: createGetFleetDriverTierMixUseCase({ fleetRepository }),
+    listFleetsWithoutActiveDrivers: createListFleetsWithoutActiveDriversUseCase({
+      fleetRepository,
+    }),
     buildTransactions: createBuildFleetTransactionsUseCases({
       transactionBuilder: contractClient,
     }),
