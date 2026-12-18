@@ -21,6 +21,7 @@ export interface WalletAddressRecord {
   userId: string;
   address: string;
   isPrimary: boolean;
+  label: string | null;
   verifiedAt: Date | null;
   createdAt: Date;
 }
