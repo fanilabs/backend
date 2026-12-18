@@ -138,6 +138,20 @@ export function createUsersRoutes(useCases: UsersUseCases): FastifyPluginAsyncZo
       },
     );
 
+    app.get(
+      '/users/me/delivery-summary',
+      {
+        preHandler: authenticate,
+        schema: { response: { 200: deliveryParticipationSummaryResponseSchema } },
+      },
+      async (request, reply) => {
+        const summary = await useCases.getDeliveryParticipationSummary({
+          userId: requireUserId(request),
+        });
+        void reply.status(200).send(ok(summary));
+      },
+    );
+
     app.post(
       '/users/me/wallets/challenge',
       {

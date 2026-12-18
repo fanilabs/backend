@@ -16,6 +16,11 @@ export {
   type ConfirmWalletLinkInput,
 } from './confirm-wallet-link.js';
 export {
+  createGetDeliveryParticipationSummaryUseCase,
+  type GetDeliveryParticipationSummaryDeps,
+  type GetDeliveryParticipationSummaryInput,
+} from './get-delivery-participation-summary.js';
+export {
   createListWalletsUseCase,
   type ListWalletsDeps,
   type ListWalletsInput,
