@@ -313,6 +313,12 @@ All `/api/v1/users/*` routes require authentication; unauthenticated requests ge
 
 All `/api/v1/admin/*` routes require `ADMIN`. The preview returns the same errors the real change would: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN` (own role), `404 NOT_FOUND`, `409 CONFLICT` (last administrator).
 
+### Drivers
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/drivers/compare?left=<G…>&right=<G…>` | Compare two driver reputation profiles side by side. Returns `{ "data": { "left": { address, profile }, "right": { address, profile } } }`, where `profile` carries `reputationScore`, `tier`, `kycVerified`, `deliveriesCompleted` and `legacyDeliveriesCompleted`, or is `null` when no profile is registered for that address. Missing profiles are reported per side and do not fail the request. `400 VALIDATION_ERROR` if either address is not a valid Stellar public key. |
+
 ### Deliveries
 
 | Method | Path | Description |
