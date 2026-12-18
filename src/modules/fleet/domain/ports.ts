@@ -38,6 +38,10 @@ export interface FleetRepository {
     ownerAddress: string,
     options?: PaginationOptions,
   ): Promise<Fleet[]>;
+  /** Returns the driver addresses whose membership in the fleet is currently
+   * active (`status === ACTIVE` and `removedAt === null`). Pending invitations
+   * are excluded. Returns `null` when no fleet is indexed for `chainFleetId`. */
+  findActiveMemberAddresses(chainFleetId: bigint): Promise<string[] | null>;
   create(record: ChainFleetRecord): Promise<Fleet>;
   updateTreasury(chainFleetId: bigint, treasuryAddress: string): Promise<void>;
   inviteDriver(chainFleetId: bigint, driverAddress: string, invitedAt: Date): Promise<void>;

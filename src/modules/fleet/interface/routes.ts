@@ -5,6 +5,7 @@ import type {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetSharedFleetDriversUseCase,
 } from '../application/index.js';
 import {
   acceptFleetInviteBodySchema,
@@ -16,6 +17,8 @@ import {
   payoutAddressResponseSchema,
   registerFleetBodySchema,
   removeDriverFromFleetBodySchema,
+  sharedFleetDriversParamsSchema,
+  sharedFleetDriversResponseSchema,
   transactionResponseSchema,
   updateFleetTreasuryBodySchema,
 } from './schemas.js';
@@ -23,6 +26,7 @@ import {
 export interface FleetUseCases {
   getFleet: ReturnType<typeof createGetFleetUseCase>;
   getPayoutAddress: ReturnType<typeof createGetPayoutAddressUseCase>;
+  getSharedFleetDrivers: ReturnType<typeof createGetSharedFleetDriversUseCase>;
   buildTransactions: ReturnType<typeof createBuildFleetTransactionsUseCases>;
 }
 
@@ -70,6 +74,27 @@ export function createFleetRoutes(useCases: FleetUseCases): FastifyPluginAsyncZo
           driverLimit: request.query.driverLimit,
         });
         void reply.status(200).send(ok(serializeFleet(fleet)));
+      },
+    );
+
+    app.get(
+      '/fleets/:chainFleetId/shared-drivers/:otherChainFleetId',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Returns the driver addresses with an active membership in both fleets. Pending invitations are not counted.',
+          params: sharedFleetDriversParamsSchema,
+          response: { 200: sharedFleetDriversResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getSharedFleetDrivers({
+          chainFleetId: BigInt(request.params.chainFleetId),
+          otherChainFleetId: BigInt(request.params.otherChainFleetId),
+        });
+        void reply.status(200).send(ok(result));
       },
     );
 

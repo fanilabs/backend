@@ -13,3 +13,9 @@ export {
   createSyncFleetFromEventUseCase,
   type SyncFleetFromEventDeps,
 } from './sync-fleet-from-event.js';
+export {
+  createGetSharedFleetDriversUseCase,
+  type GetSharedFleetDriversDeps,
+  type GetSharedFleetDriversInput,
+  type SharedFleetDriversResult,
+} from './get-shared-fleet-drivers.js';

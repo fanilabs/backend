@@ -7,6 +7,7 @@ import {
   createBuildFleetTransactionsUseCases,
   createGetFleetUseCase,
   createGetPayoutAddressUseCase,
+  createGetSharedFleetDriversUseCase,
   createSyncFleetFromEventUseCase,
 } from './application/index.js';
 import {
@@ -49,6 +50,7 @@ export function createFleetModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const useCases = {
     getFleet: createGetFleetUseCase({ fleetRepository }),
     getPayoutAddress: createGetPayoutAddressUseCase({ contractReader: contractClient }),
+    getSharedFleetDrivers: createGetSharedFleetDriversUseCase({ fleetRepository }),
     buildTransactions: createBuildFleetTransactionsUseCases({
       transactionBuilder: contractClient,
     }),

@@ -56,6 +56,17 @@ export const getFleetQuerySchema = z.object({
 });
 export const getFleetResponseSchema = z.object({ data: fleetDto });
 
+export const sharedFleetDriversParamsSchema = z.object({
+  chainFleetId,
+  otherChainFleetId: chainFleetId,
+});
+export const sharedFleetDriversResponseSchema = z.object({
+  data: z.object({
+    driverAddresses: z.array(z.string().max(MAX_ADDRESS_LENGTH)),
+    totalSharedDrivers: z.number().int(),
+  }),
+});
+
 export const payoutAddressParamsSchema = z.object({ chainFleetId, driverAddress: stellarAddress });
 export const payoutAddressResponseSchema = z.object({
   data: z.object({ payoutAddress: z.string().max(MAX_ADDRESS_LENGTH) }),

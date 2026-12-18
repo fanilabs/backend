@@ -37,6 +37,13 @@ export function createInMemoryFleetRepository(): FleetRepository & {
       const row = fleets.get(key(chainFleetId));
       return row ? toFleetWithDrivers(row) : null;
     },
+    async findActiveMemberAddresses(chainFleetId) {
+      const row = fleets.get(key(chainFleetId));
+      if (!row) return null;
+      return row.drivers
+        .filter((d) => d.status === 'ACTIVE' && d.removedAt === null)
+        .map((d) => d.driverAddress);
+    },
     async create(record) {
       const fleet: FleetRow = {
         id: randomUUID(),

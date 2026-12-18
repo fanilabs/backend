@@ -119,6 +119,21 @@ export function createPrismaFleetRepository(prisma: PrismaClient): FleetReposito
       );
     },
 
+    async findActiveMemberAddresses(chainFleetId) {
+      const fleet = await prisma.fleet.findUnique({
+        where: { chainFleetId },
+        select: { id: true },
+      });
+      if (!fleet) return null;
+
+      const members = await prisma.fleetDriver.findMany({
+        where: { fleetId: fleet.id, status: 'ACTIVE', removedAt: null },
+        select: { driverAddress: true },
+        orderBy: { driverAddress: 'asc' },
+      });
+      return members.map((member) => member.driverAddress);
+    },
+
     async create(record) {
       // `upsert`, not `create`: a replayed/redelivered `fleet_registered`
       // for a fleet this repository already indexed must not throw P2002 —
