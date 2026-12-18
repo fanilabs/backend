@@ -5,6 +5,7 @@ import type {
   createLogoutUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
+  createRenameSessionUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createVerifyEmailUseCase,
@@ -18,6 +19,8 @@ import {
   refreshResponseSchema,
   registerBodySchema,
   registerResponseSchema,
+  renameSessionBodySchema,
+  renameSessionResponseSchema,
   requestPasswordResetBodySchema,
   resetPasswordBodySchema,
   verifyEmailBodySchema,
@@ -28,6 +31,7 @@ export interface AuthUseCases {
   login: ReturnType<typeof createLoginUseCase>;
   refreshSession: ReturnType<typeof createRefreshSessionUseCase>;
   logout: ReturnType<typeof createLogoutUseCase>;
+  renameSession: ReturnType<typeof createRenameSessionUseCase>;
   verifyEmail: ReturnType<typeof createVerifyEmailUseCase>;
   requestPasswordReset: ReturnType<typeof createRequestPasswordResetUseCase>;
   resetPassword: ReturnType<typeof createResetPasswordUseCase>;
@@ -81,6 +85,20 @@ export function createAuthRoutes(useCases: AuthUseCases): FastifyPluginAsyncZod 
       async (request, reply) => {
         await useCases.logout(request.body);
         void reply.status(200).send(ok({}));
+      },
+    );
+
+    app.post(
+      '/auth/session/rename',
+      {
+        schema: {
+          body: renameSessionBodySchema,
+          response: { 200: renameSessionResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.renameSession(request.body);
+        void reply.status(200).send(ok(result));
       },
     );
 

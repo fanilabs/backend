@@ -62,6 +62,17 @@ export const logoutBodySchema = z.object({
   refreshToken: opaqueToken,
 });
 
+// Session names are display labels: trimmed, non-empty, and bounded to match
+// the `refresh_tokens.name` column (VARCHAR(100)).
+const sessionName = z.string().trim().min(1).max(100);
+export const renameSessionBodySchema = z.object({
+  refreshToken: opaqueToken,
+  name: sessionName,
+});
+export const renameSessionResponseSchema = z.object({
+  data: z.object({ name: sessionName }),
+});
+
 export const verifyEmailBodySchema = z.object({
   token: opaqueToken,
 });

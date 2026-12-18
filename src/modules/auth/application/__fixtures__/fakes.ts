@@ -77,6 +77,7 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
         revokedAt: null,
+        name: input.name ?? null,
         createdAt: new Date(),
       };
       records.set(record.id, record);
@@ -98,6 +99,10 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
           record.revokedAt = new Date();
         }
       }
+    },
+    async rename(id, name) {
+      const record = records.get(id);
+      if (record) record.name = name;
     },
   };
 }

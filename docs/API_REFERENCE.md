@@ -137,6 +137,7 @@ Empty dataset:
 | `POST` | `/api/v1/auth/login` | Exchange credentials for an access + refresh token pair |
 | `POST` | `/api/v1/auth/refresh` | Rotate a refresh token for a new access + refresh pair; the presented token is revoked |
 | `POST` | `/api/v1/auth/logout` | Revoke a refresh token (idempotent — unknown/already-revoked tokens still return success) |
+| `POST` | `/api/v1/auth/session/rename` | Give the session identified by a live refresh token a display name (`refreshToken`, `name`: trimmed, 1–100 chars) — returns `{ data: { name } }`; expiry and token validity are unchanged; a revoked, expired or unknown token returns `401`; the name carries over when the session's refresh token rotates |
 | `POST` | `/api/v1/auth/verify-email` | Consume an email verification token (idempotent) |
 | `POST` | `/api/v1/auth/request-password-reset` | Always returns success — no user enumeration; sends a reset email only if the address is registered |
 | `POST` | `/api/v1/auth/reset-password` | Consume a password reset token, set a new password, revoke all existing sessions |

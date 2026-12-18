@@ -32,10 +32,13 @@ export interface RefreshTokenRepository {
     userId: string;
     tokenHash: string;
     expiresAt: Date;
+    name?: string | null;
   }): Promise<RefreshTokenRecord>;
   findByTokenHash(tokenHash: string): Promise<RefreshTokenRecord | null>;
   revoke(id: string): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
+  /** Changes only the display name; never touches expiry or revocation. */
+  rename(id: string, name: string): Promise<void>;
 }
 
 export interface PasswordHasher {

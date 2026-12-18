@@ -7,6 +7,7 @@ import {
   createLogoutUseCase,
   createRefreshSessionUseCase,
   createRegisterUserUseCase,
+  createRenameSessionUseCase,
   createRequestPasswordResetUseCase,
   createResetPasswordUseCase,
   createVerifyEmailUseCase,
@@ -58,6 +59,11 @@ export function createAuthModule(prisma: PrismaClient): FastifyPluginAsyncZod {
       clock: { now: () => new Date() },
     }),
     logout: createLogoutUseCase({ refreshTokenRepository, tokenService }),
+    renameSession: createRenameSessionUseCase({
+      refreshTokenRepository,
+      tokenService,
+      clock: { now: () => new Date() },
+    }),
     verifyEmail: createVerifyEmailUseCase({ userRepository, tokenService }),
     requestPasswordReset: createRequestPasswordResetUseCase({
       userRepository,
