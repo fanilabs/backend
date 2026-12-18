@@ -3,6 +3,7 @@ import { createResetPasswordUseCase } from './reset-password.js';
 import { InvalidPasswordResetTokenError } from '../domain/index.js';
 import {
   buildUser,
+  createFakeMailer,
   createFakePasswordHasher,
   createFakeTokenService,
   createInMemoryRefreshTokenRepository,
@@ -14,11 +15,13 @@ function setup() {
   const passwordHasher = createFakePasswordHasher();
   const tokenService = createFakeTokenService();
   const refreshTokenRepository = createInMemoryRefreshTokenRepository();
+  const mailer = createFakeMailer();
   const resetPassword = createResetPasswordUseCase({
     userRepository,
     passwordHasher,
     tokenService,
     refreshTokenRepository,
+    mailer,
   });
   return { userRepository, tokenService, refreshTokenRepository, resetPassword };
 }

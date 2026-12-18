@@ -162,12 +162,25 @@ model User {
   /// doesn't force every signed-in user to re-authenticate.
   tokenVersion    Int       @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at")
+  /// Set by self-service deactivation (`POST /auth/deactivate`). A
+  /// deactivated account cannot log in or refresh a session; the row is kept
+  /// (never deleted) so historical records stay attached to it. Non-null
+  /// means deactivated.
+  deactivatedAt   DateTime? @map("deactivated_at")
+
+  /// Private pickup origin prefilled into new shipments. Only ever returned
+  /// to the owner (`GET /users/me`); never exposed on public or counterparty
+  /// reads. Changing it does not touch existing `Delivery` rows, which carry
+  /// their own `origin` snapshot.
+  defaultOrigin   String?   @map("default_origin") @db.VarChar(200)
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   wallets                  WalletAddress[]
+  recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
   loginLinkTokens          LoginLinkToken[]
+  recoveryCodes            RecoveryCode[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   auditLogs                AuditLog[]
@@ -184,6 +197,7 @@ model RefreshToken {
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
+  name      String?   @db.VarChar(100)
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
@@ -193,22 +207,13 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-/// A single-use, short-lived passwordless sign-in link. Only the SHA-256 hash
-/// of the raw token is stored; `consumedAt` is set atomically on redemption so
-/// a replayed link is rejected.
-model LoginLinkToken {
-  id         String    @id @default(uuid())
-  userId     String    @map("user_id")
-  tokenHash  String    @unique @map("token_hash")
-  expiresAt  DateTime  @map("expires_at")
-  consumedAt DateTime? @map("consumed_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime  @updatedAt @map("updated_at")
+  @@map("login_link_tokens")
+  @@map("recovery_codes")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@map("login_link_tokens")
+  @@map("recovery_codes")
 }
 
 /// A Stellar address linked to a local account. A user may link more than
@@ -218,6 +223,7 @@ model WalletAddress {
   userId     String    @map("user_id")
   address    String    @unique
   isPrimary  Boolean   @default(false) @map("is_primary")
+  label      String?   @db.VarChar(64)
   verifiedAt DateTime? @map("verified_at")
   createdAt  DateTime  @default(now()) @map("created_at")
 
@@ -230,6 +236,23 @@ model WalletAddress {
   // can't express a partial (filtered) unique index, so it exists only in
   // that migration — do not "resolve drift" by dropping it.
   @@map("wallet_addresses")
+}
+
+// Private address book of destination wallets a user sends deliveries to.
+// Deliberately NOT a WalletAddress: no ownership proof, no verifiedAt, no
+// link to the account's wallets. Other users may save the same address.
+model RecipientAddress {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  label     String   @db.VarChar(64)
+  address   String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, address])
+  @@map("recipient_addresses")
 }
 
 // ─────────────────────────────────────────────────────────────────────────

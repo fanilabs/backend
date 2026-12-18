@@ -1,5 +1,6 @@
 import {
   ConflictError,
+  ForbiddenError,
   UnauthorizedError,
   NotFoundError,
 } from '../../../shared/errors/app-error.js';
@@ -43,5 +44,11 @@ export class InvalidLoginLinkError extends UnauthorizedError {
 export class UserNotFoundError extends NotFoundError {
   constructor() {
     super('User not found');
+  }
+}
+
+export class AccountDeactivatedError extends ForbiddenError {
+  constructor() {
+    super('This account has been deactivated');
   }
 }

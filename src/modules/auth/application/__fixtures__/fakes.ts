@@ -6,6 +6,7 @@ import type {
   PasswordHasher,
   RefreshTokenRecord,
   RefreshTokenRepository,
+  SignInEventRepository,
   TokenService,
   User,
   UserRepository,
@@ -46,6 +47,7 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
         role: input.role,
         tokenVersion: 0,
         emailVerifiedAt: null,
+        deactivatedAt: null,
         createdAt: new Date(),
       };
       users.set(user.id, user);
@@ -63,6 +65,13 @@ export function createInMemoryUserRepository(): UserRepository & { seed(user: Us
       const user = users.get(id);
       if (user) user.tokenVersion += 1;
     },
+    async deactivate(id, at) {
+      const user = users.get(id);
+      if (user) {
+        user.deactivatedAt = at;
+        user.tokenVersion += 1;
+      }
+    },
   };
 }
 
@@ -77,6 +86,7 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
         revokedAt: null,
+        name: input.name ?? null,
         createdAt: new Date(),
       };
       records.set(record.id, record);
@@ -88,6 +98,14 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
       }
       return null;
     },
+    async listActiveForUser(userId, now) {
+      return [...records.values()]
+        .filter(
+          (record) =>
+            record.userId === userId && record.revokedAt === null && record.expiresAt > now,
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    },
     async revoke(id) {
       const record = records.get(id);
       if (record) record.revokedAt = new Date();
@@ -98,6 +116,28 @@ export function createInMemoryRefreshTokenRepository(): RefreshTokenRepository {
           record.revokedAt = new Date();
         }
       }
+    },
+    async revokeOtherSessionsForUser(userId, keepId) {
+      let revokedCount = 0;
+      for (const record of records.values()) {
+        if (record.userId === userId && record.id !== keepId && record.revokedAt === null) {
+          record.revokedAt = new Date();
+          revokedCount += 1;
+        }
+      }
+      return revokedCount;
+    },
+  };
+}
+
+export function createInMemorySignInEventRepository(): SignInEventRepository & {
+  recorded: string[];
+} {
+  const recorded: string[] = [];
+  return {
+    recorded,
+    async record({ userId }) {
+      recorded.push(userId);
     },
   };
 }
@@ -205,15 +245,15 @@ export function createFakeTokenService(): TokenService {
 
 export function createFakeMailer(): Mailer & {
   sent: Array<{
-    kind: 'verification' | 'password-reset' | 'login-link';
+    kind: 'verification' | 'password-reset' | 'login-link' | 'password-changed';
     to: string;
-    token: string;
+    token?: string;
   }>;
 } {
   const sent: Array<{
-    kind: 'verification' | 'password-reset' | 'login-link';
+    kind: 'verification' | 'password-reset' | 'login-link' | 'password-changed';
     to: string;
-    token: string;
+    token?: string;
   }> = [];
   return {
     sent,
@@ -225,6 +265,9 @@ export function createFakeMailer(): Mailer & {
     },
     async sendLoginLinkEmail(to, token) {
       sent.push({ kind: 'login-link', to, token });
+    },
+    async sendPasswordChangedEmail(to) {
+      sent.push({ kind: 'password-changed', to });
     },
   };
 }
@@ -249,6 +292,7 @@ export function buildUser(overrides: Partial<User> = {}): User {
     role: 'CUSTOMER' as UserRole,
     tokenVersion: 0,
     emailVerifiedAt: null,
+    deactivatedAt: null,
     createdAt: new Date(),
     ...overrides,
   };

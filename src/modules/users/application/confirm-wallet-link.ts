@@ -3,6 +3,7 @@ import type {
   SignatureVerifier,
   WalletAddressRecord,
   WalletAddressRepository,
+  WalletLinkNotifier,
 } from '../domain/index.js';
 import {
   ChallengeExpiredError,
@@ -10,11 +11,16 @@ import {
   InvalidWalletSignatureError,
   WalletAlreadyLinkedError,
 } from '../domain/index.js';
+import { logger } from '../../../shared/logger/index.js';
+
+const log = logger.child({ module: 'confirm-wallet-link' });
 
 export interface ConfirmWalletLinkDeps {
   walletAddressRepository: WalletAddressRepository;
   challengeService: ChallengeService;
   signatureVerifier: SignatureVerifier;
+  /** Optional so callers that don't emit account notices (e.g. unit tests) can omit it. */
+  walletLinkNotifier?: WalletLinkNotifier;
 }
 
 export interface ConfirmWalletLinkInput {
@@ -68,11 +74,32 @@ export function createConfirmWalletLinkUseCase(deps: ConfirmWalletLinkDeps) {
     }
 
     const currentWallets = await deps.walletAddressRepository.findByUserId(input.userId);
-    return deps.walletAddressRepository.create({
+    const wallet = await deps.walletAddressRepository.create({
       userId: input.userId,
       address: input.address,
       isPrimary: currentWallets.length === 0,
       verifiedAt: new Date(),
     });
+
+    // Reached only for a brand-new link: replays and re-confirms return above,
+    // and a failed create throws before this point. A notice failure must not
+    // fail the request — the wallet is already linked, and a client retry would
+    // hit the idempotent branch above and never re-send the notice.
+    if (deps.walletLinkNotifier) {
+      try {
+        await deps.walletLinkNotifier.notifyWalletLinked({
+          userId: wallet.userId,
+          address: wallet.address,
+          linkedAt: wallet.verifiedAt ?? wallet.createdAt,
+        });
+      } catch (error: unknown) {
+        log.error(
+          { err: error, userId: wallet.userId, walletId: wallet.id },
+          'Failed to enqueue wallet-linked security notice',
+        );
+      }
+    }
+
+    return wallet;
   };
 }
