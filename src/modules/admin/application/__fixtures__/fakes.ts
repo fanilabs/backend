@@ -10,6 +10,8 @@ import type {
   DisputeReviewItem,
   DisputeReviewReader,
   SessionRevoker,
+  TemporaryRoleGrant,
+  TemporaryRoleGrantRepository,
   UserRoleRepository,
 } from '../../domain/index.js';
 
@@ -262,8 +264,65 @@ export type InMemoryAdminScope = {
   userRoleRepository: ReturnType<typeof createInMemoryUserRoleRepository>;
   auditLogRepository: ReturnType<typeof createInMemoryAuditLogRepository>;
   sessionRevoker: ReturnType<typeof createFakeSessionRevoker>;
+  temporaryRoleGrantRepository?: ReturnType<typeof createInMemoryTemporaryRoleGrantRepository>;
   disputeAssignmentRepository: ReturnType<typeof createInMemoryDisputeAssignmentRepository>;
 };
+
+export function createInMemoryTemporaryRoleGrantRepository(): TemporaryRoleGrantRepository & {
+  all(): TemporaryRoleGrant[];
+  snapshot(): TemporaryRoleGrant[];
+  restore(grants: TemporaryRoleGrant[]): void;
+} {
+  const grants: TemporaryRoleGrant[] = [];
+  return {
+    all() {
+      return grants;
+    },
+    snapshot() {
+      return grants.map((grant) => ({ ...grant }));
+    },
+    restore(saved) {
+      grants.length = 0;
+      grants.push(...saved.map((grant) => ({ ...grant })));
+    },
+    async create(input) {
+      const grant: TemporaryRoleGrant = {
+        id: randomUUID(),
+        userId: input.userId,
+        role: input.role,
+        fallbackRole: input.fallbackRole,
+        expiresAt: input.expiresAt,
+        status: 'ACTIVE',
+        createdAt: new Date(),
+        endedAt: null,
+      };
+      grants.push(grant);
+      return { ...grant };
+    },
+    async supersedeActiveForUser(userId, endedAt) {
+      for (const grant of grants) {
+        if (grant.userId === userId && grant.status === 'ACTIVE') {
+          grant.status = 'SUPERSEDED';
+          grant.endedAt = endedAt;
+        }
+      }
+    },
+    async findDueActive(now, limit) {
+      return grants
+        .filter((grant) => grant.status === 'ACTIVE' && grant.expiresAt <= now)
+        .sort((a, b) => a.expiresAt.getTime() - b.expiresAt.getTime())
+        .slice(0, limit)
+        .map((grant) => ({ ...grant }));
+    },
+    async endGrant(grantId, status, endedAt) {
+      const grant = grants.find((candidate) => candidate.id === grantId);
+      if (!grant || grant.status !== 'ACTIVE') return false;
+      grant.status = status;
+      grant.endedAt = endedAt;
+      return true;
+    },
+  };
+}
 
 /**
  * In-memory `AdminUnitOfWork` — snapshots the three in-memory adapters,
@@ -278,12 +337,15 @@ export function createInMemoryAdminUnitOfWork(
   const scope: InMemoryAdminScope = {
     disputeAssignmentRepository: createInMemoryDisputeAssignmentRepository(),
     ...partial,
+    temporaryRoleGrantRepository:
+      partial.temporaryRoleGrantRepository ?? createInMemoryTemporaryRoleGrantRepository(),
   };
   return {
     async run(work) {
       const usersBefore = scope.userRoleRepository.snapshot();
       const auditBefore = scope.auditLogRepository.snapshot();
       const revokedBefore = scope.sessionRevoker.allRevoked();
+      const grantsBefore = scope.temporaryRoleGrantRepository.snapshot();
       const assignmentsBefore = scope.disputeAssignmentRepository.snapshot();
       try {
         return await work(scope);
@@ -291,6 +353,7 @@ export function createInMemoryAdminUnitOfWork(
         scope.userRoleRepository.restore(usersBefore);
         scope.auditLogRepository.restore(auditBefore);
         scope.sessionRevoker.restore(revokedBefore);
+        scope.temporaryRoleGrantRepository.restore(grantsBefore);
         scope.disputeAssignmentRepository.restore(assignmentsBefore);
         throw error;
       }

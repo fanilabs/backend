@@ -185,6 +185,7 @@ model User {
   walletLinkEvents         WalletLinkEvent[]
   recipientAddresses       RecipientAddress[]
   refreshTokens            RefreshToken[]
+  temporaryRoleGrants      TemporaryRoleGrant[]
   loginLinkTokens          LoginLinkToken[]
   recoveryCodes            RecoveryCode[]
   notifications            Notification[]
@@ -678,6 +679,36 @@ model NotificationPreference {
   @@unique([userId, eventType])
   @@index([userId])
   @@map("notification_preferences")
+}
+
+enum TemporaryRoleGrantStatus {
+  ACTIVE
+  EXPIRED
+  SUPERSEDED
+
+  @@map("temporary_role_grant_status")
+}
+
+/// Admin-granted role that reverts to `fallbackRole` at `expiresAt`. At most
+/// one ACTIVE grant per user is enforced by a partial unique index that lives
+/// only in the migration (Prisma cannot express `WHERE status = 'ACTIVE'`).
+/// Any manual role change ends an ACTIVE grant as SUPERSEDED, so expiry never
+/// overrides a later admin decision.
+model TemporaryRoleGrant {
+  id           String                   @id @default(uuid())
+  userId       String                   @map("user_id")
+  role         UserRole
+  fallbackRole UserRole                 @map("fallback_role")
+  expiresAt    DateTime                 @map("expires_at")
+  status       TemporaryRoleGrantStatus @default(ACTIVE)
+  createdAt    DateTime                 @default(now()) @map("created_at")
+  endedAt      DateTime?                @map("ended_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, expiresAt])
+  @@index([userId])
+  @@map("temporary_role_grants")
 }
 
 model AuditLog {
