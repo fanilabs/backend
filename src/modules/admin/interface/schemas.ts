@@ -23,9 +23,19 @@ const disputeCursor = z
     { message: 'Invalid dispute cursor' },
   );
 
+// Single refine with `&&` short-circuit: BigInt() must never see a non-digit
+// string, or it throws and the request fails as a 500 instead of a 400.
+const chainDeliveryIdParam = z.string().refine(
+  (id) =>
+    /^(0|[1-9]\d{0,18})$/.test(id) && BigInt(id) <= 9_223_372_036_854_775_807n,
+  { message: 'Invalid chain delivery ID' },
+);
+
 export const listOpenDisputesQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(200).optional(),
   after: disputeCursor.optional(),
+  /** Exact match on the dispute's current assignee. Must be a valid UUID. */
+  assigneeId: z.string().uuid().optional(),
 });
 export const listOpenDisputesResponseSchema = z.object({
   data: z.array(
@@ -35,6 +45,9 @@ export const listOpenDisputesResponseSchema = z.object({
       raisedBy: z.string().max(255),
       raisedAt: z.string().datetime(),
       evidenceCount: z.number().int(),
+      assigneeId: z.string().uuid().nullable(),
+      /** Pass back as `expectedVersion` when assigning this dispute. */
+      assignmentVersion: z.number().int(),
     }),
   ),
   meta: z.object({
@@ -48,6 +61,22 @@ export const userIdParamsSchema = z.object({ id: z.string().uuid() });
 export const updateUserRoleBodySchema = z.object({ role: userRole });
 export const updateUserRoleResponseSchema = z.object({
   data: z.object({ id: z.string().uuid(), email: z.string().max(254), role: userRole }),
+});
+
+export const disputeIdParamsSchema = z.object({ chainDeliveryId: chainDeliveryIdParam });
+
+export const assignDisputeBodySchema = z.object({
+  /** `null` clears the assignment. Non-null must be an `ADMIN` user. */
+  assigneeId: z.string().uuid().nullable(),
+  /** The `assignmentVersion` from the last read of this dispute. */
+  expectedVersion: z.number().int().nonnegative(),
+});
+export const assignDisputeResponseSchema = z.object({
+  data: z.object({
+    chainDeliveryId: z.string(),
+    assigneeId: z.string().uuid().nullable(),
+    assignmentVersion: z.number().int(),
+  }),
 });
 
 export const listAuditLogQuerySchema = z.object({

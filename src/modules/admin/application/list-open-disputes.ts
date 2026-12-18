@@ -8,6 +8,8 @@ export interface ListOpenDisputesInput {
   limit?: number;
   /** ID cursor — the previous page's `nextCursor` (`raisedAt|chainDeliveryId`). */
   after?: string;
+  /** Only disputes currently assigned to this administrator. */
+  assigneeId?: string;
 }
 
 export interface ListOpenDisputesResult {
@@ -49,6 +51,7 @@ export function createListOpenDisputesUseCase(deps: ListOpenDisputesDeps) {
     const page = await deps.disputeReviewReader.listOpenDisputes({
       limit,
       ...(input.after && { after: decodeCursor(input.after) }),
+      ...(input.assigneeId !== undefined && { assigneeId: input.assigneeId }),
     });
     const hasMore = page.length > limit;
     const items = page.slice(0, limit);

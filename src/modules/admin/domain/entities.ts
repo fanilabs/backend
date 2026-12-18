@@ -8,6 +8,14 @@ export interface DisputeReviewItem {
   raisedBy: string;
   raisedAt: Date;
   evidenceCount: number;
+  assigneeId: string | null;
+  assignmentVersion: number;
+}
+
+export interface DisputeAssignment {
+  chainDeliveryId: bigint;
+  assigneeId: string | null;
+  assignmentVersion: number;
 }
 
 export interface AdminUser {

@@ -1,6 +1,7 @@
 export type {
   AdminUser,
   AuditLogEntry,
+  DisputeAssignment,
   DisputeReviewItem,
   DisputeStatus,
   UserRole,
@@ -10,6 +11,7 @@ export type {
   AdminUnitOfWork,
   AuditLogRepository,
   AuthCacheInvalidator,
+  DisputeAssignmentRepository,
   DisputeReviewReader,
   ListAuditLogFilter,
   RecordAuditLogInput,
@@ -19,5 +21,8 @@ export type {
 export {
   AdminUserNotFoundError,
   CannotChangeOwnRoleError,
+  DisputeAssignmentConflictError,
+  DisputeNotFoundError,
+  InvalidDisputeAssigneeError,
   LastAdministratorError,
 } from './errors.js';

@@ -1,4 +1,10 @@
-import type { AdminUser, AuditLogEntry, DisputeReviewItem, UserRole } from './entities.js';
+import type {
+  AdminUser,
+  AuditLogEntry,
+  DisputeAssignment,
+  DisputeReviewItem,
+  UserRole,
+} from './entities.js';
 
 /**
  * Reads `disputes`/`deliveries`/`evidence` directly for an admin-focused
@@ -15,7 +21,28 @@ export interface DisputeReviewReader {
   listOpenDisputes(filter: {
     limit: number;
     after?: { raisedAt: Date; chainDeliveryId: bigint };
+    /** Exact match on `disputes.assignee_id`. */
+    assigneeId?: string;
   }): Promise<DisputeReviewItem[]>;
+}
+
+/**
+ * Reads and conditionally writes a dispute's current assignee. `disputes`
+ * is owned by the `disputes` module; `admin` writes only the two assignment
+ * columns, the same documented cross-module exception `UserRoleRepository`
+ * takes for `users`.
+ */
+export interface DisputeAssignmentRepository {
+  findByChainDeliveryId(chainDeliveryId: bigint): Promise<DisputeAssignment | null>;
+  /** Sets the assignee and increments `assignmentVersion` only if the stored
+   * version still equals `expectedVersion`. Resolves `false` when the write
+   * matched nothing (stale version or missing row), so the check and the
+   * write are one atomic statement rather than a read-then-write race. */
+  assign(input: {
+    chainDeliveryId: bigint;
+    assigneeId: string | null;
+    expectedVersion: number;
+  }): Promise<boolean>;
 }
 
 /**
@@ -43,6 +70,7 @@ export interface AdminTransactionScope {
   userRoleRepository: UserRoleRepository;
   auditLogRepository: AuditLogRepository;
   sessionRevoker: SessionRevoker;
+  disputeAssignmentRepository: DisputeAssignmentRepository;
 }
 
 /** Runs `work` inside a single database transaction, handing it

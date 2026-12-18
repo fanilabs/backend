@@ -7,6 +7,7 @@ export function createPrismaDisputeReviewReader(prisma: PrismaClient): DisputeRe
       const disputes = await prisma.dispute.findMany({
         where: {
           status: 'OPEN',
+          ...(filter.assigneeId !== undefined && { assigneeId: filter.assigneeId }),
           ...(filter.after && {
             OR: [
               { raisedAt: { gt: filter.after.raisedAt } },
@@ -27,6 +28,8 @@ export function createPrismaDisputeReviewReader(prisma: PrismaClient): DisputeRe
         raisedBy: dispute.raisedBy,
         raisedAt: dispute.raisedAt,
         evidenceCount: dispute._count.evidence,
+        assigneeId: dispute.assigneeId,
+        assignmentVersion: dispute.assignmentVersion,
       }));
     },
   };

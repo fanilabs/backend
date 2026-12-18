@@ -2,11 +2,15 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type { AdminUser, AuditLogEntry, DisputeReviewItem } from '../domain/index.js';
 import type {
+  createAssignDisputeUseCase,
   createListAuditLogUseCase,
   createListOpenDisputesUseCase,
   createUpdateUserRoleUseCase,
 } from '../application/index.js';
 import {
+  assignDisputeBodySchema,
+  assignDisputeResponseSchema,
+  disputeIdParamsSchema,
   listAuditLogQuerySchema,
   listAuditLogResponseSchema,
   listOpenDisputesQuerySchema,
@@ -20,6 +24,7 @@ export interface AdminUseCases {
   listOpenDisputes: ReturnType<typeof createListOpenDisputesUseCase>;
   updateUserRole: ReturnType<typeof createUpdateUserRoleUseCase>;
   listAuditLog: ReturnType<typeof createListAuditLogUseCase>;
+  assignDispute: ReturnType<typeof createAssignDisputeUseCase>;
 }
 
 function serializeDispute(item: DisputeReviewItem) {
@@ -29,6 +34,8 @@ function serializeDispute(item: DisputeReviewItem) {
     raisedBy: item.raisedBy,
     raisedAt: item.raisedAt.toISOString(),
     evidenceCount: item.evidenceCount,
+    assigneeId: item.assigneeId,
+    assignmentVersion: item.assignmentVersion,
   };
 }
 
@@ -59,18 +66,54 @@ export function createAdminRoutes(useCases: AdminUseCases): FastifyPluginAsyncZo
         preHandler: [authenticate, requireRole('ADMIN')],
         schema: {
           security: [{ bearerAuth: [] }],
-          description: 'Requires ADMIN role.',
+          description:
+            'Requires ADMIN role. Optional `assigneeId` returns only disputes currently assigned to that administrator.',
           querystring: listOpenDisputesQuerySchema,
           response: { 200: listOpenDisputesResponseSchema },
         },
       },
       async (request, reply) => {
-        const { limit: requestedLimit, after } = request.query;
+        const { limit: requestedLimit, after, assigneeId } = request.query;
         const { items, nextCursor, limit } = await useCases.listOpenDisputes({
           ...(requestedLimit !== undefined && { limit: requestedLimit }),
           ...(after !== undefined && { after }),
+          ...(assigneeId !== undefined && { assigneeId }),
         });
         void reply.status(200).send(ok(items.map(serializeDispute), { limit, nextCursor }));
+      },
+    );
+
+    app.post(
+      '/admin/disputes/:chainDeliveryId/assignee',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Sets or clears (`assigneeId: null`) the dispute\'s assignee. ' +
+            '`expectedVersion` must equal the `assignmentVersion` last read for this dispute; ' +
+            'otherwise 409 CONFLICT and nothing changes. A non-ADMIN assignee is 400 VALIDATION_ERROR; ' +
+            'an unknown dispute is 404 NOT_FOUND. Every successful change is audit-logged as ' +
+            '`dispute.assignee_updated`.',
+          params: disputeIdParamsSchema,
+          body: assignDisputeBodySchema,
+          response: { 200: assignDisputeResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const assignment = await useCases.assignDispute({
+          actorId: requireUser(request).id,
+          chainDeliveryId: BigInt(request.params.chainDeliveryId),
+          assigneeId: request.body.assigneeId,
+          expectedVersion: request.body.expectedVersion,
+        });
+        void reply.status(200).send(
+          ok({
+            chainDeliveryId: assignment.chainDeliveryId.toString(),
+            assigneeId: assignment.assigneeId,
+            assignmentVersion: assignment.assignmentVersion,
+          }),
+        );
       },
     );
 
