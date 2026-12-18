@@ -11,6 +11,7 @@ export type { NotificationEventType, UserRole };
 export interface UserRecord {
   id: string;
   email: string;
+  displayName: string | null;
   role: UserRole;
   emailVerifiedAt: Date | null;
   /** IANA time zone name, or null when the user has not set one. */

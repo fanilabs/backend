@@ -134,6 +134,7 @@ export function buildUser(overrides: Partial<UserRecord> = {}): UserRecord {
   return {
     id: randomUUID(),
     email: 'user@example.com',
+    displayName: null,
     role: 'CUSTOMER',
     emailVerifiedAt: null,
     timezone: null,

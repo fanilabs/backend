@@ -16,6 +16,11 @@ export {
   type ConfirmWalletLinkInput,
 } from './confirm-wallet-link.js';
 export {
+  createUpdateDisplayNameUseCase,
+  type UpdateDisplayNameDeps,
+  type UpdateDisplayNameInput,
+} from './update-display-name.js';
+export {
   createExportAccountDataUseCase,
   ACCOUNT_DATA_EXPORT_VERSION,
   type ExportAccountDataDeps,
