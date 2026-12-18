@@ -10,6 +10,7 @@ import {
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
   createSendNotificationUseCase,
+  createSetNotificationSnoozeUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from './application/index.js';
 import {
@@ -18,6 +19,7 @@ import {
   createPrismaDeliveryPartyLookup,
   createPrismaNotificationPreferenceRepository,
   createPrismaNotificationRepository,
+  createPrismaNotificationSnoozeRepository,
   createPrismaUserContactLookup,
   selectNotificationSender,
   subscribeNotificationsEventDispatch,
@@ -38,6 +40,7 @@ import { createNotificationsRoutes } from './interface/routes.js';
 export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const notificationRepository = createPrismaNotificationRepository(prisma);
   const notificationPreferenceRepository = createPrismaNotificationPreferenceRepository(prisma);
+  const notificationSnoozeRepository = createPrismaNotificationSnoozeRepository(prisma);
   const userContactLookup = createPrismaUserContactLookup(prisma);
   const deliveryPartyLookup = createPrismaDeliveryPartyLookup(prisma);
   const jobScheduler = createNotificationJobScheduler();
@@ -45,6 +48,7 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
   const dispatchNotificationsFromEvent = createDispatchNotificationsFromEventUseCase({
     notificationRepository,
     notificationPreferenceRepository,
+    notificationSnoozeRepository,
     userContactLookup,
     deliveryPartyLookup,
     jobScheduler,
@@ -60,6 +64,9 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     }),
     updateNotificationPreferences: createUpdateNotificationPreferencesUseCase({
       notificationPreferenceRepository,
+    }),
+    setNotificationSnooze: createSetNotificationSnoozeUseCase({
+      notificationSnoozeRepository,
     }),
   };
 

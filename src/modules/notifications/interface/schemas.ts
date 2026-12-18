@@ -109,3 +109,21 @@ export const updateNotificationPreferencesBodySchema = z.object({
 export const notificationPreferencesResponseSchema = z.object({
   data: z.array(notificationPreferenceDto),
 });
+
+/** PUT /notifications/snooze body (#808). `until` is an absolute instant; it
+ * must be in the future (400 VALIDATION_ERROR otherwise). Setting a new
+ * snooze replaces any existing one. */
+export const setNotificationSnoozeBodySchema = z.object({
+  until: z
+    .string()
+    .datetime()
+    .describe('Absolute expiry instant (ISO 8601, UTC). Must be in the future.'),
+});
+
+/** PUT /notifications/snooze response: the stored expiry. Delivery resumes
+ * for the user once this instant has passed. Event preferences are unchanged. */
+export const notificationSnoozeResponseSchema = z.object({
+  data: z.object({
+    until: z.string().datetime(),
+  }),
+});

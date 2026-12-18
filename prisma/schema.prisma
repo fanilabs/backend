@@ -201,6 +201,7 @@ model User {
   recoveryCodes            RecoveryCode[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
+  notificationSnooze       NotificationSnooze?
   auditLogs                AuditLog[]
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
@@ -690,6 +691,23 @@ model NotificationPreference {
   @@unique([userId, eventType])
   @@index([userId])
   @@map("notification_preferences")
+}
+
+/// Per-user temporary pause on outbound notifications (#808). While
+/// `snoozedUntil` is in the future, `dispatchNotificationsFromEvent` creates
+/// no Notification rows for the user. Expiry needs no write: the row simply
+/// stops matching. Independent of NotificationPreference, so event
+/// preferences are never modified by a snooze.
+model NotificationSnooze {
+  id           String   @id @default(uuid())
+  userId       String   @unique @map("user_id")
+  snoozedUntil DateTime @map("snoozed_until")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_snoozes")
 }
 
 enum TemporaryRoleGrantStatus {

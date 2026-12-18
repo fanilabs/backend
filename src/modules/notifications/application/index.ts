@@ -38,3 +38,9 @@ export {
   type UpdateNotificationPreferencesResult,
   type PreferenceUpdate,
 } from './update-notification-preferences.js';
+export {
+  createSetNotificationSnoozeUseCase,
+  type SetNotificationSnoozeDeps,
+  type SetNotificationSnoozeInput,
+  type SetNotificationSnoozeResult,
+} from './set-notification-snooze.js';
