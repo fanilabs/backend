@@ -37,6 +37,8 @@ export function createPrismaAuditLogRepository(
       const where: Record<string, unknown> = {};
       if (filter.actorId) where.actorId = filter.actorId;
       if (filter.action) where.action = filter.action;
+      if (filter.entityType) where.entityType = filter.entityType;
+      if (filter.entityId) where.entityId = filter.entityId;
 
       const records = await prisma.auditLog.findMany({
         ...(filter.before && { cursor: { id: filter.before }, skip: 1 }),
@@ -51,6 +53,8 @@ export function createPrismaAuditLogRepository(
       const where: Record<string, unknown> = {};
       if (filter.actorId) where.actorId = filter.actorId;
       if (filter.action) where.action = filter.action;
+      if (filter.entityType) where.entityType = filter.entityType;
+      if (filter.entityId) where.entityId = filter.entityId;
       return prisma.auditLog.count({ where });
     },
 

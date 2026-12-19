@@ -136,3 +136,4 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
     );
   };
 }
+
