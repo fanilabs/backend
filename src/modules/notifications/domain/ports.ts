@@ -1,6 +1,8 @@
 import type {
   Notification,
   NotificationChannel,
+  NotificationDigest,
+  NotificationDigestSubscription,
   NotificationEventType,
   NotificationPreference,
   NotificationStatus,
@@ -50,6 +52,10 @@ export interface NotificationRepository {
   findById(id: string): Promise<Notification | null>;
   listByUserId(userId: string, filter: ListNotificationsFilter): Promise<Notification[]>;
   markAllRead(userId: string): Promise<number>;
+  /** Sets `archivedAt` on the user's own row. Rows that are already archived
+   * keep their original timestamp. Returns `null` when no row matches both
+   * `id` and `userId`. */
+  archive(userId: string, id: string, archivedAt: Date): Promise<Notification | null>;
   markSent(id: string, sentAt: Date): Promise<void>;
   markFailed(id: string, reason?: string): Promise<void>;
 }
@@ -177,6 +183,34 @@ export interface UpsertNotificationPreferenceInput {
   disabled: boolean;
 }
 
+export interface NotificationDigestSubscriptionRepository {
+  /** Returns false when the user has no row (default: not opted in). */
+  isEnabled(userId: string): Promise<boolean>;
+  setEnabled(userId: string, enabled: boolean): Promise<NotificationDigestSubscription>;
+}
+
+export interface ClaimDailyDigestInput {
+  userId: string;
+  /** Midnight UTC of the day to batch. The day's window is [digestDate, digestDate + 1 day). */
+  digestDate: Date;
+}
+
+export interface ClaimDailyDigestResult {
+  digest: NotificationDigest;
+  /** False when the batch already existed (a retry or a repeat request). */
+  created: boolean;
+}
+
+/**
+ * Creates each user's daily digest batch exactly once. `claimDailyBatch`
+ * inserts the (userId, digestDate) batch row and attaches that user's
+ * unbatched notifications from the day's window in a single transaction; if
+ * the batch already exists, it returns it unchanged and attaches nothing.
+ */
+export interface NotificationDigestRepository {
+  claimDailyBatch(input: ClaimDailyDigestInput): Promise<ClaimDailyDigestResult>;
+}
+
 /**
  * Persists and reads per-user, per-event-type notification preferences
  * (#698). Missing rows mean the user has the default (enabled) behavior —
@@ -194,3 +228,16 @@ export interface NotificationPreferenceRepository {
    * rows with disabled:false. */
   isDisabled(userId: string, eventType: NotificationEventType): Promise<boolean>;
 }
+
+/**
+ * Persists the per-user temporary notification snooze (#808). Missing rows
+ * mean no snooze. The repository returns stored expiries as-is; deciding
+ * whether an expiry is still in the future is the caller's job.
+ */
+export interface NotificationSnoozeRepository {
+  /** Returns the user's snooze expiry, or null when none is stored. */
+  findSnoozedUntil(userId: string): Promise<Date | null>;
+  /** Creates or replaces the user's snooze expiry and returns it. */
+  upsert(userId: string, snoozedUntil: Date): Promise<Date>;
+}
+

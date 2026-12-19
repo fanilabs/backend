@@ -37,6 +37,7 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         payload: input.payload,
         status: 'PENDING',
         readAt: null,
+        archivedAt: null,
         sentAt: null,
         failureReason: null,
         attempts: 0,
@@ -51,6 +52,7 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
     async listByUserId(userId, filter) {
       let results = [...notifications.values()]
         .filter((n) => n.userId === userId)
+        .filter((n) => n.archivedAt === null)
         .filter((n) => !filter.status || n.status === filter.status)
         .filter((n) => filter.unread === undefined || (filter.unread ? n.readAt === null : n.readAt !== null))
         .filter((n) => filter.channel === undefined || n.channel === filter.channel)
@@ -70,6 +72,43 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
 
       return results.slice(0, filter.limit);
     },
+    async countByAttemptsAndStatus(userId, filter) {
+      const counts = new Map<string, { attempts: number; status: Notification['status']; count: number }>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId) continue;
+        if (filter.channel !== undefined && n.channel !== filter.channel) continue;
+        const key = `${n.attempts}:${n.status}`;
+        const existing = counts.get(key);
+        if (existing) existing.count += 1;
+        else counts.set(key, { attempts: n.attempts, status: n.status, count: 1 });
+      }
+      return [...counts.values()].sort(
+        (a, b) => a.attempts - b.attempts || a.status.localeCompare(b.status),
+      );
+    },
+    async findOldestPendingByChannel(userId) {
+      const oldest = new Map<string, { channel: Notification['channel']; createdAt: Date }>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId || n.status !== 'PENDING') continue;
+        const current = oldest.get(n.channel);
+        if (!current || n.createdAt < current.createdAt) {
+          oldest.set(n.channel, { channel: n.channel, createdAt: n.createdAt });
+        }
+      }
+      return [...oldest.values()];
+    },
+    async countByDayForUser(userId, range) {
+      const counts = new Map<string, number>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId) continue;
+        if (n.createdAt < range.from || n.createdAt >= range.to) continue;
+        const date = n.createdAt.toISOString().slice(0, 10);
+        counts.set(date, (counts.get(date) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([date, count]) => ({ date, count }));
+    },
     async markAllRead(userId) {
       const readAt = new Date();
       let count = 0;
@@ -80,6 +119,14 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         }
       }
       return count;
+    },
+    async archive(userId, id, archivedAt) {
+      const existing = notifications.get(id);
+      if (!existing || existing.userId !== userId) return null;
+      if (existing.archivedAt !== null) return existing;
+      const archived = { ...existing, archivedAt };
+      notifications.set(id, archived);
+      return archived;
     },
     async markSent(id, sentAt) {
       const existing = notifications.get(id);
@@ -221,6 +268,7 @@ export function buildNotification(overrides: Partial<Notification> = {}): Notifi
     payload: {},
     status: 'PENDING',
     readAt: null,
+    archivedAt: null,
     sentAt: null,
     failureReason: null,
     attempts: 0,

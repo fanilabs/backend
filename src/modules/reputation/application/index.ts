@@ -19,3 +19,5 @@ export {
   type GetDriverScorePercentileDeps,
   type GetDriverScorePercentileInput,
 } from './get-driver-score-percentile.js';
+export { createGetDriverRegistrationTrendsUseCase } from './get-driver-registration-trends.js';
+export { createListDriversAwaitingFirstDeliveryUseCase } from './list-drivers-awaiting-first-delivery.js';
