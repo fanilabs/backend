@@ -11,6 +11,7 @@ export type {
   DeliveryPartyLookup,
   ListNotificationsFilter,
   NotificationCursor,
+  NotificationDailyCount,
   NotificationEmailInput,
   NotificationJobScheduler,
   NotificationPreferenceRepository,

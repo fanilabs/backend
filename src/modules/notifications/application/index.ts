@@ -16,6 +16,12 @@ export {
   decodeCursor,
 } from './list-notifications.js';
 export {
+  createGetNotificationActivityUseCase,
+  type GetNotificationActivityDeps,
+  type GetNotificationActivityInput,
+  type GetNotificationActivityResult,
+} from './get-notification-activity.js';
+export {
   createGetNotificationUseCase,
   type GetNotificationDeps,
   type GetNotificationInput,

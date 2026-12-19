@@ -45,10 +45,22 @@ export interface ListNotificationsFilter {
  * reacting to *other* modules' on-chain events, then mutated by
  * `sendNotification` as delivery is attempted.
  */
+/** One UTC calendar day (`YYYY-MM-DD`) and how many of a user's notifications were created on it. */
+export interface NotificationDailyCount {
+  date: string;
+  count: number;
+}
+
 export interface NotificationRepository {
   create(input: CreateNotificationInput): Promise<Notification>;
   findById(id: string): Promise<Notification | null>;
   listByUserId(userId: string, filter: ListNotificationsFilter): Promise<Notification[]>;
+  /** Counts the user's notifications by UTC creation day for `createdAt` in `[from, to)`.
+   * Only days with at least one notification are returned; callers fill gaps. */
+  countByDayForUser(
+    userId: string,
+    range: { from: Date; to: Date },
+  ): Promise<NotificationDailyCount[]>;
   markAllRead(userId: string): Promise<number>;
   markSent(id: string, sentAt: Date): Promise<void>;
   markFailed(id: string, reason?: string): Promise<void>;
