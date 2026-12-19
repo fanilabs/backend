@@ -74,6 +74,18 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
       return records.map(toDomain);
     },
 
+    async findOldestPendingByChannel(userId) {
+      // Served by the (userId, status, createdAt DESC) index (#367).
+      const groups = await prisma.notification.groupBy({
+        by: ['channel'],
+        where: { userId, status: 'PENDING' },
+        _min: { createdAt: true },
+      });
+      return groups.flatMap((group) =>
+        group._min.createdAt ? [{ channel: group.channel, createdAt: group._min.createdAt }] : [],
+      );
+    },
+
     async countByDayForUser(userId, range) {
       // `created_at` is TIMESTAMP(3) holding UTC wall-clock values. The bounds
       // are ISO strings cast to `timestamp` (not `timestamptz`): Postgres drops

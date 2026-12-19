@@ -45,6 +45,13 @@ export interface ListNotificationsFilter {
  * reacting to *other* modules' on-chain events, then mutated by
  * `sendNotification` as delivery is attempted.
  */
+/** Creation time of the oldest still-PENDING row for one channel. Channels
+ * with no PENDING rows are absent from the result. */
+export interface OldestPendingNotificationByChannel {
+  channel: NotificationChannel;
+  createdAt: Date;
+}
+
 /** One UTC calendar day (`YYYY-MM-DD`) and how many of a user's notifications were created on it. */
 export interface NotificationDailyCount {
   date: string;
@@ -55,6 +62,10 @@ export interface NotificationRepository {
   create(input: CreateNotificationInput): Promise<Notification>;
   findById(id: string): Promise<Notification | null>;
   listByUserId(userId: string, filter: ListNotificationsFilter): Promise<Notification[]>;
+  /** Returns one entry per channel that has at least one PENDING row for the
+   * user. Channels without PENDING rows are omitted, not zero-filled. */
+  findOldestPendingByChannel(userId: string): Promise<OldestPendingNotificationByChannel[]>;
+
   /** Counts the user's notifications by UTC creation day for `createdAt` in `[from, to)`.
    * Only days with at least one notification are returned; callers fill gaps. */
   countByDayForUser(

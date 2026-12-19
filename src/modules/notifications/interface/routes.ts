@@ -5,6 +5,7 @@ import type {
   createGetNotificationActivityUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
+  createGetOldestPendingNotificationsUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
   createUpdateNotificationPreferencesUseCase,
@@ -18,6 +19,7 @@ import {
   markNotificationsReadResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
+  oldestPendingNotificationsResponseSchema,
   updateNotificationPreferencesBodySchema,
 } from './schemas.js';
 
@@ -25,6 +27,7 @@ export interface NotificationsUseCases {
   listNotifications: ReturnType<typeof createListNotificationsUseCase>;
   getNotificationActivity: ReturnType<typeof createGetNotificationActivityUseCase>;
   getNotification: ReturnType<typeof createGetNotificationUseCase>;
+  getOldestPendingNotifications: ReturnType<typeof createGetOldestPendingNotificationsUseCase>;
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
@@ -141,6 +144,33 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           notificationId: request.params.id,
         });
         void reply.status(200).send(ok(serializeNotification(notification)));
+      },
+    );
+
+    // Queue triage: oldest PENDING creation time and age per channel (static
+    // path, so it does not collide with `/notifications/:id`).
+    app.get(
+      '/notifications/oldest-pending',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          response: { 200: oldestPendingNotificationsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getOldestPendingNotifications({
+          userId: requireUser(request).id,
+        });
+        void reply.status(200).send(
+          ok({
+            channels: result.channels.map((entry) => ({
+              channel: entry.channel,
+              oldestPendingCreatedAt: entry.oldestPendingCreatedAt?.toISOString() ?? null,
+              ageSeconds: entry.ageSeconds,
+            })),
+          }),
+        );
       },
     );
 

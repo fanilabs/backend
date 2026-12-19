@@ -8,6 +8,7 @@ import {
   createGetNotificationActivityUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
+  createGetOldestPendingNotificationsUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
   createSendNotificationUseCase,
@@ -56,6 +57,9 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     listNotifications: createListNotificationsUseCase({ notificationRepository }),
     getNotificationActivity: createGetNotificationActivityUseCase({ notificationRepository }),
     getNotification: createGetNotificationUseCase({ notificationRepository }),
+    getOldestPendingNotifications: createGetOldestPendingNotificationsUseCase({
+      notificationRepository,
+    }),
     markNotificationsRead: createMarkNotificationsReadUseCase({ notificationRepository }),
     getNotificationPreferences: createGetNotificationPreferencesUseCase({
       notificationPreferenceRepository,
