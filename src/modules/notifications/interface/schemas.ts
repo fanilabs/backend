@@ -113,3 +113,16 @@ export const updateNotificationPreferencesBodySchema = z.object({
 export const notificationPreferencesResponseSchema = z.object({
   data: z.array(notificationPreferenceDto),
 });
+
+/** GET /notifications/preferences/preview query — the event type to evaluate (#811). */
+export const previewNotificationPreferenceQuerySchema = z.object({
+  eventType: notificationEventTypeSchema,
+});
+
+/** `enabled` is true when dispatch would create a notification for this event type. */
+export const previewNotificationPreferenceResponseSchema = z.object({
+  data: z.object({
+    eventType: notificationEventTypeSchema,
+    enabled: z.boolean(),
+  }),
+});

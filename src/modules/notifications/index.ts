@@ -10,6 +10,7 @@ import {
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createPreviewNotificationPreferenceUseCase,
   createSendNotificationUseCase,
   createSetNotificationSnoozeUseCase,
   createUpdateNotificationPreferencesUseCase,
@@ -65,6 +66,9 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
       notificationPreferenceRepository,
     }),
     updateNotificationPreferences: createUpdateNotificationPreferencesUseCase({
+      notificationPreferenceRepository,
+    }),
+    previewNotificationPreference: createPreviewNotificationPreferenceUseCase({
       notificationPreferenceRepository,
     }),
     setNotificationSnooze: createSetNotificationSnoozeUseCase({
