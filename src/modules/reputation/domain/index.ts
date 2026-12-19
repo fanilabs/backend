@@ -1,4 +1,9 @@
-export type { ChainDriverProfile, DriverProfile, DriverTier } from './entities.js';
+export type {
+  ChainDriverProfile,
+  DriverProfile,
+  DriverRegistrationMonth,
+  DriverTier,
+} from './entities.js';
 export type {
   DriverProfileRepository,
   DriverProfileUpsertFields,

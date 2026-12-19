@@ -1,4 +1,9 @@
-import type { ChainDriverProfile, DriverProfile, DriverTier } from './entities.js';
+import type {
+  ChainDriverProfile,
+  DriverProfile,
+  DriverRegistrationMonth,
+  DriverTier,
+} from './entities.js';
 
 export interface DriverProfileUpsertFields {
   reputationScore: number;
@@ -19,6 +24,8 @@ export interface DriverProfileRepository {
   /** Profiles with `deliveriesCompleted = 0`, ordered by `registeredAt` then address. */
   listAwaitingFirstDelivery(input: { after?: string; limit: number }): Promise<DriverProfile[]>;
   upsert(address: string, fields: DriverProfileUpsertFields): Promise<void>;
+  /** Counts profiles by the UTC month of `registeredAt` (not row insertion time), ascending by month. */
+  countRegistrationsByMonth(): Promise<DriverRegistrationMonth[]>;
 }
 
 /** `identity_reputation_contract`'s only driver read — the canonical

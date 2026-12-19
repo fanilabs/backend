@@ -22,6 +22,16 @@ export function createInMemoryDriverProfileRepository(): DriverProfileRepository
     async findByAddress(address) {
       return profiles.get(address) ?? null;
     },
+    async countRegistrationsByMonth() {
+      const counts = new Map<string, number>();
+      for (const profile of profiles.values()) {
+        const month = profile.registeredAt.toISOString().slice(0, 7);
+        counts.set(month, (counts.get(month) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([month, count]) => ({ month, count }));
+    },
     async listAwaitingFirstDelivery({ after, limit }) {
       const anchor = after ? profiles.get(after) : undefined;
       if (after && !anchor) return [];

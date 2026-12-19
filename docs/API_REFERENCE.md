@@ -446,3 +446,35 @@ breaks are quoted, with embedded quotes doubled.
 
 Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
 return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
+
+## Driver registration trends
+
+### Count new driver registrations by month
+
+`GET /api/v1/drivers/registration-trends` takes no parameters and returns the
+number of driver profiles registered in each UTC calendar month. Each item has
+`month` (`YYYY-MM`, UTC) and `count`. Profiles are bucketed by the persisted
+`registeredAt` value, not by the row's database insertion time (`createdAt`),
+so profiles inserted later by a backfill are counted in the month they were
+originally registered. Items are ordered by month ascending. Months with no
+registrations are omitted rather than returned with a zero count.
+
+```json
+{
+  "data": {
+    "items": [
+      { "month": "2026-01", "count": 3 },
+      { "month": "2026-02", "count": 1 }
+    ]
+  }
+}
+```
+
+Empty dataset (no driver profiles yet):
+
+```json
+{ "data": { "items": [] } }
+```
+
+The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
+Failures use the standard error envelope.
