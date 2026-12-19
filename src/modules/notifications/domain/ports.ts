@@ -1,6 +1,8 @@
 import type {
   Notification,
   NotificationChannel,
+  NotificationDigest,
+  NotificationDigestSubscription,
   NotificationEventType,
   NotificationPreference,
   NotificationStatus,
@@ -179,6 +181,34 @@ export interface UpsertNotificationPreferenceInput {
   userId: string;
   eventType: NotificationEventType;
   disabled: boolean;
+}
+
+export interface NotificationDigestSubscriptionRepository {
+  /** Returns false when the user has no row (default: not opted in). */
+  isEnabled(userId: string): Promise<boolean>;
+  setEnabled(userId: string, enabled: boolean): Promise<NotificationDigestSubscription>;
+}
+
+export interface ClaimDailyDigestInput {
+  userId: string;
+  /** Midnight UTC of the day to batch. The day's window is [digestDate, digestDate + 1 day). */
+  digestDate: Date;
+}
+
+export interface ClaimDailyDigestResult {
+  digest: NotificationDigest;
+  /** False when the batch already existed (a retry or a repeat request). */
+  created: boolean;
+}
+
+/**
+ * Creates each user's daily digest batch exactly once. `claimDailyBatch`
+ * inserts the (userId, digestDate) batch row and attaches that user's
+ * unbatched notifications from the day's window in a single transaction; if
+ * the batch already exists, it returns it unchanged and attaches nothing.
+ */
+export interface NotificationDigestRepository {
+  claimDailyBatch(input: ClaimDailyDigestInput): Promise<ClaimDailyDigestResult>;
 }
 
 /**

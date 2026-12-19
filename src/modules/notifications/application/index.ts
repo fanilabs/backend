@@ -55,6 +55,17 @@ export {
   type GetNotificationPreferencesResult,
 } from './get-notification-preferences.js';
 export {
+  createCreateDailyNotificationDigestUseCase,
+  type CreateDailyNotificationDigestDeps,
+  type CreateDailyNotificationDigestInput,
+  type CreateDailyNotificationDigestResult,
+} from './create-daily-notification-digest.js';
+export {
+  createSetNotificationDigestSubscriptionUseCase,
+  type SetNotificationDigestSubscriptionDeps,
+  type SetNotificationDigestSubscriptionInput,
+} from './set-notification-digest-subscription.js';
+export {
   createUpdateNotificationPreferencesUseCase,
   type UpdateNotificationPreferencesDeps,
   type UpdateNotificationPreferencesInput,

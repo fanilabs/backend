@@ -1,11 +1,15 @@
 export type {
   Notification,
   NotificationChannel,
+  NotificationDigest,
+  NotificationDigestSubscription,
   NotificationEventType,
   NotificationPreference,
   NotificationStatus,
 } from './entities.js';
 export type {
+  ClaimDailyDigestInput,
+  ClaimDailyDigestResult,
   CreateNotificationInput,
   DeliveryParties,
   DeliveryPartyLookup,
@@ -14,6 +18,8 @@ export type {
   NotificationAttemptGroup,
   NotificationCursor,
   NotificationDailyCount,
+  NotificationDigestRepository,
+  NotificationDigestSubscriptionRepository,
   NotificationEmailInput,
   NotificationJobScheduler,
   NotificationPreferenceRepository,
