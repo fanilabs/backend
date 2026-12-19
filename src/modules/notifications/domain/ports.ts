@@ -206,3 +206,4 @@ export interface NotificationSnoozeRepository {
   /** Creates or replaces the user's snooze expiry and returns it. */
   upsert(userId: string, snoozedUntil: Date): Promise<Date>;
 }
+

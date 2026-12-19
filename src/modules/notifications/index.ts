@@ -99,3 +99,4 @@ export function createNotificationsBackgroundWorker(prisma: PrismaClient): Worke
 
   return createNotificationsWorker(sendNotification);
 }
+
