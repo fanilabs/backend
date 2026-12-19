@@ -1,26 +1,41 @@
 export type {
   Notification,
   NotificationChannel,
+  NotificationDigest,
+  NotificationDigestSubscription,
   NotificationEventType,
   NotificationPreference,
   NotificationStatus,
 } from './entities.js';
 export type {
+  ClaimDailyDigestInput,
+  ClaimDailyDigestResult,
   CreateNotificationInput,
   DeliveryParties,
   DeliveryPartyLookup,
   ListNotificationsFilter,
+  NotificationAttemptDistributionFilter,
+  NotificationAttemptGroup,
   NotificationChannelStatusCount,
   NotificationCursor,
+  NotificationDailyCount,
   NotificationDeliveryStatsReader,
+  NotificationDigestRepository,
+  NotificationDigestSubscriptionRepository,
   NotificationEmailInput,
   NotificationJobScheduler,
   NotificationPreferenceRepository,
   NotificationRepository,
   NotificationSender,
   NotificationSenderRegistry,
+  NotificationSnoozeRepository,
   UpsertNotificationPreferenceInput,
   UserContact,
   UserContactLookup,
 } from './ports.js';
-export { ForbiddenNotificationAccessError, NotificationNotFoundError, UnknownNotificationEventTypeError } from './errors.js';
+export {
+  ForbiddenNotificationAccessError,
+  InvalidNotificationSnoozeError,
+  NotificationNotFoundError,
+  UnknownNotificationEventTypeError,
+} from './errors.js';
