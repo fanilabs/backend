@@ -84,6 +84,29 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         (a, b) => a.attempts - b.attempts || a.status.localeCompare(b.status),
       );
     },
+    async findOldestPendingByChannel(userId) {
+      const oldest = new Map<string, { channel: Notification['channel']; createdAt: Date }>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId || n.status !== 'PENDING') continue;
+        const current = oldest.get(n.channel);
+        if (!current || n.createdAt < current.createdAt) {
+          oldest.set(n.channel, { channel: n.channel, createdAt: n.createdAt });
+        }
+      }
+      return [...oldest.values()];
+    },
+    async countByDayForUser(userId, range) {
+      const counts = new Map<string, number>();
+      for (const n of notifications.values()) {
+        if (n.userId !== userId) continue;
+        if (n.createdAt < range.from || n.createdAt >= range.to) continue;
+        const date = n.createdAt.toISOString().slice(0, 10);
+        counts.set(date, (counts.get(date) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([date, count]) => ({ date, count }));
+    },
     async markAllRead(userId) {
       const readAt = new Date();
       let count = 0;

@@ -13,6 +13,7 @@ export type {
   NotificationAttemptDistributionFilter,
   NotificationAttemptGroup,
   NotificationCursor,
+  NotificationDailyCount,
   NotificationEmailInput,
   NotificationJobScheduler,
   NotificationPreferenceRepository,
