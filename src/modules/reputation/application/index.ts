@@ -13,3 +13,4 @@ export {
 } from './sync-reputation-from-event.js';
 
 export { createListDriverProfilesUseCase } from './list-driver-profiles.js';
+export { createListDriversAwaitingFirstDeliveryUseCase } from './list-drivers-awaiting-first-delivery.js';

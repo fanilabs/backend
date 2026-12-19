@@ -7,6 +7,7 @@ import {
   createBuildReputationTransactionsUseCases,
   createGetDriverProfileUseCase,
   createListDriverProfilesUseCase,
+  createListDriversAwaitingFirstDeliveryUseCase,
   createSyncReputationFromEventUseCase,
 } from './application/index.js';
 import {
@@ -80,6 +81,9 @@ export function createReputationModule(prisma: PrismaClient): FastifyPluginAsync
   const useCases = {
     getDriverProfile: createGetDriverProfileUseCase({ driverProfileRepository }),
     listDriverProfiles: createListDriverProfilesUseCase({ driverProfileRepository }),
+    listDriversAwaitingFirstDelivery: createListDriversAwaitingFirstDeliveryUseCase({
+      driverProfileRepository,
+    }),
     buildTransactions: createBuildReputationTransactionsUseCases({
       transactionBuilder: contractClient,
     }),

@@ -361,6 +361,12 @@ Accounts are grouped into cohorts by the UTC calendar day they were created. The
 - `outstanding` counts accounts whose email is still unverified. They are excluded from the lag statistics entirely.
 - `verificationLagSeconds.median` and `.average` are computed over `verified` accounts only, from `createdAt` to `emailVerifiedAt`, rounded to whole seconds. Both are `null` when the cohort has no verified accounts.
 
+### Reputation
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/drivers/awaiting-first-delivery` | Onboarding view: drivers with `deliveriesCompleted = 0` (canonical count only), ordered by `registeredAt` ascending, then address. A nonzero `legacyDeliveriesCompleted` does not exclude a driver. Query: optional `cursor` (address of the last item of the previous page) and `limit` (1–100, default 20). Returns `{ data: { items, nextCursor } }` with the same driver DTO as `GET /api/v1/drivers`; `nextCursor` is `null` on the last page. Errors: `400 VALIDATION_ERROR` for a malformed `cursor` or an out-of-range `limit`. An unknown `cursor` returns an empty page. |
+
 ### Disputes
 
 | Method | Path | Description |

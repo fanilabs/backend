@@ -53,3 +53,14 @@ export const listDriverProfilesQuerySchema = z.object({
   tier: driverTier.optional(),
 });
 export const listDriverProfilesResponseSchema = z.object({ data: z.object({ items: z.array(driverProfileDto), nextCursor: stellarAddress.nullable() }) });
+
+/**
+ * Drivers with zero canonical completions (`deliveriesCompleted = 0`), oldest
+ * registration first (`registeredAt` ascending, address as tie-break). A nonzero
+ * `legacyDeliveriesCompleted` does not exclude a driver. Cursor is the address
+ * of the last item on the previous page; default page size 20, maximum 100.
+ */
+export const listDriversAwaitingFirstDeliveryQuerySchema = z.object({
+  cursor: stellarAddress.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});

@@ -5,12 +5,14 @@ import type {
   createBuildReputationTransactionsUseCases,
   createGetDriverProfileUseCase,
   createListDriverProfilesUseCase,
+  createListDriversAwaitingFirstDeliveryUseCase,
 } from '../application/index.js';
 import {
   driverAddressParamsSchema,
   getDriverProfileResponseSchema,
   listDriverProfilesQuerySchema,
   listDriverProfilesResponseSchema,
+  listDriversAwaitingFirstDeliveryQuerySchema,
   registerDriverBodySchema,
   transactionResponseSchema,
   updateDriverKycStatusBodySchema,
@@ -19,6 +21,7 @@ import {
 export interface ReputationUseCases {
   getDriverProfile: ReturnType<typeof createGetDriverProfileUseCase>;
   listDriverProfiles: ReturnType<typeof createListDriverProfilesUseCase>;
+  listDriversAwaitingFirstDelivery: ReturnType<typeof createListDriversAwaitingFirstDeliveryUseCase>;
   buildTransactions: ReturnType<typeof createBuildReputationTransactionsUseCases>;
 }
 
@@ -41,6 +44,20 @@ export function createReputationRoutes(useCases: ReputationUseCases): FastifyPlu
       const page = await useCases.listDriverProfiles(request.query);
       void reply.status(200).send(ok({ items: page.items.map(serializeDriverProfile), nextCursor: page.nextCursor }));
     });
+
+    app.get(
+      '/drivers/awaiting-first-delivery',
+      {
+        schema: {
+          querystring: listDriversAwaitingFirstDeliveryQuerySchema,
+          response: { 200: listDriverProfilesResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const page = await useCases.listDriversAwaitingFirstDelivery(request.query);
+        void reply.status(200).send(ok({ items: page.items.map(serializeDriverProfile), nextCursor: page.nextCursor }));
+      },
+    );
 
     app.get(
       '/drivers/:address/reputation',
