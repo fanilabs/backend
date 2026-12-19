@@ -52,4 +52,32 @@ export const listDriverProfilesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   tier: driverTier.optional(),
 });
+const driverRegistrationMonthDto = z.object({
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .describe('UTC calendar month of registeredAt, formatted YYYY-MM.'),
+  count: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe('Number of driver profiles whose registeredAt falls in this UTC month.'),
+});
+
+/** No request inputs: the trend covers every driver profile. Months with no registrations are omitted. */
+export const driverRegistrationTrendsResponseSchema = z.object({
+  data: z.object({ items: z.array(driverRegistrationMonthDto) }),
+});
+
 export const listDriverProfilesResponseSchema = z.object({ data: z.object({ items: z.array(driverProfileDto), nextCursor: stellarAddress.nullable() }) });
+
+/**
+ * Drivers with zero canonical completions (`deliveriesCompleted = 0`), oldest
+ * registration first (`registeredAt` ascending, address as tie-break). A nonzero
+ * `legacyDeliveriesCompleted` does not exclude a driver. Cursor is the address
+ * of the last item on the previous page; default page size 20, maximum 100.
+ */
+export const listDriversAwaitingFirstDeliveryQuerySchema = z.object({
+  cursor: stellarAddress.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});

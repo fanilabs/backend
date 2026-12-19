@@ -14,7 +14,10 @@ export type {
   DeliveryParties,
   DeliveryPartyLookup,
   ListNotificationsFilter,
+  NotificationAttemptDistributionFilter,
+  NotificationAttemptGroup,
   NotificationCursor,
+  NotificationDailyCount,
   NotificationDigestRepository,
   NotificationDigestSubscriptionRepository,
   NotificationEmailInput,
@@ -23,8 +26,14 @@ export type {
   NotificationRepository,
   NotificationSender,
   NotificationSenderRegistry,
+  NotificationSnoozeRepository,
   UpsertNotificationPreferenceInput,
   UserContact,
   UserContactLookup,
 } from './ports.js';
-export { ForbiddenNotificationAccessError, NotificationNotFoundError, UnknownNotificationEventTypeError } from './errors.js';
+export {
+  ForbiddenNotificationAccessError,
+  InvalidNotificationSnoozeError,
+  NotificationNotFoundError,
+  UnknownNotificationEventTypeError,
+} from './errors.js';

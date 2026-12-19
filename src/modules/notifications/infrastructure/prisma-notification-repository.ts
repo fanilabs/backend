@@ -1,5 +1,9 @@
 import type { Notification as PrismaNotification, Prisma, PrismaClient } from '@prisma/client';
-import type { Notification, NotificationRepository } from '../domain/index.js';
+import type {
+  Notification,
+  NotificationDailyCount,
+  NotificationRepository,
+} from '../domain/index.js';
 
 export function toDomain(record: PrismaNotification): Notification {
   return {
@@ -10,6 +14,7 @@ export function toDomain(record: PrismaNotification): Notification {
     payload: record.payload as Record<string, unknown>,
     status: record.status,
     readAt: record.readAt,
+    archivedAt: record.archivedAt,
     sentAt: record.sentAt,
     failureReason: record.failureReason,
     attempts: record.attempts,
@@ -58,6 +63,8 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
       const records = await prisma.notification.findMany({
         where: {
           userId,
+          // Archived rows are hidden from the inbox; they stay reachable by id.
+          archivedAt: null,
           ...(filter.status && { status: filter.status }),
           ...(filter.unread === true && { readAt: null }),
           ...(filter.unread === false && { readAt: { not: null } }),
@@ -70,12 +77,51 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
       return records.map(toDomain);
     },
 
+    async findOldestPendingByChannel(userId) {
+      // Served by the (userId, status, createdAt DESC) index (#367).
+      const groups = await prisma.notification.groupBy({
+        by: ['channel'],
+        where: { userId, status: 'PENDING' },
+        _min: { createdAt: true },
+      });
+      return groups.flatMap((group) =>
+        group._min.createdAt ? [{ channel: group.channel, createdAt: group._min.createdAt }] : [],
+      );
+    },
+
+    async countByDayForUser(userId, range) {
+      // `created_at` is TIMESTAMP(3) holding UTC wall-clock values. The bounds
+      // are ISO strings cast to `timestamp` (not `timestamptz`): Postgres drops
+      // the literal's `Z` suffix, so no session time zone is applied.
+      return prisma.$queryRaw<NotificationDailyCount[]>`
+        SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS "date",
+               count(*)::int AS "count"
+        FROM notifications
+        WHERE user_id = ${userId}
+          AND created_at >= ${range.from.toISOString()}::timestamp
+          AND created_at < ${range.to.toISOString()}::timestamp
+        GROUP BY 1
+        ORDER BY 1
+      `;
+    },
+
     async markAllRead(userId) {
       const result = await prisma.notification.updateMany({
         where: { userId, readAt: null },
         data: { readAt: new Date() },
       });
       return result.count;
+    },
+
+    async archive(userId, id, archivedAt) {
+      // `archivedAt: null` in the filter makes a repeat call a no-op, so the
+      // original archive timestamp is never overwritten.
+      await prisma.notification.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt },
+      });
+      const record = await prisma.notification.findFirst({ where: { id, userId } });
+      return record ? toDomain(record) : null;
     },
 
     async markSent(id, sentAt) {
@@ -87,6 +133,23 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
         where: { id },
         data: { status: 'FAILED', failureReason: reason ?? null, attempts: { increment: 1 } },
       });
+    },
+
+    async countByAttemptsAndStatus(userId, filter) {
+      const grouped = await prisma.notification.groupBy({
+        by: ['attempts', 'status'],
+        where: {
+          userId,
+          ...(filter.channel !== undefined && { channel: filter.channel }),
+        },
+        _count: { _all: true },
+        orderBy: [{ attempts: 'asc' }, { status: 'asc' }],
+      });
+      return grouped.map((row) => ({
+        attempts: row.attempts,
+        status: row.status,
+        count: row._count._all,
+      }));
     },
   };
 }

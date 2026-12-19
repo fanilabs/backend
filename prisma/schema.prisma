@@ -203,7 +203,8 @@ model User {
   notificationPreferences  NotificationPreference[]
   notificationDigestSubscription NotificationDigestSubscription?
   notificationDigests      NotificationDigest[]
-  auditLogs               AuditLog[]
+  notificationSnooze       NotificationSnooze?
+  auditLogs                AuditLog[]
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
   raisedDisputes           Dispute[]                @relation("DisputeRaiser")
@@ -651,6 +652,10 @@ model Notification {
   payload       Json
   status        NotificationStatus  @default(PENDING)
   sentAt        DateTime?           @map("sent_at")
+  readAt        DateTime?           @map("read_at")
+  /// Set by the recipient to hide the row from the default inbox while
+  /// keeping it readable by id. Null means not archived.
+  archivedAt    DateTime?           @map("archived_at")
   failureReason String?             @map("failure_reason")
   attempts      Int                 @default(0)
   /// Daily digest batch this row was collected into (null until batched).
@@ -726,6 +731,24 @@ model NotificationDigest {
 
   @@unique([userId, digestDate])
   @@map("notification_digests")
+}
+
+/// Per-user temporary pause on outbound notifications (#808). While
+/// `snoozedUntil` is in the future, `dispatchNotificationsFromEvent` creates
+/// no Notification rows for the user. Expiry needs no write: the row simply
+/// stops matching. Independent of NotificationPreference, so event
+/// preferences are never modified by a snooze.
+model NotificationSnooze {
+  id           String   @id @default(uuid())
+  userId       String   @unique @map("user_id")
+  snoozedUntil DateTime @map("snoozed_until")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_snoozes")
+}
 }
 
 enum TemporaryRoleGrantStatus {
