@@ -262,12 +262,20 @@ Success (`200`):
 | `DELETE` | `/api/v1/auth/service-credentials/:id` | ADMIN only. Revoke one machine credential (`200`, `{ "data": {} }`); sibling credentials are unaffected; idempotent; `404` for unknown ids |
 | `POST` | `/api/v1/auth/service-credentials/authenticate` | Present a machine credential (`credential`); returns `{ "data": { id, name, scopes, expiresAt } }`. Unknown, revoked and expired credentials all return `401` |
 | `GET` | `/api/v1/notifications` | List the authenticated user's notifications; optional `status`, `unread`, `channel`, `limit`, and `before` query filters |
+| `GET` | `/api/v1/notifications/activity` | Daily notification counts for the authenticated user over `from`..`to` (inclusive UTC dates, `YYYY-MM-DD`, max 90 days). Returns `{ "data": [{ "date": "2026-01-01", "count": 3 }, ...] }`, one entry per day oldest first; days with no notifications return `count: 0`. Missing, malformed, reversed or over-long ranges return `400` |
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
+| `GET` | `/api/v1/notifications/attempt-distribution` | Count the authenticated user's notifications by `(attempts, status)`; optional `channel` (`EMAIL` \| `SMS` \| `PUSH`) filter. Returns `{ "data": [{ "attempts", "status", "count" }] }` sorted by attempts then status; zero-attempt rows appear as `attempts: 0`. Buckets with no rows are omitted. `400 VALIDATION_ERROR` for an unknown `channel`; `401` unauthenticated |
+| `GET` | `/api/v1/notifications/oldest-pending` | Queue triage for the authenticated user: returns `{ "data": { "channels": [{ "channel", "oldestPendingCreatedAt", "ageSeconds" }] } }` with exactly one entry per channel (`EMAIL`, `SMS`, `PUSH`). `oldestPendingCreatedAt` is the creation time of the oldest `PENDING` row on that channel and `ageSeconds` is whole seconds since then; both are `null` when the channel has no `PENDING` rows. Takes no parameters; `401` unauthenticated. |
 | `PUT` | `/api/v1/notifications/:id/saved` | Save or unsave one of the authenticated user's notifications: body `{ "saved": true \| false }` (required boolean). Returns `200` with the updated notification (`data.saved` reflects the new value). Only the saved flag changes: `readAt` and delivery `status` are left intact. Errors: `400 VALIDATION_ERROR` (missing or non-boolean `saved`, or malformed id), `401 UNAUTHORIZED`, `403 FORBIDDEN` (notification belongs to another user), `404 NOT_FOUND` (unknown id). Idempotent. |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |
+| `GET` | `/api/v1/notifications/delivery-stats` | ADMIN only. Takes no parameters. Counts every stored notification across all users, per channel, by delivery status: `{ "data": [{ "channel", "pending", "sent", "failed", "total", "sentFraction" }] }`, one entry each for `EMAIL`, `SMS`, `PUSH` (zero-filled). `pending` (not yet terminal) and `failed` are reported separately; `total = pending + sent + failed`; `sentFraction = sent / total`, or `null` when `total` is 0. Errors: `401` unauthenticated, `403` not ADMIN. No validation errors apply. |
+| `PUT` | `/api/v1/notifications/digest-subscription` | Opt in (`{ "enabled": true }`) or out (`{ "enabled": false }`) of the daily notification digest; returns `{ "data": { "enabled" } }`. Users are opted out until they set `true`. `400 VALIDATION_ERROR` if `enabled` is not a boolean |
+| `POST` | `/api/v1/notifications/digests` | Build the authenticated user's digest for one completed UTC day: body `{ "date": "YYYY-MM-DD" }`. Collects that day's notifications not yet in a digest into one batch and returns `{ "data": { id, date, itemCount, items } }` where `items` are notification objects. Returns `201` when this request created the batch and `200` with the existing batch when it was already built (a retry or repeat request attaches nothing and never re-batches the day). Errors: `400 VALIDATION_ERROR` for a malformed or non-existent `date`, or a `date` that is today or later (UTC); `403 FORBIDDEN` when the user has not opted in |
+| `GET` | `/api/v1/notifications/preferences/preview` | Preview the caller's effective decision for one event type without dispatching: `?eventType=<NotificationEventType>` → `{ "data": { "eventType", "enabled" } }`. `enabled` is `false` only when the caller has an explicit `disabled: true` preference, matching the check dispatch applies before creating a notification. Writes nothing. A missing or unknown `eventType` → `400 VALIDATION_ERROR`; unauthenticated → `401 UNAUTHORIZED`. |
+| `POST` | `/api/v1/notifications/:id/archive` | Archive one of the authenticated user's notifications. Archived rows are hidden from `GET /api/v1/notifications` but remain readable via `GET /api/v1/notifications/:id`. Returns `200 { "data": { "id", "archivedAt" } }`. Idempotent: repeat calls return the original `archivedAt`. `400 VALIDATION_ERROR` if `:id` is not a UUID; `401` unauthenticated; `403` if the notification belongs to another user; `404` if it does not exist |
 | `GET` | `/api/v1/indexer/topic-frequency` | ADMIN only. Count stored blockchain events per `contractName` and primary topic (`topic[0]`) for an inclusive `fromLedger`–`toLedger` interval on the configured network. Events with no topics are returned as `primaryTopic: null`. Returns `{ "data": [{ "contractName", "primaryTopic", "count" }] }`, sorted by contract then topic (nulls last). `400` if a bound is not a non-negative integer, exceeds `Number.MAX_SAFE_INTEGER`, or `fromLedger > toLedger`; `401` unauthenticated; `403` not ADMIN. |
 
-All `/api/v1/notifications*` routes require authentication. The mark-read endpoint scopes updates to the authenticated user and does not change notification delivery status.
+All `/api/v1/notifications*` routes require authentication. The mark-read endpoint scopes updates to the authenticated user and does not change notification delivery status. The archive endpoint only sets `archivedAt` on the authenticated user's own notification; it does not change delivery status or read state.
 
 #### Notification list filters
 
@@ -335,6 +343,21 @@ All `/api/v1/admin/*` routes require `ADMIN`. The preview returns the same error
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v1/admin/registrations/verification-lag` | Requires `ADMIN`. Registration verification lag per signup cohort — see below |
+| `GET` | `/api/v1/admin/audit-log/activity-by-day` | Requires `ADMIN`. Audit-log entries counted per UTC day over a bounded window — see below |
+
+`GET /api/v1/admin/audit-log/activity-by-day` takes two required query parameters, `from` and `to`, each a `YYYY-MM-DD` UTC calendar date. The window is `[from, to)`: `from` is included and `to` is excluded. `from` must be before `to`, and the window may span at most 90 days. Any other input returns `400 VALIDATION_ERROR`, including malformed dates, dates that are not real calendar days, and windows that break these bounds. `401` without a valid token and `403` for non-admin callers.
+
+The response's `data` array has one entry per UTC day in the window, oldest first, including days with zero audit-log entries:
+
+```json
+{
+  "data": [
+    { "day": "2026-01-01", "count": 12 },
+    { "day": "2026-01-02", "count": 0 },
+    { "day": "2026-01-03", "count": 4 }
+  ]
+}
+```
 
 `GET /api/v1/admin/registrations/verification-lag` takes one optional query parameter, `days` (integer 1–365, default 30). Any other value returns `400 VALIDATION_ERROR`. The window is the trailing `days` days ending now.
 
@@ -359,6 +382,12 @@ Accounts are grouped into cohorts by the UTC calendar day they were created. The
 - `outstanding` counts accounts whose email is still unverified. They are excluded from the lag statistics entirely.
 - `verificationLagSeconds.median` and `.average` are computed over `verified` accounts only, from `createdAt` to `emailVerifiedAt`, rounded to whole seconds. Both are `null` when the cohort has no verified accounts.
 
+### Reputation
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/drivers/awaiting-first-delivery` | Onboarding view: drivers with `deliveriesCompleted = 0` (canonical count only), ordered by `registeredAt` ascending, then address. A nonzero `legacyDeliveriesCompleted` does not exclude a driver. Query: optional `cursor` (address of the last item of the previous page) and `limit` (1–100, default 20). Returns `{ data: { items, nextCursor } }` with the same driver DTO as `GET /api/v1/drivers`; `nextCursor` is `null` on the last page. Errors: `400 VALIDATION_ERROR` for a malformed `cursor` or an out-of-range `limit`. An unknown `cursor` returns an empty page. |
+
 ### Disputes
 
 | Method | Path | Description |
@@ -369,6 +398,12 @@ Accounts are grouped into cohorts by the UTC calendar day they were created. The
 | `GET` | `/api/v1/disputes/:chainDeliveryId/journal` | Chronological case journal — the opening (`DISPUTE_OPENED`, `occurredAt` = `raisedAt`), every evidence submission (`EVIDENCE_SUBMITTED`, `occurredAt` = evidence `createdAt`, with `evidenceId` and `hash`), and the resolution (`DISPUTE_RESOLVED`, `occurredAt` = `resolvedAt`, with `status`) when one exists. Events are sorted by `occurredAt`; ties are ordered opening → evidence (by `evidenceId`) → resolution, so the same case always returns the same sequence. `404` if the dispute is not indexed. |
 
 Response: `{ "data": { "disputeId", "chainDeliveryId", "events": [ { "type", "occurredAt", ... } ] } }`.
+
+### Reputation
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/drivers/:address/reputation/percentile` | Score percentile of a registered driver. `:address` is a Stellar `G…` public key. Returns `{ "data": { "address", "reputationScore", "percentile" } }`, where `percentile` is the fraction of registered drivers whose `reputationScore` is at or below this driver's score, in (0, 1]. Drivers with equal scores get the same value. `400 VALIDATION_ERROR` for a malformed address; `404 NOT_FOUND` if no driver profile exists for the address. |
 
 ## Prisma / database error mapping
 
@@ -438,3 +473,35 @@ breaks are quoted, with embedded quotes doubled.
 
 Invalid IDs return `400 VALIDATION_ERROR`, missing or invalid credentials
 return `401 UNAUTHORIZED`, and an unknown fleet returns `404 FLEET_NOT_FOUND`.
+
+## Driver registration trends
+
+### Count new driver registrations by month
+
+`GET /api/v1/drivers/registration-trends` takes no parameters and returns the
+number of driver profiles registered in each UTC calendar month. Each item has
+`month` (`YYYY-MM`, UTC) and `count`. Profiles are bucketed by the persisted
+`registeredAt` value, not by the row's database insertion time (`createdAt`),
+so profiles inserted later by a backfill are counted in the month they were
+originally registered. Items are ordered by month ascending. Months with no
+registrations are omitted rather than returned with a zero count.
+
+```json
+{
+  "data": {
+    "items": [
+      { "month": "2026-01", "count": 3 },
+      { "month": "2026-02", "count": 1 }
+    ]
+  }
+}
+```
+
+Empty dataset (no driver profiles yet):
+
+```json
+{ "data": { "items": [] } }
+```
+
+The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
+Failures use the standard error envelope.

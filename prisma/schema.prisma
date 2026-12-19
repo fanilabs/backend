@@ -201,6 +201,9 @@ model User {
   recoveryCodes            RecoveryCode[]
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
+  notificationDigestSubscription NotificationDigestSubscription?
+  notificationDigests      NotificationDigest[]
+  notificationSnooze       NotificationSnooze?
   auditLogs                AuditLog[]
   ownedFleets              Fleet[]
   uploadedEvidence         Evidence[]
@@ -653,15 +656,22 @@ model Notification {
   /// Recipient-owned bookmark. Independent of `readAt` and delivery `status`:
   /// saving or unsaving never changes read state or delivery state.
   saved         Boolean             @default(false)
+  /// Set by the recipient to hide the row from the default inbox while
+  /// keeping it readable by id. Null means not archived.
+  archivedAt    DateTime?           @map("archived_at")
   failureReason String?             @map("failure_reason")
   attempts      Int                 @default(0)
+  /// Daily digest batch this row was collected into (null until batched).
+  digestId      String?             @map("digest_id")
   createdAt     DateTime            @default(now()) @map("created_at")
   updatedAt     DateTime            @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest NotificationDigest? @relation(fields: [digestId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([status])
+  @@index([digestId])
   // Issue #695: stable composite (createdAt DESC, id DESC) so the cursor
   // is lossless at timestamp ties — both fields are carried in the opaque
   // cursor and used as the keyset predicate in listByUserId.
@@ -694,6 +704,54 @@ model NotificationPreference {
   @@unique([userId, eventType])
   @@index([userId])
   @@map("notification_preferences")
+}
+
+/// Per-user opt-in for the daily notification digest. Absence of a row, or
+/// `enabled: false`, means the user receives individual notifications only.
+model NotificationDigestSubscription {
+  userId    String   @id @map("user_id")
+  enabled   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_digest_subscriptions")
+}
+
+/// One daily digest batch per user per UTC day. The unique (userId, digestDate)
+/// constraint makes batch creation idempotent: the batch row is inserted and its
+/// notifications attached in one transaction, so a retry finds the existing batch
+/// and never collects or sends the same day's events twice.
+model NotificationDigest {
+  id            String         @id @default(uuid())
+  userId        String         @map("user_id")
+  digestDate    DateTime       @map("digest_date") @db.Date
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@unique([userId, digestDate])
+  @@map("notification_digests")
+}
+
+/// Per-user temporary pause on outbound notifications (#808). While
+/// `snoozedUntil` is in the future, `dispatchNotificationsFromEvent` creates
+/// no Notification rows for the user. Expiry needs no write: the row simply
+/// stops matching. Independent of NotificationPreference, so event
+/// preferences are never modified by a snooze.
+model NotificationSnooze {
+  id           String   @id @default(uuid())
+  userId       String   @unique @map("user_id")
+  snoozedUntil DateTime @map("snoozed_until")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_snoozes")
+}
 }
 
 enum TemporaryRoleGrantStatus {
