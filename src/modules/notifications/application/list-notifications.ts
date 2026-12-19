@@ -19,6 +19,9 @@ export interface ListNotificationsInput {
   unread?: boolean;
   /** When supplied, only notifications from this channel are returned. */
   channel?: NotificationChannel;
+  /** When `true`, only saved notifications are returned; `false` only unsaved.
+   * Omitted means no saved-state constraint. */
+  saved?: boolean;
   limit?: number;
   /** Opaque composite cursor returned as `nextCursor` from a previous page.
    * Encodes both `createdAt` and `id` as a JSON base64 string so timestamp
@@ -104,6 +107,7 @@ export function createListNotificationsUseCase(deps: ListNotificationsDeps) {
       ...(input.status && { status: input.status }),
       ...(input.unread !== undefined && { unread: input.unread }),
       ...(input.channel !== undefined && { channel: input.channel }),
+      ...(input.saved !== undefined && { saved: input.saved }),
       ...(cursor && { cursor }),
     });
 
