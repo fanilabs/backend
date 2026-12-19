@@ -59,6 +59,12 @@ export function createInMemoryDriverProfileRepository(): DriverProfileRepository
         ...fields,
       });
     },
+    async countAll() {
+      return profiles.size;
+    },
+    async countWithScoreAtOrBelow(reputationScore) {
+      return [...profiles.values()].filter((profile) => profile.reputationScore <= reputationScore).length;
+    },
   };
 }
 
