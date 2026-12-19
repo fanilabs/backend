@@ -50,6 +50,12 @@ export {
   type ListAuditLogResult,
 } from './list-audit-log.js';
 export {
+  createListUserRoleHistoryUseCase,
+  type ListUserRoleHistoryDeps,
+  type ListUserRoleHistoryInput,
+  type ListUserRoleHistoryResult,
+} from './list-user-role-history.js';
+export {
   createListUnlinkedAuditActorsUseCase,
   type ListUnlinkedAuditActorsDeps,
   type ListUnlinkedAuditActorsInput,
@@ -68,3 +74,9 @@ export {
   type CountAuditActionsByDayInput,
   type AuditActionDayCount,
 } from './count-audit-actions-by-day.js';
+export {
+  createListEntityAuditTrailUseCase,
+  type EntityAuditTrailReader,
+  type ListEntityAuditTrailDeps,
+  type ListEntityAuditTrailInput,
+} from './list-entity-audit-trail.js';

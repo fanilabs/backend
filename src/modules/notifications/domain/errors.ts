@@ -18,6 +18,12 @@ export class UnknownNotificationEventTypeError extends ValidationError {
   }
 }
 
+export class InvalidNotificationSnoozeError extends ValidationError {
+  constructor() {
+    super('Snooze expiry must be in the future');
+  }
+}
+
 // `NotificationDeliveryError` (a reserved-for-multi-channel-senders 502
 // type) was removed here as part of #103: nothing ever threw it, and
 // CONTRIBUTING.md's Code Standards prohibit exactly this "placeholder

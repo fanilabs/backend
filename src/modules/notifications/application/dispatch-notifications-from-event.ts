@@ -8,6 +8,7 @@ import type {
   NotificationJobScheduler,
   NotificationPreferenceRepository,
   NotificationRepository,
+  NotificationSnoozeRepository,
   UserContactLookup,
 } from '../domain/index.js';
 
@@ -21,6 +22,9 @@ export interface DispatchNotificationsFromEventDeps {
   /** Optional — when omitted, all notifications are created (default-on
    * behavior preserved for callers that don't wire up preferences). */
   notificationPreferenceRepository?: NotificationPreferenceRepository;
+  /** Optional — when supplied, no rows are created for a user whose snooze
+   * (#808) has not yet expired. Omitted callers see no snooze behaviour. */
+  notificationSnoozeRepository?: NotificationSnoozeRepository;
 }
 
 interface NotificationCandidate {
@@ -141,6 +145,15 @@ export function createDispatchNotificationsFromEventUseCase(
           candidate.eventType,
         );
         if (suppressed) continue;
+      }
+
+      // Honour an unexpired temporary snooze (#808). Expiry needs no write:
+      // once `snoozedUntil` is in the past this check stops skipping.
+      if (deps.notificationSnoozeRepository) {
+        const snoozedUntil = await deps.notificationSnoozeRepository.findSnoozedUntil(
+          contact.userId,
+        );
+        if (snoozedUntil && snoozedUntil.getTime() > Date.now()) continue;
       }
 
       const notification = await deps.notificationRepository.create({

@@ -2,6 +2,12 @@ import type { DriverTier } from '@prisma/client';
 
 export type { DriverTier };
 
+/** One UTC calendar month of new driver registrations. `month` is `YYYY-MM`. */
+export interface DriverRegistrationMonth {
+  month: string;
+  count: number;
+}
+
 export interface DriverProfile {
   id: string;
   address: string;
