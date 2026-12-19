@@ -83,6 +83,10 @@ export const listNotificationsResponseSchema = z.object({
 });
 
 export const notificationIdParamsSchema = z.object({ id: z.string().uuid() });
+/** POST /notifications/:id/archive — `archivedAt` is the stored timestamp, so repeat calls return the original value. */
+export const archiveNotificationResponseSchema = z.object({
+  data: z.object({ id: z.string().uuid(), archivedAt: z.string().datetime().nullable() }),
+});
 export const getNotificationResponseSchema = z.object({ data: notificationDto });
 export const markNotificationsReadResponseSchema = z.object({
   data: z.object({ count: z.number().int().nonnegative() }),

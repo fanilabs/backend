@@ -4,6 +4,7 @@ import type { Worker } from 'bullmq';
 import { getConfig } from '../../shared/config/index.js';
 import { smtpSettingsFromEnv } from '../../shared/smtp/index.js';
 import {
+  createArchiveNotificationUseCase,
   createDispatchNotificationsFromEventUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
@@ -11,6 +12,7 @@ import {
   createMarkNotificationsReadUseCase,
   createPreviewNotificationPreferenceUseCase,
   createSendNotificationUseCase,
+  createSetNotificationSnoozeUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from './application/index.js';
 import {
@@ -19,6 +21,7 @@ import {
   createPrismaDeliveryPartyLookup,
   createPrismaNotificationPreferenceRepository,
   createPrismaNotificationRepository,
+  createPrismaNotificationSnoozeRepository,
   createPrismaUserContactLookup,
   selectNotificationSender,
   subscribeNotificationsEventDispatch,
@@ -39,6 +42,7 @@ import { createNotificationsRoutes } from './interface/routes.js';
 export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAsyncZod {
   const notificationRepository = createPrismaNotificationRepository(prisma);
   const notificationPreferenceRepository = createPrismaNotificationPreferenceRepository(prisma);
+  const notificationSnoozeRepository = createPrismaNotificationSnoozeRepository(prisma);
   const userContactLookup = createPrismaUserContactLookup(prisma);
   const deliveryPartyLookup = createPrismaDeliveryPartyLookup(prisma);
   const jobScheduler = createNotificationJobScheduler();
@@ -46,6 +50,7 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
   const dispatchNotificationsFromEvent = createDispatchNotificationsFromEventUseCase({
     notificationRepository,
     notificationPreferenceRepository,
+    notificationSnoozeRepository,
     userContactLookup,
     deliveryPartyLookup,
     jobScheduler,
@@ -56,6 +61,7 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     listNotifications: createListNotificationsUseCase({ notificationRepository }),
     getNotification: createGetNotificationUseCase({ notificationRepository }),
     markNotificationsRead: createMarkNotificationsReadUseCase({ notificationRepository }),
+    archiveNotification: createArchiveNotificationUseCase({ notificationRepository }),
     getNotificationPreferences: createGetNotificationPreferencesUseCase({
       notificationPreferenceRepository,
     }),
@@ -64,6 +70,9 @@ export function createNotificationsModule(prisma: PrismaClient): FastifyPluginAs
     }),
     previewNotificationPreference: createPreviewNotificationPreferenceUseCase({
       notificationPreferenceRepository,
+    }),
+    setNotificationSnooze: createSetNotificationSnoozeUseCase({
+      notificationSnoozeRepository,
     }),
   };
 
@@ -96,3 +105,4 @@ export function createNotificationsBackgroundWorker(prisma: PrismaClient): Worke
 
   return createNotificationsWorker(sendNotification);
 }
+
