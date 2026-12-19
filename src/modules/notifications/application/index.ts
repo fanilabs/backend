@@ -73,6 +73,11 @@ export {
   type PreferenceUpdate,
 } from './update-notification-preferences.js';
 export {
+  createGetNotificationDeliveryStatsUseCase,
+  type GetNotificationDeliveryStatsDeps,
+  type NotificationChannelDeliveryStats,
+} from './get-notification-delivery-stats.js';
+export {
   createPreviewNotificationPreferenceUseCase,
   type PreviewNotificationPreferenceDeps,
   type PreviewNotificationPreferenceInput,
