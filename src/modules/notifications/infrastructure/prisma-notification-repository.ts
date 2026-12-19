@@ -14,6 +14,7 @@ function toDomain(record: PrismaNotification): Notification {
     payload: record.payload as Record<string, unknown>,
     status: record.status,
     readAt: record.readAt,
+    archivedAt: record.archivedAt,
     sentAt: record.sentAt,
     failureReason: record.failureReason,
     attempts: record.attempts,
@@ -62,6 +63,8 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
       const records = await prisma.notification.findMany({
         where: {
           userId,
+          // Archived rows are hidden from the inbox; they stay reachable by id.
+          archivedAt: null,
           ...(filter.status && { status: filter.status }),
           ...(filter.unread === true && { readAt: null }),
           ...(filter.unread === false && { readAt: { not: null } }),
@@ -108,6 +111,17 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
         data: { readAt: new Date() },
       });
       return result.count;
+    },
+
+    async archive(userId, id, archivedAt) {
+      // `archivedAt: null` in the filter makes a repeat call a no-op, so the
+      // original archive timestamp is never overwritten.
+      await prisma.notification.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt },
+      });
+      const record = await prisma.notification.findFirst({ where: { id, userId } });
+      return record ? toDomain(record) : null;
     },
 
     async markSent(id, sentAt) {

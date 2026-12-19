@@ -650,6 +650,10 @@ model Notification {
   payload       Json
   status        NotificationStatus  @default(PENDING)
   sentAt        DateTime?           @map("sent_at")
+  readAt        DateTime?           @map("read_at")
+  /// Set by the recipient to hide the row from the default inbox while
+  /// keeping it readable by id. Null means not archived.
+  archivedAt    DateTime?           @map("archived_at")
   failureReason String?             @map("failure_reason")
   attempts      Int                 @default(0)
   createdAt     DateTime            @default(now()) @map("created_at")

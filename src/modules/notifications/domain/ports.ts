@@ -50,6 +50,10 @@ export interface NotificationRepository {
   findById(id: string): Promise<Notification | null>;
   listByUserId(userId: string, filter: ListNotificationsFilter): Promise<Notification[]>;
   markAllRead(userId: string): Promise<number>;
+  /** Sets `archivedAt` on the user's own row. Rows that are already archived
+   * keep their original timestamp. Returns `null` when no row matches both
+   * `id` and `userId`. */
+  archive(userId: string, id: string, archivedAt: Date): Promise<Notification | null>;
   markSent(id: string, sentAt: Date): Promise<void>;
   markFailed(id: string, reason?: string): Promise<void>;
 }

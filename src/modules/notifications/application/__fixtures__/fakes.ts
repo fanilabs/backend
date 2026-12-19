@@ -37,6 +37,7 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         payload: input.payload,
         status: 'PENDING',
         readAt: null,
+        archivedAt: null,
         sentAt: null,
         failureReason: null,
         attempts: 0,
@@ -51,6 +52,7 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
     async listByUserId(userId, filter) {
       let results = [...notifications.values()]
         .filter((n) => n.userId === userId)
+        .filter((n) => n.archivedAt === null)
         .filter((n) => !filter.status || n.status === filter.status)
         .filter((n) => filter.unread === undefined || (filter.unread ? n.readAt === null : n.readAt !== null))
         .filter((n) => filter.channel === undefined || n.channel === filter.channel)
@@ -117,6 +119,14 @@ export function createInMemoryNotificationRepository(): NotificationRepository &
         }
       }
       return count;
+    },
+    async archive(userId, id, archivedAt) {
+      const existing = notifications.get(id);
+      if (!existing || existing.userId !== userId) return null;
+      if (existing.archivedAt !== null) return existing;
+      const archived = { ...existing, archivedAt };
+      notifications.set(id, archived);
+      return archived;
     },
     async markSent(id, sentAt) {
       const existing = notifications.get(id);
@@ -258,6 +268,7 @@ export function buildNotification(overrides: Partial<Notification> = {}): Notifi
     payload: {},
     status: 'PENDING',
     readAt: null,
+    archivedAt: null,
     sentAt: null,
     failureReason: null,
     attempts: 0,
