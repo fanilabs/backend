@@ -50,6 +50,12 @@ export {
   type ListAuditLogResult,
 } from './list-audit-log.js';
 export {
+  createListUserRoleHistoryUseCase,
+  type ListUserRoleHistoryDeps,
+  type ListUserRoleHistoryInput,
+  type ListUserRoleHistoryResult,
+} from './list-user-role-history.js';
+export {
   createListUnlinkedAuditActorsUseCase,
   type ListUnlinkedAuditActorsDeps,
   type ListUnlinkedAuditActorsInput,
