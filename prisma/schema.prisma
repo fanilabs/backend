@@ -653,6 +653,9 @@ model Notification {
   status        NotificationStatus  @default(PENDING)
   sentAt        DateTime?           @map("sent_at")
   readAt        DateTime?           @map("read_at")
+  /// Recipient-owned bookmark. Independent of `readAt` and delivery `status`:
+  /// saving or unsaving never changes read state or delivery state.
+  saved         Boolean             @default(false)
   /// Set by the recipient to hide the row from the default inbox while
   /// keeping it readable by id. Null means not archived.
   archivedAt    DateTime?           @map("archived_at")

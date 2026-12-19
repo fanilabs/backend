@@ -266,6 +266,7 @@ Success (`200`):
 | `GET` | `/api/v1/notifications/:id` | Get one of the authenticated user's notifications |
 | `GET` | `/api/v1/notifications/attempt-distribution` | Count the authenticated user's notifications by `(attempts, status)`; optional `channel` (`EMAIL` \| `SMS` \| `PUSH`) filter. Returns `{ "data": [{ "attempts", "status", "count" }] }` sorted by attempts then status; zero-attempt rows appear as `attempts: 0`. Buckets with no rows are omitted. `400 VALIDATION_ERROR` for an unknown `channel`; `401` unauthenticated |
 | `GET` | `/api/v1/notifications/oldest-pending` | Queue triage for the authenticated user: returns `{ "data": { "channels": [{ "channel", "oldestPendingCreatedAt", "ageSeconds" }] } }` with exactly one entry per channel (`EMAIL`, `SMS`, `PUSH`). `oldestPendingCreatedAt` is the creation time of the oldest `PENDING` row on that channel and `ageSeconds` is whole seconds since then; both are `null` when the channel has no `PENDING` rows. Takes no parameters; `401` unauthenticated. |
+| `PUT` | `/api/v1/notifications/:id/saved` | Save or unsave one of the authenticated user's notifications: body `{ "saved": true \| false }` (required boolean). Returns `200` with the updated notification (`data.saved` reflects the new value). Only the saved flag changes: `readAt` and delivery `status` are left intact. Errors: `400 VALIDATION_ERROR` (missing or non-boolean `saved`, or malformed id), `401 UNAUTHORIZED`, `403 FORBIDDEN` (notification belongs to another user), `404 NOT_FOUND` (unknown id). Idempotent. |
 | `POST` | `/api/v1/notifications/mark-read` | Mark all unread notifications for the authenticated user as read; returns `{ "data": { "count": 5 } }` |
 | `GET` | `/api/v1/notifications/delivery-stats` | ADMIN only. Takes no parameters. Counts every stored notification across all users, per channel, by delivery status: `{ "data": [{ "channel", "pending", "sent", "failed", "total", "sentFraction" }] }`, one entry each for `EMAIL`, `SMS`, `PUSH` (zero-filled). `pending` (not yet terminal) and `failed` are reported separately; `total = pending + sent + failed`; `sentFraction = sent / total`, or `null` when `total` is 0. Errors: `401` unauthenticated, `403` not ADMIN. No validation errors apply. |
 | `PUT` | `/api/v1/notifications/digest-subscription` | Opt in (`{ "enabled": true }`) or out (`{ "enabled": false }`) of the daily notification digest; returns `{ "data": { "enabled" } }`. Users are opted out until they set `true`. `400 VALIDATION_ERROR` if `enabled` is not a boolean |
@@ -278,13 +279,14 @@ All `/api/v1/notifications*` routes require authentication. The mark-read endpoi
 
 #### Notification list filters
 
-`GET /api/v1/notifications` accepts five optional query filters:
+`GET /api/v1/notifications` accepts six optional query filters:
 
 | Parameter | Type | Description |
 |---|---|---|
 | `status` | `PENDING` \| `SENT` \| `FAILED` | Returns only notifications with this delivery status. |
 | `unread` | `true` \| `false` | `true` returns only rows whose `readAt` is null; `false` returns only rows whose `readAt` is non-null. Omitting the parameter places no constraint on read state. |
 | `channel` | `EMAIL` \| `SMS` \| `PUSH` | Returns only notifications from this channel. |
+| `saved` | `true` \| `false` | Saved-items query: `true` returns only bookmarked notifications (see `PUT /notifications/:id/saved`); `false` returns only unsaved ones. Omitting the parameter places no constraint on saved state. |
 | `limit` | integer 1–100 | Page size. Default: 20. |
 | `before` | ISO 8601 datetime | Cursor — returns only notifications older than this timestamp. Pass the previous page's `meta.nextCursor` to fetch the next page. |
 
