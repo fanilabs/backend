@@ -14,3 +14,4 @@ export {
 
 export { createListDriverProfilesUseCase } from './list-driver-profiles.js';
 export { createGetDriverRegistrationTrendsUseCase } from './get-driver-registration-trends.js';
+export { createListDriversAwaitingFirstDeliveryUseCase } from './list-drivers-awaiting-first-delivery.js';

@@ -32,6 +32,23 @@ export function createInMemoryDriverProfileRepository(): DriverProfileRepository
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([month, count]) => ({ month, count }));
     },
+    async listAwaitingFirstDelivery({ after, limit }) {
+      const anchor = after ? profiles.get(after) : undefined;
+      if (after && !anchor) return [];
+      return [...profiles.values()]
+        .filter((p) => p.deliveriesCompleted === 0)
+        .filter(
+          (p) =>
+            !anchor ||
+            p.registeredAt > anchor.registeredAt ||
+            (p.registeredAt.getTime() === anchor.registeredAt.getTime() && p.address > after!),
+        )
+        .sort(
+          (a, b) =>
+            a.registeredAt.getTime() - b.registeredAt.getTime() || a.address.localeCompare(b.address),
+        )
+        .slice(0, limit);
+    },
     async upsert(address, fields) {
       const existing = profiles.get(address);
       profiles.set(address, {

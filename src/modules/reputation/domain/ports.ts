@@ -21,6 +21,8 @@ export interface DriverProfileUpsertFields {
 export interface DriverProfileRepository {
   findByAddress(address: string): Promise<DriverProfile | null>;
   list(input: { after?: string; limit: number; tier?: DriverTier }): Promise<DriverProfile[]>;
+  /** Profiles with `deliveriesCompleted = 0`, ordered by `registeredAt` then address. */
+  listAwaitingFirstDelivery(input: { after?: string; limit: number }): Promise<DriverProfile[]>;
   upsert(address: string, fields: DriverProfileUpsertFields): Promise<void>;
   /** Counts profiles by the UTC month of `registeredAt` (not row insertion time), ascending by month. */
   countRegistrationsByMonth(): Promise<DriverRegistrationMonth[]>;

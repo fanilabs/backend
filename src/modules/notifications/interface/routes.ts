@@ -2,19 +2,24 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type { Notification, NotificationPreference } from '../domain/index.js';
 import type {
+  createArchiveNotificationUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createSetNotificationSnoozeUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from '../application/index.js';
 import {
+  archiveNotificationResponseSchema,
   getNotificationResponseSchema,
   listNotificationsQuerySchema,
   listNotificationsResponseSchema,
   markNotificationsReadResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
+  notificationSnoozeResponseSchema,
+  setNotificationSnoozeBodySchema,
   updateNotificationPreferencesBodySchema,
 } from './schemas.js';
 
@@ -22,8 +27,10 @@ export interface NotificationsUseCases {
   listNotifications: ReturnType<typeof createListNotificationsUseCase>;
   getNotification: ReturnType<typeof createGetNotificationUseCase>;
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
+  archiveNotification: ReturnType<typeof createArchiveNotificationUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
+  setNotificationSnooze: ReturnType<typeof createSetNotificationSnoozeUseCase>;
 }
 
 function serializeNotification(notification: Notification) {
@@ -120,6 +127,30 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
       },
     );
 
+    app.post(
+      '/notifications/:id/archive',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          params: notificationIdParamsSchema,
+          response: { 200: archiveNotificationResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const notification = await useCases.archiveNotification({
+          userId: requireUser(request).id,
+          notificationId: request.params.id,
+        });
+        void reply.status(200).send(
+          ok({
+            id: notification.id,
+            archivedAt: notification.archivedAt?.toISOString() ?? null,
+          }),
+        );
+      },
+    );
+
     // #698 — per-event notification preference endpoints
 
     app.get(
@@ -155,6 +186,27 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           updates: request.body.preferences,
         });
         void reply.status(200).send(ok(preferences.map(serializePreference)));
+      },
+    );
+
+    // #808 — temporary notification snooze
+
+    app.put(
+      '/notifications/snooze',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          body: setNotificationSnoozeBodySchema,
+          response: { 200: notificationSnoozeResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { snoozedUntil } = await useCases.setNotificationSnooze({
+          userId: requireUser(request).id,
+          until: new Date(request.body.until),
+        });
+        void reply.status(200).send(ok({ until: snoozedUntil.toISOString() }));
       },
     );
   };

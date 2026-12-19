@@ -10,6 +10,7 @@ export interface Notification {
   payload: Record<string, unknown>;
   status: NotificationStatus;
   readAt: Date | null;
+  archivedAt: Date | null;
   sentAt: Date | null;
   failureReason: string | null;
   attempts: number;
