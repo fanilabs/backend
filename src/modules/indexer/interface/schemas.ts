@@ -38,3 +38,21 @@ export const eventTopicFrequencyResponseSchema = z.object({
     }),
   ),
 });
+
+export const processingDelayQuerySchema = z
+  .object({
+    contractName: z.string().trim().min(1).max(MAX_CONTRACT_NAME_LENGTH).optional(),
+  })
+  .strict();
+
+export const processingDelayResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      contractName: z.string().max(MAX_CONTRACT_NAME_LENGTH),
+      processedCount: z.number().int().nonnegative(),
+      pendingCount: z.number().int().nonnegative(),
+      averageDelayMs: z.number().nullable(),
+      maxDelayMs: z.number().nullable(),
+    }),
+  ),
+});
