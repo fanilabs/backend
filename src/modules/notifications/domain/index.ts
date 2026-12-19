@@ -10,6 +10,8 @@ export type {
   DeliveryParties,
   DeliveryPartyLookup,
   ListNotificationsFilter,
+  NotificationAttemptDistributionFilter,
+  NotificationAttemptGroup,
   NotificationCursor,
   NotificationDailyCount,
   NotificationEmailInput,

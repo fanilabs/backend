@@ -16,6 +16,11 @@ export {
   decodeCursor,
 } from './list-notifications.js';
 export {
+  createNotificationAttemptDistributionUseCase,
+  type NotificationAttemptDistributionDeps,
+  type NotificationAttemptDistributionInput,
+} from './notification-attempt-distribution.js';
+export {
   createGetNotificationActivityUseCase,
   type GetNotificationActivityDeps,
   type GetNotificationActivityInput,
