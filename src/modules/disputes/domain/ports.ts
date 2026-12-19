@@ -275,8 +275,6 @@ export interface DisputeTransactionBuilder {
   buildResolveDisputeSplitFunds(input: ResolveDisputeSplitFundsTxInput): Promise<string>;
 }
 
-
-
 /** One resolved-or-open case as seen by the resolver-outcomes report. */
 export interface ResolutionOutcomeRecord {
   status: DisputeStatus;
@@ -310,4 +308,65 @@ export interface EvidenceHashOccurrence {
  */
 export interface EvidenceHashIndex {
   findOccurrencesByHash(hash: string): Promise<EvidenceHashOccurrence[]>;
+}
+
+/** One dispute's opening timestamp paired with its earliest evidence creation
+ * timestamp (`null` when no evidence has been uploaded for the case). */
+export interface FirstEvidenceDelayRecord {
+  raisedAt: Date;
+  firstEvidenceAt: Date | null;
+}
+
+/**
+ * Read-only port for reporting delay from dispute opening to first evidence
+ * (#872). Grouping by opening week and separating cases without evidence
+ * happens in the application layer.
+ */
+export interface FirstEvidenceDelayReader {
+  listFirstEvidenceTimings(): Promise<FirstEvidenceDelayRecord[]>;
+}
+
+export interface EvidenceAccessAuditEntry {
+  id: string;
+  evidenceId: string;
+  actorId: string | null;
+  actorLabel: string;
+  actorRole: string | null;
+  accessedAt: Date;
+}
+
+export interface RecordEvidenceAccessInput {
+  evidenceId: string;
+  disputeId: string;
+  chainDeliveryId: bigint;
+  actorId: string;
+  actorRole: string;
+}
+
+/**
+ * Appends and queries restricted audit events for successful authenticated
+ * evidence downloads (#871). Denied or failed downloads must never be recorded.
+ */
+export interface EvidenceAccessAuditPort {
+  recordAccess(input: RecordEvidenceAccessInput): Promise<void>;
+  listAccessesByEvidenceId(evidenceId: string): Promise<EvidenceAccessAuditEntry[]>;
+}
+
+export interface EvidenceExhibitItem {
+  evidenceId: string;
+  disputeId: string;
+  hash: string;
+  contentType: string;
+  uploadedBy: string;
+  createdAt: Date;
+  exhibitName: string | null;
+}
+
+/**
+ * Persistence port for grouping evidence items into named case exhibits (#870).
+ */
+export interface EvidenceExhibitRepository {
+  findItemsByIds(evidenceIds: string[]): Promise<EvidenceExhibitItem[]>;
+  assignExhibit(evidenceIds: string[], exhibitName: string): Promise<void>;
+  listExhibitsByDisputeId(disputeId: string): Promise<EvidenceExhibitItem[]>;
 }

@@ -6,11 +6,13 @@ import { getSorobanClient } from '../../blockchain/soroban-client.js';
 import {
   createCountEventTopicFrequencyUseCase,
   createGetIndexerHealthUseCase,
+  createGetProcessingDelayUseCase,
   type ContractHealth,
 } from './application/index.js';
 import {
   createPrismaCheckpointRepository,
   createPrismaEventTopicFrequencyReader,
+  createPrismaProcessingDelayReader,
   createSorobanEventSource,
 } from './infrastructure/index.js';
 import {
@@ -60,6 +62,9 @@ export function createIndexerReportPlugin(prisma: PrismaClient): FastifyPluginAs
   return createIndexerReportRoutes({
     countEventTopicFrequency: createCountEventTopicFrequencyUseCase({
       eventTopicFrequencyReader: createPrismaEventTopicFrequencyReader(prisma),
+    }),
+    getProcessingDelay: createGetProcessingDelayUseCase({
+      processingDelayReader: createPrismaProcessingDelayReader(prisma),
     }),
     network: config.STELLAR_NETWORK,
   });

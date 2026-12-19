@@ -492,12 +492,14 @@ model Evidence {
   /// exist before this fix, so every row created earlier has it `null` —
   /// see `downloadEvidence`'s doc comment for that legacy fallback).
   uploadedByUserId String?  @map("uploaded_by_user_id")
+  exhibitName      String?  @map("exhibit_name") @db.VarChar(120)
   createdAt        DateTime @default(now()) @map("created_at")
 
   dispute  Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
   uploader User?   @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
 
   @@index([disputeId])
+  @@index([disputeId, exhibitName])
   @@index([uploadedByUserId])
   @@map("evidence")
 }
