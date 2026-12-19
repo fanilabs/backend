@@ -14,6 +14,12 @@ export {
 
 export { createListDriverProfilesUseCase } from './list-driver-profiles.js';
 export {
+  createCompareDriverProfilesUseCase,
+  type CompareDriverProfilesDeps,
+  type CompareDriverProfilesInput,
+  type DriverProfileComparisonSide,
+} from './compare-driver-profiles.js';
+export {
   createGetDriverScorePercentileUseCase,
   type DriverScorePercentile,
   type GetDriverScorePercentileDeps,

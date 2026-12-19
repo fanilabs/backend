@@ -61,6 +61,35 @@ export const updateDriverKycStatusBodySchema = z.object({
   kycVerified: z.boolean(),
 });
 
+/** Two addresses to compare; both are required and validated independently. */
+export const compareDriverProfilesQuerySchema = z.object({
+  left: stellarAddress.describe('Stellar public key of the first driver to compare.'),
+  right: stellarAddress.describe('Stellar public key of the second driver to compare.'),
+});
+
+const driverComparisonSideDto = z.object({
+  address: z.string().describe('The address as supplied in the request.'),
+  profile: driverProfileDto
+    .pick({
+      reputationScore: true,
+      tier: true,
+      kycVerified: true,
+      deliveriesCompleted: true,
+      legacyDeliveriesCompleted: true,
+    })
+    .nullable()
+    .describe(
+      'Aligned comparison values for this address, or null when no driver profile is registered for it. Missing profiles are reported per address and do not fail the request.',
+    ),
+});
+
+export const compareDriverProfilesResponseSchema = z.object({
+  data: z.object({
+    left: driverComparisonSideDto,
+    right: driverComparisonSideDto,
+  }),
+});
+
 /** Address cursor, ascending address order; default page size 20, maximum 100. */
 export const listDriverProfilesQuerySchema = z.object({
   cursor: stellarAddress.optional(),

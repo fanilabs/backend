@@ -5,6 +5,7 @@ import { getSorobanClient } from '../../blockchain/index.js';
 import { BlockchainError } from '../../shared/errors/index.js';
 import {
   createBuildReputationTransactionsUseCases,
+  createCompareDriverProfilesUseCase,
   createGetDriverProfileUseCase,
   createGetDriverScorePercentileUseCase,
   createGetDriverRegistrationTrendsUseCase,
@@ -84,6 +85,7 @@ export function createReputationModule(prisma: PrismaClient): FastifyPluginAsync
     getDriverProfile: createGetDriverProfileUseCase({ driverProfileRepository }),
     getDriverScorePercentile: createGetDriverScorePercentileUseCase({ driverProfileRepository }),
     listDriverProfiles: createListDriverProfilesUseCase({ driverProfileRepository }),
+    compareDriverProfiles: createCompareDriverProfilesUseCase({ driverProfileRepository }),
     getDriverRegistrationTrends: createGetDriverRegistrationTrendsUseCase({ driverProfileRepository }),
     listDriversAwaitingFirstDelivery: createListDriversAwaitingFirstDeliveryUseCase({
       driverProfileRepository,
