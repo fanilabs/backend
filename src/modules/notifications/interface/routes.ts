@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireUser } from '../../../shared/http/index.js';
 import type { Notification, NotificationPreference } from '../domain/index.js';
 import type {
+  createGetNotificationActivityUseCase,
   createGetNotificationUseCase,
   createGetNotificationPreferencesUseCase,
   createGetOldestPendingNotificationsUseCase,
@@ -12,6 +13,8 @@ import type {
 import {
   getNotificationResponseSchema,
   listNotificationsQuerySchema,
+  notificationActivityQuerySchema,
+  notificationActivityResponseSchema,
   listNotificationsResponseSchema,
   markNotificationsReadResponseSchema,
   notificationIdParamsSchema,
@@ -22,6 +25,7 @@ import {
 
 export interface NotificationsUseCases {
   listNotifications: ReturnType<typeof createListNotificationsUseCase>;
+  getNotificationActivity: ReturnType<typeof createGetNotificationActivityUseCase>;
   getNotification: ReturnType<typeof createGetNotificationUseCase>;
   getOldestPendingNotifications: ReturnType<typeof createGetOldestPendingNotificationsUseCase>;
   markNotificationsRead: ReturnType<typeof createMarkNotificationsReadUseCase>;
@@ -101,6 +105,26 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
         void reply
           .status(200)
           .send(ok(items.map(serializeNotification), { limit: appliedLimit, nextCursor }));
+      },
+    );
+
+    app.get(
+      '/notifications/activity',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          querystring: notificationActivityQuerySchema,
+          response: { 200: notificationActivityResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { days } = await useCases.getNotificationActivity({
+          userId: requireUser(request).id,
+          from: request.query.from,
+          to: request.query.to,
+        });
+        void reply.status(200).send(ok(days));
       },
     );
 

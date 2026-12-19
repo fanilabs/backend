@@ -52,6 +52,12 @@ export interface OldestPendingNotificationByChannel {
   createdAt: Date;
 }
 
+/** One UTC calendar day (`YYYY-MM-DD`) and how many of a user's notifications were created on it. */
+export interface NotificationDailyCount {
+  date: string;
+  count: number;
+}
+
 export interface NotificationRepository {
   create(input: CreateNotificationInput): Promise<Notification>;
   findById(id: string): Promise<Notification | null>;
@@ -59,6 +65,13 @@ export interface NotificationRepository {
   /** Returns one entry per channel that has at least one PENDING row for the
    * user. Channels without PENDING rows are omitted, not zero-filled. */
   findOldestPendingByChannel(userId: string): Promise<OldestPendingNotificationByChannel[]>;
+
+  /** Counts the user's notifications by UTC creation day for `createdAt` in `[from, to)`.
+   * Only days with at least one notification are returned; callers fill gaps. */
+  countByDayForUser(
+    userId: string,
+    range: { from: Date; to: Date },
+  ): Promise<NotificationDailyCount[]>;
   markAllRead(userId: string): Promise<number>;
   markSent(id: string, sentAt: Date): Promise<void>;
   markFailed(id: string, reason?: string): Promise<void>;
