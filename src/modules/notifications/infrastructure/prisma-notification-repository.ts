@@ -1,5 +1,9 @@
 import type { Notification as PrismaNotification, Prisma, PrismaClient } from '@prisma/client';
-import type { Notification, NotificationRepository } from '../domain/index.js';
+import type {
+  Notification,
+  NotificationDailyCount,
+  NotificationRepository,
+} from '../domain/index.js';
 
 function toDomain(record: PrismaNotification): Notification {
   return {
@@ -73,6 +77,34 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
       return records.map(toDomain);
     },
 
+    async findOldestPendingByChannel(userId) {
+      // Served by the (userId, status, createdAt DESC) index (#367).
+      const groups = await prisma.notification.groupBy({
+        by: ['channel'],
+        where: { userId, status: 'PENDING' },
+        _min: { createdAt: true },
+      });
+      return groups.flatMap((group) =>
+        group._min.createdAt ? [{ channel: group.channel, createdAt: group._min.createdAt }] : [],
+      );
+    },
+
+    async countByDayForUser(userId, range) {
+      // `created_at` is TIMESTAMP(3) holding UTC wall-clock values. The bounds
+      // are ISO strings cast to `timestamp` (not `timestamptz`): Postgres drops
+      // the literal's `Z` suffix, so no session time zone is applied.
+      return prisma.$queryRaw<NotificationDailyCount[]>`
+        SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS "date",
+               count(*)::int AS "count"
+        FROM notifications
+        WHERE user_id = ${userId}
+          AND created_at >= ${range.from.toISOString()}::timestamp
+          AND created_at < ${range.to.toISOString()}::timestamp
+        GROUP BY 1
+        ORDER BY 1
+      `;
+    },
+
     async markAllRead(userId) {
       const result = await prisma.notification.updateMany({
         where: { userId, readAt: null },
@@ -101,6 +133,23 @@ export function createPrismaNotificationRepository(prisma: PrismaClient): Notifi
         where: { id },
         data: { status: 'FAILED', failureReason: reason ?? null, attempts: { increment: 1 } },
       });
+    },
+
+    async countByAttemptsAndStatus(userId, filter) {
+      const grouped = await prisma.notification.groupBy({
+        by: ['attempts', 'status'],
+        where: {
+          userId,
+          ...(filter.channel !== undefined && { channel: filter.channel }),
+        },
+        _count: { _all: true },
+        orderBy: [{ attempts: 'asc' }, { status: 'asc' }],
+      });
+      return grouped.map((row) => ({
+        attempts: row.attempts,
+        status: row.status,
+        count: row._count._all,
+      }));
     },
   };
 }

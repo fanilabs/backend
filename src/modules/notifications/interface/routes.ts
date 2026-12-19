@@ -7,6 +7,7 @@ import type {
   createGetNotificationPreferencesUseCase,
   createListNotificationsUseCase,
   createMarkNotificationsReadUseCase,
+  createSetNotificationSnoozeUseCase,
   createUpdateNotificationPreferencesUseCase,
 } from '../application/index.js';
 import {
@@ -17,6 +18,8 @@ import {
   markNotificationsReadResponseSchema,
   notificationIdParamsSchema,
   notificationPreferencesResponseSchema,
+  notificationSnoozeResponseSchema,
+  setNotificationSnoozeBodySchema,
   updateNotificationPreferencesBodySchema,
 } from './schemas.js';
 
@@ -27,6 +30,7 @@ export interface NotificationsUseCases {
   archiveNotification: ReturnType<typeof createArchiveNotificationUseCase>;
   getNotificationPreferences: ReturnType<typeof createGetNotificationPreferencesUseCase>;
   updateNotificationPreferences: ReturnType<typeof createUpdateNotificationPreferencesUseCase>;
+  setNotificationSnooze: ReturnType<typeof createSetNotificationSnoozeUseCase>;
 }
 
 function serializeNotification(notification: Notification) {
@@ -182,6 +186,27 @@ export function createNotificationsRoutes(useCases: NotificationsUseCases): Fast
           updates: request.body.preferences,
         });
         void reply.status(200).send(ok(preferences.map(serializePreference)));
+      },
+    );
+
+    // #808 — temporary notification snooze
+
+    app.put(
+      '/notifications/snooze',
+      {
+        onRequest: [authenticate],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          body: setNotificationSnoozeBodySchema,
+          response: { 200: notificationSnoozeResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const { snoozedUntil } = await useCases.setNotificationSnooze({
+          userId: requireUser(request).id,
+          until: new Date(request.body.until),
+        });
+        void reply.status(200).send(ok({ until: snoozedUntil.toISOString() }));
       },
     );
   };

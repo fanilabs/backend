@@ -198,3 +198,16 @@ export interface NotificationPreferenceRepository {
    * rows with disabled:false. */
   isDisabled(userId: string, eventType: NotificationEventType): Promise<boolean>;
 }
+
+/**
+ * Persists the per-user temporary notification snooze (#808). Missing rows
+ * mean no snooze. The repository returns stored expiries as-is; deciding
+ * whether an expiry is still in the future is the caller's job.
+ */
+export interface NotificationSnoozeRepository {
+  /** Returns the user's snooze expiry, or null when none is stored. */
+  findSnoozedUntil(userId: string): Promise<Date | null>;
+  /** Creates or replaces the user's snooze expiry and returns it. */
+  upsert(userId: string, snoozedUntil: Date): Promise<Date>;
+}
+
