@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Chain-to-ingestion delay (#846)
+
+`GET /api/v1/indexer/ingestion-delay` (ADMIN) computes `ingestedAt - ledgerClosedAt` per contract/network. Negative observations are counted separately from ordinary percentiles.

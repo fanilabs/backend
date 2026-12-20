@@ -87,3 +87,10 @@ export const checkpointMovementHistoryResponseSchema = z.object({
   data: z.array(checkpointMovementSchema),
 });
 });
+
+export const ingestionDelayResponseSchema = z.object({
+  data: z.array(z.object({
+    network: z.string(), contract: z.string(), samples: z.number().int(),
+    p50Ms: z.number(), p95Ms: z.number(), negativeCount: z.number().int(),
+  })),
+});
