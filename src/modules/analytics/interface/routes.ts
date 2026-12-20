@@ -6,12 +6,14 @@ import type {
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
   createGetGmvUseCase,
+  createGetNewRecipientsUseCase,
 } from '../application/index.js';
 import {
   completionRateResponseSchema,
   disputeRateResponseSchema,
   driverTierDistributionResponseSchema,
   gmvResponseSchema,
+  newRecipientsResponseSchema,
   rateWindowQuerySchema,
 } from './schemas.js';
 
@@ -20,6 +22,7 @@ export interface AnalyticsUseCases {
   getCompletionRate: ReturnType<typeof createGetCompletionRateUseCase>;
   getDisputeRate: ReturnType<typeof createGetDisputeRateUseCase>;
   getDriverTierDistribution: ReturnType<typeof createGetDriverTierDistributionUseCase>;
+  getNewRecipients: ReturnType<typeof createGetNewRecipientsUseCase>;
 }
 
 /**
@@ -125,6 +128,33 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
           .header('Cache-Control', cacheControlHeader)
           .status(200)
           .send(ok(await useCases.getDriverTierDistribution()));
+      },
+    );
+
+    app.get(
+      '/analytics/new-recipients',
+      {
+        preHandler: adminOnly,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Counts wallets whose first recorded shipment falls within the UTC window [from, to). Recipients with any earlier shipment are excluded. Returns 400 for invalid window parameters.',
+          querystring: rateWindowQuerySchema,
+          response: { 200: newRecipientsResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        void reply
+          .header('Cache-Control', cacheControlHeader)
+          .status(200)
+          .send(
+            ok(
+              await useCases.getNewRecipients({
+                from: request.query.from ? new Date(request.query.from) : undefined,
+                to: request.query.to ? new Date(request.query.to) : undefined,
+              }),
+            ),
+          );
       },
     );
   };
