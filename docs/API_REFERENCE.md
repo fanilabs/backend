@@ -546,3 +546,9 @@ contract topic signature was seen. Repeated events do not reset `firstLedger`.
 `GET /api/v1/analytics/pickup-wait` (ADMIN) reports `transitStartedAt -
 createdAtChain` statistics. Missing/reversed timestamps are excluded and their
 counts are returned alongside the sample size.
+
+## In-transit cargo weight (#855)
+
+`GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
+`weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
+excluded from the current load immediately.
