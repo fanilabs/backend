@@ -41,6 +41,20 @@ export const rateWindowQuerySchema = z.object({ from: utcTimestamp.optional(), t
   { message: 'from must be before to' },
 );
 
+export const inTransitWeightResponseSchema = z.object({
+  data: z.record(z.string(), z.number()),
+});
+
+export const pickupWaitResponseSchema = z.object({
+  data: z.object({
+    samples: z.number().int(),
+    excludedMissing: z.number().int(),
+    excludedReversed: z.number().int(),
+    averageSeconds: z.number(),
+    p50Seconds: z.number(),
+  }),
+});
+
 export const driverWorkloadConcentrationResponseSchema = z.object({
   data: z.object({
     totalCompleted: z.number().int(),

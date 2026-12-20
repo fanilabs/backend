@@ -517,3 +517,44 @@ Failures use the standard error envelope.
 `GET /api/v1/analytics/driver-concentration` (ADMIN) reports the share of
 completed deliveries handled by the busiest drivers. Ties are broken by driver
 id ascending and the total sample size is always returned.
+
+## Export indexed events (#849)
+
+`GET /api/v1/indexer/events/export` (ADMIN) streams a bounded (max 1000),
+ledger-ordered NDJSON extract by network and contract. Ledger numbers are
+emitted as strings to preserve precision beyond 2^53.
+
+## Checkpoint movement history (#850)
+
+`GET /api/v1/indexer/checkpoint-history` (ADMIN) exposes recent ledger
+positions. Writing an unchanged position does not create a movement entry, so a
+long stall is distinguishable from a recent restart.
+
+## Indexed event volume by ledger (#851)
+
+`GET /api/v1/indexer/event-volume` (ADMIN) returns per-ledger counts over a
+bounded interval (max 1000 ledgers). Ledgers with no stored events appear with
+`count: 0`.
+
+## Preview indexer replay range (#852)
+
+`GET /api/v1/indexer/replay-preview` (ADMIN) counts candidate stored events and
+shows the first/last matching ledger positions. The operation is strictly
+read-only: checkpoints, event state and read models are never modified.
+
+## First topic observations (#853)
+
+`GET /api/v1/indexer/new-topics` (ADMIN) returns the first ledger at which each
+contract topic signature was seen. Repeated events do not reset `firstLedger`.
+
+## Pickup wait duration (#854)
+
+`GET /api/v1/analytics/pickup-wait` (ADMIN) reports `transitStartedAt -
+createdAtChain` statistics. Missing/reversed timestamps are excluded and their
+counts are returned alongside the sample size.
+
+## In-transit cargo weight (#855)
+
+`GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
+`weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
+excluded from the current load immediately.
