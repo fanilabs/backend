@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Oldest unprocessed event (#848)
+
+`GET /api/v1/indexer/oldest-unprocessed` (ADMIN) reports ledger and ingestion age for the oldest outstanding event per network/contract. Contracts with an empty backlog have no oldest event.
