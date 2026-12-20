@@ -512,6 +512,12 @@ Empty dataset (no driver profiles yet):
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
 
+## Driver workload concentration (#856)
+
+`GET /api/v1/analytics/driver-concentration` (ADMIN) reports the share of
+completed deliveries handled by the busiest drivers. Ties are broken by driver
+id ascending and the total sample size is always returned.
+
 ## Export indexed events (#849)
 
 `GET /api/v1/indexer/events/export` (ADMIN) streams a bounded (max 1000),

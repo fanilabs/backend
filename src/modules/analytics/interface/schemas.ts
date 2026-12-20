@@ -54,3 +54,12 @@ export const pickupWaitResponseSchema = z.object({
     p50Seconds: z.number(),
   }),
 });
+
+export const driverWorkloadConcentrationResponseSchema = z.object({
+  data: z.object({
+    totalCompleted: z.number().int(),
+    topN: z.number().int(),
+    topNShare: z.number(),
+    topDriverShare: z.number(),
+  }),
+});
