@@ -38,3 +38,14 @@ export const eventTopicFrequencyResponseSchema = z.object({
     }),
   ),
 });
+
+export const eventVolumeQuerySchema = z.object({
+  contractName: z.string(),
+  fromLedger: z.coerce.number().int(),
+  toLedger: z.coerce.number().int(),
+}).refine((q) => q.toLedger - q.fromLedger <= 1000, {
+  message: 'interval must be at most 1000 ledgers',
+});
+export const eventVolumeResponseSchema = z.object({
+  data: z.array(z.object({ ledger: z.number().int(), count: z.number().int() })),
+});

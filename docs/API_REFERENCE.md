@@ -511,3 +511,9 @@ Empty dataset (no driver profiles yet):
 
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
+
+## Indexed event volume by ledger (#851)
+
+`GET /api/v1/indexer/event-volume` (ADMIN) returns per-ledger counts over a
+bounded interval (max 1000 ledgers). Ledgers with no stored events appear with
+`count: 0`.
