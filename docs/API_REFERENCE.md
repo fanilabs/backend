@@ -511,3 +511,9 @@ Empty dataset (no driver profiles yet):
 
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
+
+## Checkpoint movement history (#850)
+
+`GET /api/v1/indexer/checkpoint-history` (ADMIN) exposes recent ledger
+positions. Writing an unchanged position does not create a movement entry, so a
+long stall is distinguishable from a recent restart.
