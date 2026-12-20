@@ -5,6 +5,7 @@ import type {
   createGetCompletionRateUseCase,
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
+  createGetFragileCompletionRateUseCase,
   createGetGmvUseCase,
   createGetNewRecipientsUseCase,
 } from '../application/index.js';
@@ -12,6 +13,7 @@ import {
   completionRateResponseSchema,
   disputeRateResponseSchema,
   driverTierDistributionResponseSchema,
+  fragileCompletionRateResponseSchema,
   gmvResponseSchema,
   newRecipientsResponseSchema,
   rateWindowQuerySchema,
@@ -23,6 +25,7 @@ export interface AnalyticsUseCases {
   getDisputeRate: ReturnType<typeof createGetDisputeRateUseCase>;
   getDriverTierDistribution: ReturnType<typeof createGetDriverTierDistributionUseCase>;
   getNewRecipients: ReturnType<typeof createGetNewRecipientsUseCase>;
+  getFragileCompletionRate: ReturnType<typeof createGetFragileCompletionRateUseCase>;
 }
 
 /**
@@ -150,6 +153,33 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
           .send(
             ok(
               await useCases.getNewRecipients({
+                from: request.query.from ? new Date(request.query.from) : undefined,
+                to: request.query.to ? new Date(request.query.to) : undefined,
+              }),
+            ),
+          );
+      },
+    );
+
+    app.get(
+      '/analytics/fragile-completion-rate',
+      {
+        preHandler: adminOnly,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Compares delivered and total counts for fragile and non-fragile shipments created in the UTC window [from, to). Uses current indexed status; not historical snapshots. Returns 400 for invalid window parameters.',
+          querystring: rateWindowQuerySchema,
+          response: { 200: fragileCompletionRateResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        void reply
+          .header('Cache-Control', cacheControlHeader)
+          .status(200)
+          .send(
+            ok(
+              await useCases.getFragileCompletionRate({
                 from: request.query.from ? new Date(request.query.from) : undefined,
                 to: request.query.to ? new Date(request.query.to) : undefined,
               }),
