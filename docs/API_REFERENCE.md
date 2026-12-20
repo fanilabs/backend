@@ -511,3 +511,9 @@ Empty dataset (no driver profiles yet):
 
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
+
+## Preview indexer replay range (#852)
+
+`GET /api/v1/indexer/replay-preview` (ADMIN) counts candidate stored events and
+shows the first/last matching ledger positions. The operation is strictly
+read-only: checkpoints, event state and read models are never modified.

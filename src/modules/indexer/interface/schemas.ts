@@ -38,3 +38,15 @@ export const eventTopicFrequencyResponseSchema = z.object({
     }),
   ),
 });
+
+export const replayPreviewQuerySchema = z.object({
+  fromLedger: z.coerce.number().int(),
+  toLedger: z.coerce.number().int(),
+}).refine((q) => q.fromLedger <= q.toLedger, { message: 'fromLedger must be <= toLedger' });
+export const replayPreviewResponseSchema = z.object({
+  data: z.object({
+    candidateCount: z.number().int(),
+    firstLedger: z.number().int().nullable(),
+    lastLedger: z.number().int().nullable(),
+  }),
+});
