@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Indexed events by transaction (#844)
+
+`GET /api/v1/indexer/events/by-transaction` (ADMIN) returns event ids and ledger positions for a transaction; identical hashes on different networks stay isolated.
