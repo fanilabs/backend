@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Weekday shipment demand (#858)
+
+`GET /api/v1/analytics/weekday-demand` (ADMIN) groups created deliveries by weekday in the caller-supplied `timeZone`; chain timestamps are converted before grouping.

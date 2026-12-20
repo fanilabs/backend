@@ -63,3 +63,8 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
     topDriverShare: z.number(),
   }),
 });
+
+export const weekdayDemandQuerySchema = z.object({ timeZone: z.string().min(1).default('UTC') });
+export const weekdayDemandResponseSchema = z.object({
+  data: z.array(z.object({ weekday: z.string(), count: z.number().int() })),
+});
