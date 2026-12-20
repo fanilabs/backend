@@ -512,6 +512,30 @@ Empty dataset (no driver profiles yet):
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
 
+## Export indexed events (#849)
+
+`GET /api/v1/indexer/events/export` (ADMIN) streams a bounded (max 1000),
+ledger-ordered NDJSON extract by network and contract. Ledger numbers are
+emitted as strings to preserve precision beyond 2^53.
+
+## Checkpoint movement history (#850)
+
+`GET /api/v1/indexer/checkpoint-history` (ADMIN) exposes recent ledger
+positions. Writing an unchanged position does not create a movement entry, so a
+long stall is distinguishable from a recent restart.
+
+## Indexed event volume by ledger (#851)
+
+`GET /api/v1/indexer/event-volume` (ADMIN) returns per-ledger counts over a
+bounded interval (max 1000 ledgers). Ledgers with no stored events appear with
+`count: 0`.
+
+## Preview indexer replay range (#852)
+
+`GET /api/v1/indexer/replay-preview` (ADMIN) counts candidate stored events and
+shows the first/last matching ledger positions. The operation is strictly
+read-only: checkpoints, event state and read models are never modified.
+
 ## First topic observations (#853)
 
 `GET /api/v1/indexer/new-topics` (ADMIN) returns the first ledger at which each
