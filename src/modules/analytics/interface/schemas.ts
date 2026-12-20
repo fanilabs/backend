@@ -63,3 +63,7 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
     topDriverShare: z.number(),
   }),
 });
+
+export const dailyParticipantsResponseSchema = z.object({
+  data: z.array(z.object({ day: z.string(), uniqueWallets: z.number().int() })),
+});

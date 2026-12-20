@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Daily unique delivery participants (#859)
+
+`GET /api/v1/analytics/unique-participants` (ADMIN) counts distinct sender/recipient/driver wallets per UTC day; a wallet in several roles counts once.
