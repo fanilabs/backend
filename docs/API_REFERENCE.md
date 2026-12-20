@@ -512,6 +512,12 @@ Empty dataset (no driver profiles yet):
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
 
+## Export indexed events (#849)
+
+`GET /api/v1/indexer/events/export` (ADMIN) streams a bounded (max 1000),
+ledger-ordered NDJSON extract by network and contract. Ledger numbers are
+emitted as strings to preserve precision beyond 2^53.
+
 ## Checkpoint movement history (#850)
 
 `GET /api/v1/indexer/checkpoint-history` (ADMIN) exposes recent ledger
