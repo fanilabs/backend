@@ -38,3 +38,11 @@ export const eventTopicFrequencyResponseSchema = z.object({
     }),
   ),
 });
+
+export const checkpointMovementSchema = z.object({
+  ledger: z.number().int(),
+  recordedAt: z.string().datetime({ offset: false }),
+});
+export const checkpointMovementHistoryResponseSchema = z.object({
+  data: z.array(checkpointMovementSchema),
+});
