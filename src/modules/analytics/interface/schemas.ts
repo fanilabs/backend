@@ -40,3 +40,12 @@ export const rateWindowQuerySchema = z.object({ from: utcTimestamp.optional(), t
   ({ from, to }) => !from || !to || new Date(from) < new Date(to),
   { message: 'from must be before to' },
 );
+
+export const driverWorkloadConcentrationResponseSchema = z.object({
+  data: z.object({
+    totalCompleted: z.number().int(),
+    topN: z.number().int(),
+    topNShare: z.number(),
+    topDriverShare: z.number(),
+  }),
+});
