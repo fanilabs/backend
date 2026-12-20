@@ -511,3 +511,9 @@ Empty dataset (no driver profiles yet):
 
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
+
+## Pickup wait duration (#854)
+
+`GET /api/v1/analytics/pickup-wait` (ADMIN) reports `transitStartedAt -
+createdAtChain` statistics. Missing/reversed timestamps are excluded and their
+counts are returned alongside the sample size.
