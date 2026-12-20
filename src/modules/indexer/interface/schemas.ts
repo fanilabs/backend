@@ -38,3 +38,11 @@ export const eventTopicFrequencyResponseSchema = z.object({
     }),
   ),
 });
+
+export const exportEventsQuerySchema = z.object({
+  network: z.string(),
+  contractName: z.string(),
+  fromLedger: z.coerce.number().int(),
+  toLedger: z.coerce.number().int(),
+  limit: z.coerce.number().int().min(1).max(1000).default(1000),
+}).refine((q) => q.fromLedger <= q.toLedger, { message: 'fromLedger must be <= toLedger' });
