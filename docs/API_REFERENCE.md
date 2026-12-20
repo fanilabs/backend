@@ -529,3 +529,9 @@ long stall is distinguishable from a recent restart.
 `GET /api/v1/indexer/event-volume` (ADMIN) returns per-ledger counts over a
 bounded interval (max 1000 ledgers). Ledgers with no stored events appear with
 `count: 0`.
+
+## Preview indexer replay range (#852)
+
+`GET /api/v1/indexer/replay-preview` (ADMIN) counts candidate stored events and
+shows the first/last matching ledger positions. The operation is strictly
+read-only: checkpoints, event state and read models are never modified.
