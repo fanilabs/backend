@@ -38,3 +38,12 @@ export const eventTopicFrequencyResponseSchema = z.object({
     }),
   ),
 });
+
+export const firstTopicObservationSchema = z.object({
+  contractName: z.string(),
+  topic: z.string(),
+  firstLedger: z.number().int(),
+});
+export const firstTopicObservationsResponseSchema = z.object({
+  data: z.array(firstTopicObservationSchema),
+});

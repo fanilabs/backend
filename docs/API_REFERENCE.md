@@ -511,3 +511,8 @@ Empty dataset (no driver profiles yet):
 
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
+
+## First topic observations (#853)
+
+`GET /api/v1/indexer/new-topics` (ADMIN) returns the first ledger at which each
+contract topic signature was seen. Repeated events do not reset `firstLedger`.
