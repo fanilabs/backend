@@ -540,3 +540,9 @@ read-only: checkpoints, event state and read models are never modified.
 
 `GET /api/v1/indexer/new-topics` (ADMIN) returns the first ledger at which each
 contract topic signature was seen. Repeated events do not reset `firstLedger`.
+
+## Pickup wait duration (#854)
+
+`GET /api/v1/analytics/pickup-wait` (ADMIN) reports `transitStartedAt -
+createdAtChain` statistics. Missing/reversed timestamps are excluded and their
+counts are returned alongside the sample size.
