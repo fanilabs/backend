@@ -10,6 +10,9 @@ function toDomain(record: PrismaEvidence): Evidence {
     contentType: record.contentType,
     uploadedBy: record.uploadedBy,
     uploadedByUserId: record.uploadedByUserId,
+    collectedAt: record.collectedAt,
+    reviewedAt: record.reviewedAt,
+    reviewedByUserId: record.reviewedByUserId,
     createdAt: record.createdAt,
   };
 }
@@ -21,10 +24,10 @@ export function createPrismaEvidenceRepository(prisma: PrismaClient): EvidenceRe
       return record ? toDomain(record) : null;
     },
 
-    async listByDisputeId(disputeId) {
+    async listByDisputeId(disputeId, order: 'asc' | 'desc' = 'asc') {
       const records = await prisma.evidence.findMany({
         where: { disputeId },
-        orderBy: { createdAt: 'asc' },
+        orderBy: [{ createdAt: order }, { id: order }],
       });
       return records.map(toDomain);
     },
@@ -38,9 +41,26 @@ export function createPrismaEvidenceRepository(prisma: PrismaClient): EvidenceRe
           contentType: record.contentType,
           uploadedBy: record.uploadedBy,
           uploadedByUserId: record.uploadedByUserId,
+          collectedAt: record.collectedAt,
+          reviewedAt: record.reviewedAt,
+          reviewedByUserId: record.reviewedByUserId,
         },
       });
       return toDomain(created);
+    },
+
+    async markReviewed({ evidenceId, reviewerId, reviewedAt }) {
+      // Only mark when still pending; caller enforces assignment/permissions.
+      const result = await prisma.evidence.updateMany({
+        where: { id: evidenceId, reviewedAt: null },
+        data: { reviewedAt, reviewedByUserId: reviewerId },
+      });
+      if (result.count === 0) {
+        const existing = await prisma.evidence.findUnique({ where: { id: evidenceId } });
+        return existing ? toDomain(existing) : null;
+      }
+      const record = await prisma.evidence.findUnique({ where: { id: evidenceId } });
+      return record ? toDomain(record) : null;
     },
   };
 }

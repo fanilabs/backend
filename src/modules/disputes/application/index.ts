@@ -28,6 +28,13 @@ export {
   type GetEvidenceManifestResult,
   type EvidenceManifestItem,
 } from './get-evidence-manifest.js';
+
+export {
+  createMarkEvidenceReviewedUseCase,
+  type MarkEvidenceReviewedDeps,
+  type MarkEvidenceReviewedInput,
+  type MarkEvidenceReviewedResult,
+} from './mark-evidence-reviewed.js';
 export {
   createFindReusedEvidenceHashUseCase,
   distinctCasesForHash,

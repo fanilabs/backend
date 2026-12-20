@@ -20,6 +20,7 @@ import type {
   createFindReusedEvidenceHashUseCase,
   createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
+  createMarkEvidenceReviewedUseCase,
   createUploadEvidenceUseCase,
 } from '../application/index.js';
 import {
@@ -29,9 +30,12 @@ import {
   disputeJournalParamsSchema,
   disputeJournalResponseSchema,
   evidenceIdParamsSchema,
+  evidenceOrderQuerySchema,
   getCaseJournalResponseSchema,
   evidenceManifestResponseSchema,
   getDisputeResponseSchema,
+  markEvidenceReviewedParamsSchema,
+  markEvidenceReviewedResponseSchema,
   resolverOutcomesResponseSchema,
   reusedEvidenceHashResponseSchema,
   raiseDisputeBodySchema,
@@ -56,6 +60,7 @@ export interface DisputeUseCases {
   findReusedEvidenceHash: ReturnType<typeof createFindReusedEvidenceHashUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
+  markEvidenceReviewed: ReturnType<typeof createMarkEvidenceReviewedUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
 }
 
@@ -89,12 +94,15 @@ function toIsoStringOrNull(date: Date | null | undefined): string | null {
 }
 
 function serializeEvidence(evidence: EvidenceWithVerification) {
+  const createdAt = evidence.createdAt.toISOString();
   return {
     id: evidence.id,
     hash: evidence.hash,
     contentType: evidence.contentType,
     uploadedBy: evidence.uploadedBy,
-    createdAt: evidence.createdAt.toISOString(),
+    createdAt,
+    collectedAt: evidence.collectedAt ? evidence.collectedAt.toISOString() : null,
+    submittedAt: createdAt,
     confirmedOnChain: evidence.confirmedOnChain,
   };
 }
@@ -127,12 +135,17 @@ function serializeEvidenceManifest(result: GetEvidenceManifestResult) {
   return {
     disputeId: result.disputeId,
     chainDeliveryId: result.chainDeliveryId.toString(),
-    items: result.items.map((item) => ({
-      evidenceId: item.evidenceId,
-      hash: item.hash,
-      mediaType: item.mediaType,
-      createdAt: item.createdAt.toISOString(),
-    })),
+    items: result.items.map((item) => {
+      const createdAt = item.createdAt.toISOString();
+      return {
+        evidenceId: item.evidenceId,
+        hash: item.hash,
+        mediaType: item.mediaType,
+        createdAt,
+        collectedAt: item.collectedAt ? item.collectedAt.toISOString() : null,
+        submittedAt: createdAt,
+      };
+    }),
   };
 }
 
@@ -233,10 +246,11 @@ export function createDisputeRoutes(
 
     app.get(
       '/disputes/:chainDeliveryId',
-      { schema: { params: disputeIdParamsSchema, response: { 200: getDisputeResponseSchema } } },
+      { schema: { params: disputeIdParamsSchema, querystring: evidenceOrderQuerySchema, response: { 200: getDisputeResponseSchema } } },
       async (request, reply) => {
         const result = await useCases.getDispute({
           chainDeliveryId: request.params.chainDeliveryId,
+          order: request.query.order,
         });
         void reply.status(200).send(ok(serializeDispute(result)));
       },
@@ -281,6 +295,7 @@ export function createDisputeRoutes(
         schema: {
           security: [{ bearerAuth: [] }],
           params: disputeIdParamsSchema,
+          querystring: evidenceOrderQuerySchema,
           response: { 200: evidenceManifestResponseSchema },
         },
       },
@@ -290,6 +305,7 @@ export function createDisputeRoutes(
           chainDeliveryId: request.params.chainDeliveryId,
           requesterId: user.id,
           requesterRole: user.role,
+          order: request.query.order,
         });
         void reply.status(200).send(ok(serializeEvidenceManifest(result)));
       },
@@ -333,8 +349,40 @@ export function createDisputeRoutes(
           uploadedBy: request.body.uploadedBy,
           bytes: Buffer.from(request.body.base64Content, 'base64'),
           requesterId: requireUser(request).id,
+          collectedAt: request.body.collectedAt ? new Date(request.body.collectedAt) : null,
         });
-        void reply.status(200).send(ok({ evidenceId: evidence.id, hash: evidence.hash }));
+        const createdAt = evidence.createdAt.toISOString();
+        void reply.status(200).send(ok({
+          evidenceId: evidence.id,
+          hash: evidence.hash,
+          createdAt,
+          collectedAt: evidence.collectedAt ? evidence.collectedAt.toISOString() : null,
+          submittedAt: createdAt,
+        }));
+      },
+    );
+
+    app.post(
+      '/disputes/:chainDeliveryId/evidence/:evidenceId/reviewed',
+      {
+        preHandler: authenticate,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          params: markEvidenceReviewedParamsSchema,
+          response: { 200: markEvidenceReviewedResponseSchema },
+        },
+      },
+      async (request, reply) => {
+        const user = requireUser(request);
+        const result = await useCases.markEvidenceReviewed({
+          chainDeliveryId: request.params.chainDeliveryId,
+          evidenceId: request.params.evidenceId,
+          reviewerId: user.id,
+        });
+        void reply.status(200).send(ok({
+          evidenceId: result.evidence.id,
+          reviewedAt: result.evidence.reviewedAt!.toISOString(),
+        }));
       },
     );
 

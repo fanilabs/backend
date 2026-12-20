@@ -16,6 +16,7 @@ import {
   createFindReusedEvidenceHashUseCase,
   createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
+  createMarkEvidenceReviewedUseCase,
   createSyncDisputeFromEventUseCase,
   createUploadEvidenceUseCase,
 } from './application/index.js';
@@ -154,6 +155,10 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
       evidenceStorage,
       disputeRepository,
       walletOwnershipRepository,
+    }),
+    markEvidenceReviewed: createMarkEvidenceReviewedUseCase({
+      disputeRepository,
+      evidenceRepository,
     }),
     buildTransactions: createBuildDisputeTransactionsUseCases({
       transactionBuilder: contractClient,

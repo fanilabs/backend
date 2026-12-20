@@ -15,8 +15,16 @@ import type { DeliveryFunnelCounts, DriverTierCounts, GmvByToken } from './entit
  * never a mutation of another module's rows. Ordinary domain/application
  * imports remain subject to the architecture boundary rules.
  */
+export interface FundingDelayRow {
+  chainDeliveryId: bigint;
+  deliveryCreatedAt: Date;
+  escrowCreatedAt: Date | null;
+  fundingDelaySeconds: number | null;
+}
+
 export interface AnalyticsReader {
   getGmvByToken(): Promise<GmvByToken[]>;
   getDeliveryFunnelCounts(window?: { from?: Date; to?: Date }): Promise<DeliveryFunnelCounts>;
   getDriverTierCounts(): Promise<DriverTierCounts>;
+  getFundingDelayReport(): Promise<FundingDelayRow[]>;
 }

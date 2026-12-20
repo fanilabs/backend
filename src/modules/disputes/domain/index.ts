@@ -21,7 +21,9 @@ export type {
 export {
   DisputeNotFoundError,
   DisputeNotOpenError,
+  EvidenceAlreadyReviewedError,
   EvidenceNotFoundError,
   ForbiddenEvidenceAccessError,
+  ForbiddenEvidenceReviewError,
   ForbiddenEvidenceUploadError,
 } from './errors.js';

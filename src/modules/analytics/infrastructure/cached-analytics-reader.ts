@@ -12,4 +12,8 @@ class CachedAnalyticsReader {
     }
     return this.inFlight.get(key);
   }
+
+  async getFundingDelayReport() {
+    return this.reader.getFundingDelayReport();
+  }
 }

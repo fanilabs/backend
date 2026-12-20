@@ -55,5 +55,29 @@ export function createPrismaAnalyticsReader(prisma: PrismaClient): AnalyticsRead
       }
       return counts;
     },
+
+    async getFundingDelayReport() {
+      // Join delivery (shipment) chain creation time to escrow creation time.
+      // Unfunded shipments have no escrow row and are reported separately.
+      const rows = await prisma.$queryRaw<Array<{
+        chainDeliveryId: bigint;
+        deliveryCreatedAt: Date;
+        escrowCreatedAt: Date | null;
+        fundingDelaySeconds: number | null;
+      }>>`
+        SELECT
+          d.chain_delivery_id AS "chainDeliveryId",
+          d.created_at_chain AS "deliveryCreatedAt",
+          e.created_at_chain AS "escrowCreatedAt",
+          CASE
+            WHEN e.created_at_chain IS NULL THEN NULL
+            ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (e.created_at_chain - d.created_at_chain))))::float8
+          END AS "fundingDelaySeconds"
+        FROM deliveries d
+        LEFT JOIN escrows e ON e.chain_delivery_id = d.chain_delivery_id
+        ORDER BY d.created_at_chain ASC, d.chain_delivery_id ASC
+      `;
+      return rows;
+    },
   };
 }

@@ -40,3 +40,15 @@ export class ForbiddenEvidenceAccessError extends ForbiddenError {
     super('You do not have access to this evidence');
   }
 }
+
+export class EvidenceAlreadyReviewedError extends ConflictError {
+  constructor() {
+    super('Evidence has already been reviewed');
+  }
+}
+
+export class ForbiddenEvidenceReviewError extends ForbiddenError {
+  constructor() {
+    super('Only the assigned reviewer can mark this evidence as reviewed');
+  }
+}
