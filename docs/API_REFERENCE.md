@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Citing earlier evidence (#867)
+
+`POST /api/v1/disputes/:id/evidence` accepts an optional `citesEvidenceId` that must reference evidence in the same dispute; cross-dispute references are rejected.

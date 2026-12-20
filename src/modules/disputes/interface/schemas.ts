@@ -320,3 +320,7 @@ export const disputeJournalResponseSchema = z.object({
     ])),
   }),
 });
+
+export const evidenceSubmissionSchema = z.object({
+  citesEvidenceId: z.string().nullable().optional(),
+});
