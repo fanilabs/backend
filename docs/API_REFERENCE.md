@@ -511,3 +511,9 @@ Empty dataset (no driver profiles yet):
 
 The route has no request inputs, so it has no `400 VALIDATION_ERROR` cases.
 Failures use the standard error envelope.
+
+## In-transit cargo weight (#855)
+
+`GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
+`weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
+excluded from the current load immediately.

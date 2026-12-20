@@ -40,3 +40,7 @@ export const rateWindowQuerySchema = z.object({ from: utcTimestamp.optional(), t
   ({ from, to }) => !from || !to || new Date(from) < new Date(to),
   { message: 'from must be before to' },
 );
+
+export const inTransitWeightResponseSchema = z.object({
+  data: z.record(z.string(), z.number()),
+});
