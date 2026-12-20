@@ -517,3 +517,9 @@ Failures use the standard error envelope.
 `GET /api/v1/indexer/events/export` (ADMIN) streams a bounded (max 1000),
 ledger-ordered NDJSON extract by network and contract. Ledger numbers are
 emitted as strings to preserve precision beyond 2^53.
+
+## Checkpoint movement history (#850)
+
+`GET /api/v1/indexer/checkpoint-history` (ADMIN) exposes recent ledger
+positions. Writing an unchanged position does not create a movement entry, so a
+long stall is distinguishable from a recent restart.
