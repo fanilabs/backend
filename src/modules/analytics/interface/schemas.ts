@@ -63,3 +63,10 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
     topDriverShare: z.number(),
   }),
 });
+
+export const cancellationRateResponseSchema = z.object({
+  data: z.array(z.object({
+    category: z.string(), created: z.number().int(),
+    cancelled: z.number().int(), cancellationRate: z.number(),
+  })),
+});

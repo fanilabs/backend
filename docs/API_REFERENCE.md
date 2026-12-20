@@ -558,3 +558,7 @@ counts are returned alongside the sample size.
 `GET /api/v1/analytics/in-transit-weight` (ADMIN) returns the sum of
 `weightGrams` for `IN_TRANSIT` deliveries by category. Delivered shipments are
 excluded from the current load immediately.
+
+## Cancellation rate by cargo category (#857)
+
+`GET /api/v1/analytics/cancellation-rate` (ADMIN) counts cancelled deliveries relative to created ones. A category with no deliveries has an explicit zero denominator.
