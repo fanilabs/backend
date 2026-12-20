@@ -523,3 +523,9 @@ emitted as strings to preserve precision beyond 2^53.
 `GET /api/v1/indexer/checkpoint-history` (ADMIN) exposes recent ledger
 positions. Writing an unchanged position does not create a movement entry, so a
 long stall is distinguishable from a recent restart.
+
+## Indexed event volume by ledger (#851)
+
+`GET /api/v1/indexer/event-volume` (ADMIN) returns per-ledger counts over a
+bounded interval (max 1000 ledgers). Ledgers with no stored events appear with
+`count: 0`.
