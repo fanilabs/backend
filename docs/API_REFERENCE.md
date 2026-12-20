@@ -535,3 +535,8 @@ bounded interval (max 1000 ledgers). Ledgers with no stored events appear with
 `GET /api/v1/indexer/replay-preview` (ADMIN) counts candidate stored events and
 shows the first/last matching ledger positions. The operation is strictly
 read-only: checkpoints, event state and read models are never modified.
+
+## First topic observations (#853)
+
+`GET /api/v1/indexer/new-topics` (ADMIN) returns the first ledger at which each
+contract topic signature was seen. Repeated events do not reset `firstLedger`.

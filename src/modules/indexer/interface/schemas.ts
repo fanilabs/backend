@@ -39,6 +39,15 @@ export const eventTopicFrequencyResponseSchema = z.object({
   ),
 });
 
+export const firstTopicObservationSchema = z.object({
+  contractName: z.string(),
+  topic: z.string(),
+  firstLedger: z.number().int(),
+});
+export const firstTopicObservationsResponseSchema = z.object({
+  data: z.array(firstTopicObservationSchema),
+});
+
 export const replayPreviewQuerySchema = z.object({
   fromLedger: z.coerce.number().int(),
   toLedger: z.coerce.number().int(),
@@ -76,4 +85,5 @@ export const checkpointMovementSchema = z.object({
 });
 export const checkpointMovementHistoryResponseSchema = z.object({
   data: z.array(checkpointMovementSchema),
+});
 });
