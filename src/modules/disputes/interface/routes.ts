@@ -1,6 +1,8 @@
 import type { createGetResolutionTimesUseCase } from '../application/get-resolution-times.js';
 import type { createListDisputesAwaitingEvidenceUseCase } from '../application/list-disputes-awaiting-evidence.js';
 import type { createGetDisputeJournalUseCase } from '../application/get-dispute-journal.js';
+import type { createGetEvidenceConfirmationReconciliationUseCase } from '../application/get-evidence-confirmation-reconciliation.js';
+import type { createGetEvidenceContentTypeSummaryUseCase } from '../application/get-evidence-content-type-summary.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type {
@@ -31,6 +33,8 @@ import {
   evidenceIdParamsSchema,
   getCaseJournalResponseSchema,
   evidenceManifestResponseSchema,
+  evidenceConfirmationReconciliationResponseSchema,
+  evidenceContentTypeSummaryResponseSchema,
   getDisputeResponseSchema,
   resolverOutcomesResponseSchema,
   reusedEvidenceHashResponseSchema,
@@ -54,6 +58,8 @@ export interface DisputeUseCases {
   getResolverOutcomes: ReturnType<typeof createGetResolverOutcomesUseCase>;
   getEvidenceManifest: ReturnType<typeof createGetEvidenceManifestUseCase>;
   findReusedEvidenceHash: ReturnType<typeof createFindReusedEvidenceHashUseCase>;
+  getEvidenceConfirmationReconciliation: ReturnType<typeof createGetEvidenceConfirmationReconciliationUseCase>;
+  getEvidenceContentTypeSummary: ReturnType<typeof createGetEvidenceContentTypeSummaryUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   buildTransactions: ReturnType<typeof createBuildDisputeTransactionsUseCases>;
@@ -93,6 +99,7 @@ function serializeEvidence(evidence: EvidenceWithVerification) {
     id: evidence.id,
     hash: evidence.hash,
     contentType: evidence.contentType,
+    caption: evidence.caption ?? null,
     uploadedBy: evidence.uploadedBy,
     createdAt: evidence.createdAt.toISOString(),
     confirmedOnChain: evidence.confirmedOnChain,
@@ -216,6 +223,50 @@ export function createDisputeRoutes(
     );
 
     app.get(
+      '/disputes/evidence-confirmation-reconciliation',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description:
+            'Per-case reconciliation of off-chain evidence submissions awaiting on-chain confirmation. Uses existing hash confirmation semantics; chain lookup failures are reported per case and do not produce zero-confirmation counts.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: {
+            200: evidenceConfirmationReconciliationResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.getEvidenceConfirmationReconciliation()));
+      },
+    );
+
+    app.get(
+      '/disputes/evidence-content-types',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description:
+            'Aggregated stored evidence counts by content type for storage planning. Includes all recorded media types; unknown types remain distinguishable as their stored value.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: {
+            200: evidenceContentTypeSummaryResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.getEvidenceContentTypeSummary()));
+      },
+    );
+
+    app.get(
       '/disputes/:chainDeliveryId/journal',
       {
         schema: {
@@ -333,8 +384,9 @@ export function createDisputeRoutes(
           uploadedBy: request.body.uploadedBy,
           bytes: Buffer.from(request.body.base64Content, 'base64'),
           requesterId: requireUser(request).id,
+          caption: request.body.caption ?? null,
         });
-        void reply.status(200).send(ok({ evidenceId: evidence.id, hash: evidence.hash }));
+        void reply.status(200).send(ok({ evidenceId: evidence.id, hash: evidence.hash, caption: evidence.caption ?? null }));
       },
     );
 

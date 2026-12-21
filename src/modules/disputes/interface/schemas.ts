@@ -272,11 +272,12 @@ export function createUploadEvidenceBodySchema(maxBytes: number) {
 export const uploadEvidenceBodySchema = z.object({
   uploadedBy: stellarAddress,
   contentType: allowedEvidenceContentType,
+  caption: z.string().trim().max(500).optional(),
   base64Content: z.string().min(1).max(MAX_BASE64_CONTENT_LENGTH),
 });
 
 export const uploadEvidenceResponseSchema = z.object({
-  data: z.object({ evidenceId: z.string().uuid(), hash: evidenceHash }),
+  data: z.object({ evidenceId: z.string().uuid(), hash: evidenceHash, caption: z.string().max(500).nullable() }),
 });
 
 export const evidenceIdParamsSchema = z.object({ evidenceId: z.string().uuid() });
@@ -295,6 +296,24 @@ export const evidenceQueueResponseSchema = z.object({
   data: z.array(z.object({
     chainDeliveryId,
     raisedAt: z.string().datetime(),
+  })),
+});
+
+export const evidenceConfirmationReconciliationResponseSchema = z.object({
+  data: z.array(z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    submittedCount: z.number().int().nonnegative(),
+    confirmedCount: z.number().int().nonnegative().nullable(),
+    awaitingConfirmationCount: z.number().int().nonnegative().nullable(),
+    chainLookupFailed: z.boolean(),
+  })),
+});
+
+export const evidenceContentTypeSummaryResponseSchema = z.object({
+  data: z.array(z.object({
+    contentType: z.string(),
+    count: z.number().int().nonnegative(),
   })),
 });
 

@@ -63,3 +63,13 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
     topDriverShare: z.number(),
   }),
 });
+
+export const disputeIncidenceByWeightBandResponseSchema = z.object({
+  data: z.array(z.object({
+    band: z.string(),
+    minWeightGrams: z.number().int().nonnegative(),
+    maxWeightGrams: z.number().int().nonnegative().nullable(),
+    deliveryCount: z.number().int().nonnegative(),
+    disputedDeliveryCount: z.number().int().nonnegative(),
+  })),
+});

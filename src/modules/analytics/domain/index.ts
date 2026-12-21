@@ -1,2 +1,2 @@
 export type { GmvByToken, DeliveryFunnelCounts, DriverTierCounts } from './entities.js';
-export type { AnalyticsReader } from './ports.js';
+export type { AnalyticsReader, DisputeIncidenceByWeightBandRow } from './ports.js';

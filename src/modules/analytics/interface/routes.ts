@@ -3,6 +3,7 @@ import { getConfig } from '../../../shared/config/index.js';
 import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
 import type {
   createGetCompletionRateUseCase,
+  createGetDisputeIncidenceByWeightBandUseCase,
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
   createGetFragileCompletionRateUseCase,
@@ -11,6 +12,7 @@ import type {
 } from '../application/index.js';
 import {
   completionRateResponseSchema,
+  disputeIncidenceByWeightBandResponseSchema,
   disputeRateResponseSchema,
   driverTierDistributionResponseSchema,
   fragileCompletionRateResponseSchema,
@@ -26,6 +28,7 @@ export interface AnalyticsUseCases {
   getDriverTierDistribution: ReturnType<typeof createGetDriverTierDistributionUseCase>;
   getNewRecipients: ReturnType<typeof createGetNewRecipientsUseCase>;
   getFragileCompletionRate: ReturnType<typeof createGetFragileCompletionRateUseCase>;
+  getDisputeIncidenceByWeightBand: ReturnType<typeof createGetDisputeIncidenceByWeightBandUseCase>;
 }
 
 /**
@@ -185,6 +188,25 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
               }),
             ),
           );
+      },
+    );
+
+    app.get(
+      '/analytics/dispute-incidence-by-weight-band',
+      {
+        preHandler: adminOnly,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Groups deliveries into fixed weight ranges and counts linked disputes in each range. Each delivery is counted once; ranges with no disputes are included.',
+          response: { 200: disputeIncidenceByWeightBandResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply
+          .header('Cache-Control', cacheControlHeader)
+          .status(200)
+          .send(ok(await useCases.getDisputeIncidenceByWeightBand()));
       },
     );
   };

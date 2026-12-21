@@ -14,3 +14,7 @@ export {
   type GetDriverTierDistributionDeps,
   type DriverTierDistributionResult,
 } from './get-driver-tier-distribution.js';
+export {
+  createGetDisputeIncidenceByWeightBandUseCase,
+  type GetDisputeIncidenceByWeightBandDeps,
+} from './get-dispute-incidence-by-weight-band.js';

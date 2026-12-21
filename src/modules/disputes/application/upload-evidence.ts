@@ -29,6 +29,8 @@ export interface UploadEvidenceInput {
    * a linked wallet (Phase 6 security review finding: previously anyone
    * could upload evidence to any open dispute under any address's name). */
   requesterId: string;
+  /** Optional participant-provided caption describing what the evidence shows. */
+  caption?: string | null;
 }
 
 export interface UploadEvidenceResult {
@@ -130,6 +132,7 @@ export function createUploadEvidenceUseCase(deps: UploadEvidenceDeps) {
       hash,
       storageUrl,
       contentType: input.contentType,
+      caption: input.caption?.trim() || null,
       uploadedBy: input.uploadedBy,
       // Captured once, here, at upload time — the stable identity
       // `downloadEvidence` authorizes against, immune to the `uploadedBy`

@@ -481,6 +481,9 @@ model Evidence {
   hash             String
   storageUrl       String   @map("storage_url")
   contentType      String   @map("content_type")
+  /// Optional participant-provided caption describing what the evidence shows.
+  /// Bounded at the API layer; nullable so existing rows remain readable.
+  caption          String?  @db.VarChar(500)
   uploadedBy       String   @map("uploaded_by")
   /// The authenticated uploader's own account id, captured once at upload
   /// time (security issue: wallet-relink evidence authorization) — the

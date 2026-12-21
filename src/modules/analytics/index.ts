@@ -4,6 +4,7 @@ import { getConfig } from '../../shared/config/index.js';
 import { getRedisClient } from '../../shared/cache/index.js';
 import {
   createGetCompletionRateUseCase,
+  createGetDisputeIncidenceByWeightBandUseCase,
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
   createGetGmvUseCase,
@@ -31,6 +32,7 @@ export function createAnalyticsModule(prisma: PrismaClient): FastifyPluginAsyncZ
     getCompletionRate: createGetCompletionRateUseCase({ analyticsReader }),
     getDisputeRate: createGetDisputeRateUseCase({ analyticsReader }),
     getDriverTierDistribution: createGetDriverTierDistributionUseCase({ analyticsReader }),
+    getDisputeIncidenceByWeightBand: createGetDisputeIncidenceByWeightBandUseCase({ reader: analyticsReader }),
   };
 
   return createAnalyticsRoutes(useCases);
