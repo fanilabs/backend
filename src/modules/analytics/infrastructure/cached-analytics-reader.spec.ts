@@ -27,15 +27,16 @@ function createInMemoryCache(): AnalyticsCache & { entries: Map<string, { value:
 function createSpyReader(overrides: Partial<AnalyticsReader> = {}): AnalyticsReader {
   return {
     getGmvByToken: vi.fn(async () => [
-      { token: 'USDC', releasedAmount: 123n, releasedCount: 1 },
-    ] as unknown as GmvByToken[]),
+      { token: 'USDC', releasedAmount: 123n },
+    ] as GmvByToken[]),
     getDeliveryFunnelCounts: vi.fn(async () => ({
-      totalDeliveries: 10,
-      deliveredCount: 5,
-      disputedCount: 1,
+      requested: 10,
+      accepted: 8,
+      pickedUp: 6,
+      delivered: 5,
+      cancelled: 1,
     })),
     getDriverTierCounts: vi.fn(async () => ({ bronze: 3, silver: 2, gold: 1 })),
-    getDisputeIncidenceByWeightBand: vi.fn(async () => []),
     ...overrides,
   };
 }

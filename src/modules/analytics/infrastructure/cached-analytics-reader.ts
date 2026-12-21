@@ -7,28 +7,12 @@ function cacheKey(k: Key): string {
   return `analytics:${k}`;
 }
 
-async function readCached<T>(
-  cache: AnalyticsCache,
-  ttlSeconds: number,
-  k: Key,
-  load: () => Promise<T>,
-  encode: (v: T) => string,
-  decode: (s: string) => T,
-): Promise<T> {
-  if (ttlSeconds <= 0) return load();
-  const hit = await cache.get(cacheKey(k));
-  if (hit !== null) return decode(hit);
-  const value = await load();
-  await cache.set(cacheKey(k), encode(value), ttlSeconds);
-  return value;
-}
-
-const encodeJson = <T>(value: T) =>
+const encodeJson = <T>(value: T): string =>
   JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? { __bigint: v.toString() } : v));
-const decodeJson = <T>(s: string) =>
+const decodeJson = <T>(s: string): T =>
   JSON.parse(s, (_k, v) => {
-    if (v && typeof v === 'object' && '__bigint' in v && typeof (v as any).__bigint === 'string') {
-      return BigInt((v as any).__bigint);
+    if (v && typeof v === 'object' && '__bigint' in v && typeof (v as { __bigint: unknown }).__bigint === 'string') {
+      return BigInt((v as { __bigint: string }).__bigint);
     }
     return v;
   }) as T;
