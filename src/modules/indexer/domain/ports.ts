@@ -1,9 +1,4 @@
-import type {
-  Checkpoint,
-  EventTopicFrequency,
-  RawContractEvent,
-  StoredEvent,
-} from './entities.js';
+import type { Checkpoint, EventTopicFrequency, RawContractEvent, StoredEvent } from './entities.js';
 
 export interface CheckpointRepository {
   get(contractName: string, network: string): Promise<Checkpoint | null>;
@@ -45,6 +40,23 @@ export interface EventTopicFrequencyReader {
     fromLedger: number;
     toLedger: number;
   }): Promise<EventTopicFrequency[]>;
+}
+
+export interface ProcessingDelayRecord {
+  contractName: string;
+  ingestedAt: Date;
+  processedAt: Date | null;
+}
+
+/**
+ * Read-side port for measuring `processedAt - ingestedAt` across stored
+ * `blockchain_events` grouped by `contractName` (#847).
+ */
+export interface ProcessingDelayReader {
+  listEventTimings(filter: {
+    network: string;
+    contractName?: string;
+  }): Promise<ProcessingDelayRecord[]>;
 }
 
 /**

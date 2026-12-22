@@ -64,7 +64,6 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
   }),
 });
 
-export const weekdayDemandQuerySchema = z.object({ timeZone: z.string().min(1).default('UTC') });
-export const weekdayDemandResponseSchema = z.object({
-  data: z.array(z.object({ weekday: z.string(), count: z.number().int() })),
+export const dailyParticipantsResponseSchema = z.object({
+  data: z.array(z.object({ day: z.string(), uniqueWallets: z.number().int() })),
 });
