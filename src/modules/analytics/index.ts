@@ -7,6 +7,7 @@ import {
   createGetDisputeIncidenceByWeightBandUseCase,
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
+  createGetFundingDelayReportUseCase,
   createGetGmvUseCase,
 } from './application/index.js';
 import {
@@ -32,7 +33,7 @@ export function createAnalyticsModule(prisma: PrismaClient): FastifyPluginAsyncZ
     getCompletionRate: createGetCompletionRateUseCase({ analyticsReader }),
     getDisputeRate: createGetDisputeRateUseCase({ analyticsReader }),
     getDriverTierDistribution: createGetDriverTierDistributionUseCase({ analyticsReader }),
-    getDisputeIncidenceByWeightBand: createGetDisputeIncidenceByWeightBandUseCase({ reader: analyticsReader }),
+    getFundingDelayReport: createGetFundingDelayReportUseCase({ analyticsReader }),
   };
 
   return createAnalyticsRoutes(useCases);

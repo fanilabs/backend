@@ -67,9 +67,7 @@ export function matchesEvidenceMagicBytes(
   if (contentType === 'video/mp4') {
     return matchesSignature(header.subarray(4), [0x66, 0x74, 0x79, 0x70]);
   }
-  return evidenceMagicBytes[contentType].some((signature) =>
-    matchesSignature(header, signature),
-  );
+  return evidenceMagicBytes[contentType].some((signature) => matchesSignature(header, signature));
 }
 
 /**
@@ -100,6 +98,10 @@ const evidenceDto = z.object({
   contentType: z.string(),
   uploadedBy: z.string().max(255),
   createdAt: z.string().datetime(),
+  /** Submitter-reported collection time, when provided. */
+  collectedAt: z.string().datetime().nullable(),
+  /** Time provenance: server-recorded submission time (same as createdAt). */
+  submittedAt: z.string().datetime(),
   confirmedOnChain: z.boolean(),
 });
 
@@ -188,6 +190,10 @@ export const resolverOutcomesResponseSchema = z.object({
  * types and creation times. Storage paths are never included, and a
  * non-admin only receives the items they could download.
  */
+export const evidenceOrderQuerySchema = z.object({
+  order: z.enum(['asc', 'desc']).default('asc').describe('Chronological (asc) or reverse chronological (desc) by submission time; ties broken by evidence id.'),
+});
+
 export const evidenceManifestResponseSchema = z.object({
   data: z.object({
     disputeId: z.string().uuid(),
@@ -198,6 +204,8 @@ export const evidenceManifestResponseSchema = z.object({
         hash: evidenceHash,
         mediaType: z.string(),
         createdAt: z.string().datetime(),
+        collectedAt: z.string().datetime().nullable(),
+        submittedAt: z.string().datetime(),
       }),
     ),
   }),
@@ -253,6 +261,8 @@ export function createUploadEvidenceBodySchema(maxBytes: number) {
   return z.object({
     uploadedBy: stellarAddress,
     contentType: allowedEvidenceContentType,
+    /** Optional submitter-reported collection time (ISO 8601). Preserved alongside server-recorded submission time (`createdAt`). */
+    collectedAt: z.string().datetime({ offset: true }).optional(),
     base64Content: z
       .string()
       .min(1)
@@ -272,12 +282,18 @@ export function createUploadEvidenceBodySchema(maxBytes: number) {
 export const uploadEvidenceBodySchema = z.object({
   uploadedBy: stellarAddress,
   contentType: allowedEvidenceContentType,
-  caption: z.string().trim().max(500).optional(),
+  collectedAt: z.string().datetime({ offset: true }).optional(),
   base64Content: z.string().min(1).max(MAX_BASE64_CONTENT_LENGTH),
 });
 
 export const uploadEvidenceResponseSchema = z.object({
-  data: z.object({ evidenceId: z.string().uuid(), hash: evidenceHash, caption: z.string().max(500).nullable() }),
+  data: z.object({
+    evidenceId: z.string().uuid(),
+    hash: evidenceHash,
+    createdAt: z.string().datetime(),
+    collectedAt: z.string().datetime().nullable(),
+    submittedAt: z.string().datetime(),
+  }),
 });
 
 export const evidenceIdParamsSchema = z.object({ evidenceId: z.string().uuid() });
@@ -285,18 +301,22 @@ export const evidenceIdParamsSchema = z.object({ evidenceId: z.string().uuid() }
 export const reviewQuerySchema = z.object({}).strict();
 
 export const resolutionTimesResponseSchema = z.object({
-  data: z.array(z.object({
-    openingMonth: z.string().regex(/^\d{4}-\d{2}$/),
-    sampleCount: z.number().int().positive(),
-    averageResolutionTimeMs: z.number(),
-  })),
+  data: z.array(
+    z.object({
+      openingMonth: z.string().regex(/^\d{4}-\d{2}$/),
+      sampleCount: z.number().int().positive(),
+      averageResolutionTimeMs: z.number(),
+    }),
+  ),
 });
 
 export const evidenceQueueResponseSchema = z.object({
-  data: z.array(z.object({
-    chainDeliveryId,
-    raisedAt: z.string().datetime(),
-  })),
+  data: z.array(
+    z.object({
+      chainDeliveryId,
+      raisedAt: z.string().datetime(),
+    }),
+  ),
 });
 
 export const evidenceConfirmationReconciliationResponseSchema = z.object({
@@ -318,24 +338,107 @@ export const evidenceContentTypeSummaryResponseSchema = z.object({
 });
 
 export const disputeJournalParamsSchema = z.object({
-  chainDeliveryId: chainDeliveryId.max(19).refine(
-    (value) => /^\d+$/.test(value) && BigInt(value) <= 9_223_372_036_854_775_807n,
-    { message: 'chainDeliveryId must fit in a signed 64-bit integer' },
-  ).describe('Non-negative integer string from 0 through 9223372036854775807.'),
+  chainDeliveryId: chainDeliveryId
+    .max(19)
+    .refine((value) => /^\d+$/.test(value) && BigInt(value) <= 9_223_372_036_854_775_807n, {
+      message: 'chainDeliveryId must fit in a signed 64-bit integer',
+    })
+    .describe('Non-negative integer string from 0 through 9223372036854775807.'),
 });
 
 const journalTimestamp = z.string().datetime();
 export const disputeJournalResponseSchema = z.object({
   data: z.object({
     chainDeliveryId,
-    events: z.array(z.discriminatedUnion('type', [
-      z.object({ type: z.literal('opened'), timestamp: journalTimestamp }),
-      z.object({
-        type: z.literal('evidence_submitted'),
-        timestamp: journalTimestamp,
-        evidenceId: z.string().uuid(),
-      }),
-      z.object({ type: z.literal('resolved'), timestamp: journalTimestamp }),
-    ])),
+    events: z.array(
+      z.discriminatedUnion('type', [
+        z.object({ type: z.literal('opened'), timestamp: journalTimestamp }),
+        z.object({
+          type: z.literal('evidence_submitted'),
+          timestamp: journalTimestamp,
+          evidenceId: z.string().uuid(),
+        }),
+        z.object({ type: z.literal('resolved'), timestamp: journalTimestamp }),
+      ]),
+    ),
   }),
+});
+
+/**
+ * Delay from dispute opening to earliest evidence creation, grouped by UTC
+ * opening week (`YYYY-MM-DD` Monday). Cases without evidence are reported
+ * separately in `withoutEvidenceCount`. (#872)
+ */
+export const firstEvidenceDelayResponseSchema = z.object({
+  data: z.object({
+    weeks: z.array(
+      z.object({
+        openingWeek: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        sampleCount: z.number().int().nonnegative(),
+        averageDelayMs: z.number().nullable(),
+        withoutEvidenceCount: z.number().int().nonnegative(),
+      }),
+    ),
+    withoutEvidenceCount: z.number().int().nonnegative(),
+  }),
+});
+
+/**
+ * Restricted audit trail for successful authenticated evidence downloads (#871).
+ */
+export const evidenceAccessAuditResponseSchema = z.object({
+  data: z.object({
+    evidenceId: z.string().uuid(),
+    accesses: z.array(
+      z.object({
+        id: z.string().uuid(),
+        actorId: z.string().uuid().nullable(),
+        actorLabel: z.string(),
+        actorRole: z.string().nullable(),
+        accessedAt: z.string().datetime(),
+      }),
+    ),
+  }),
+});
+
+/**
+ * Assign evidence items to a named exhibit for a single dispute case (#870).
+ */
+export const assignEvidenceExhibitBodySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  evidenceIds: z.array(z.string().uuid()).min(1).max(100),
+});
+
+export const assignEvidenceExhibitResponseSchema = z.object({
+  data: z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    name: z.string().min(1).max(120),
+    evidenceIds: z.array(z.string().uuid()),
+  }),
+});
+
+export const listCaseExhibitsResponseSchema = z.object({
+  data: z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    exhibits: z.array(
+      z.object({
+        name: z.string().min(1).max(120),
+        items: z.array(
+          z.object({
+            evidenceId: z.string().uuid(),
+            hash: evidenceHash,
+            contentType: z.string(),
+            uploadedBy: z.string().max(255),
+            createdAt: z.string().datetime(),
+          }),
+        ),
+      }),
+    ),
+  }),
+});
+
+export const evidenceSubmissionSchema = z.object({
+  citesEvidenceId: z.string().nullable().optional(),
 });

@@ -56,50 +56,28 @@ export function createPrismaAnalyticsReader(prisma: PrismaClient): AnalyticsRead
       return counts;
     },
 
-    async getDisputeIncidenceByWeightBand() {
-      // Fixed, explicit bands so zero-delivery/zero-dispute ranges are always returned.
-      // Each delivery is counted once; disputed if any dispute row exists for it.
+    async getFundingDelayReport() {
+      // Join delivery (shipment) chain creation time to escrow creation time.
+      // Unfunded shipments have no escrow row and are reported separately.
       const rows = await prisma.$queryRaw<Array<{
-        band: string;
-        minWeightGrams: number;
-        maxWeightGrams: number | null;
-        deliveryCount: bigint;
-        disputedDeliveryCount: bigint;
+        chainDeliveryId: bigint;
+        deliveryCreatedAt: Date;
+        escrowCreatedAt: Date | null;
+        fundingDelaySeconds: number | null;
       }>>`
-        WITH bands(band, min_weight_grams, max_weight_grams, ord) AS (
-          VALUES
-            ('0-1000g', 0, 1000, 1),
-            ('1001-5000g', 1001, 5000, 2),
-            ('5001-20000g', 5001, 20000, 3),
-            ('20001g+', 20001, NULL::int, 4)
-        ),
-        delivery_flags AS (
-          SELECT
-            d.chain_delivery_id,
-            d.weight_grams,
-            EXISTS (SELECT 1 FROM disputes di WHERE di.chain_delivery_id = d.chain_delivery_id) AS has_dispute
-          FROM deliveries d
-        )
         SELECT
-          b.band AS "band",
-          b.min_weight_grams AS "minWeightGrams",
-          b.max_weight_grams AS "maxWeightGrams",
-          COUNT(df.chain_delivery_id)::bigint AS "deliveryCount",
-          COUNT(df.chain_delivery_id) FILTER (WHERE df.has_dispute)::bigint AS "disputedDeliveryCount"
-        FROM bands b
-        LEFT JOIN delivery_flags df
-          ON df.weight_grams >= b.min_weight_grams
-         AND (b.max_weight_grams IS NULL OR df.weight_grams <= b.max_weight_grams)
-        GROUP BY b.band, b.min_weight_grams, b.max_weight_grams, b.ord
-        ORDER BY b.ord ASC
+          d.chain_delivery_id AS "chainDeliveryId",
+          d.created_at_chain AS "deliveryCreatedAt",
+          e.created_at_chain AS "escrowCreatedAt",
+          CASE
+            WHEN e.created_at_chain IS NULL THEN NULL
+            ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (e.created_at_chain - d.created_at_chain))))::float8
+          END AS "fundingDelaySeconds"
+        FROM deliveries d
+        LEFT JOIN escrows e ON e.chain_delivery_id = d.chain_delivery_id
+        ORDER BY d.created_at_chain ASC, d.chain_delivery_id ASC
       `;
-      return rows.map((row) => ({
-        band: row.band,
-        minWeightGrams: Number(row.minWeightGrams),
-        maxWeightGrams: row.maxWeightGrams === null ? null : Number(row.maxWeightGrams),
-        deliveryCount: Number(row.deliveryCount),
-        disputedDeliveryCount: Number(row.disputedDeliveryCount),
-      }));
+      return rows;
     },
   };
 }

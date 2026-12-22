@@ -16,6 +16,7 @@ export interface GetEvidenceManifestInput {
   chainDeliveryId: bigint;
   requesterId: string;
   requesterRole: string;
+  order?: 'asc' | 'desc';
 }
 
 export interface EvidenceManifestItem {
@@ -24,6 +25,7 @@ export interface EvidenceManifestItem {
   /** The evidence media type, stored as `contentType` on the row. */
   mediaType: string;
   createdAt: Date;
+  collectedAt: Date | null;
 }
 
 export interface GetEvidenceManifestResult {
@@ -40,19 +42,21 @@ const PARTICIPANT_VISIBLE_STATUS = 'OPEN';
  * physical storage path and must never be exposed to the client. Sorted by
  * `createdAt`, then `evidenceId`, so the same inventory always gives the same
  * list. */
-export function buildEvidenceManifest(evidence: Evidence[]): EvidenceManifestItem[] {
+export function buildEvidenceManifest(evidence: Evidence[], order: 'asc' | 'desc' = 'asc'): EvidenceManifestItem[] {
   return evidence
     .map((item) => ({
       evidenceId: item.id,
       hash: item.hash,
       mediaType: item.contentType,
       createdAt: item.createdAt,
+      collectedAt: item.collectedAt,
     }))
     .sort((a, b) => {
       const timeDiff = a.createdAt.getTime() - b.createdAt.getTime();
-      if (timeDiff !== 0) return timeDiff;
+      if (timeDiff !== 0) return order === 'asc' ? timeDiff : -timeDiff;
       if (a.evidenceId === b.evidenceId) return 0;
-      return a.evidenceId < b.evidenceId ? -1 : 1;
+      const idCmp = a.evidenceId < b.evidenceId ? -1 : 1;
+      return order === 'asc' ? idCmp : -idCmp;
     });
 }
 
@@ -65,13 +69,13 @@ export function createGetEvidenceManifestUseCase(deps: GetEvidenceManifestDeps) 
       throw new DisputeNotFoundError();
     }
 
-    const allEvidence = await deps.evidenceRepository.listByDisputeId(dispute.id);
+    const allEvidence = await deps.evidenceRepository.listByDisputeId(dispute.id, input.order ?? 'asc');
 
     if (input.requesterRole === 'ADMIN') {
       return {
         disputeId: dispute.id,
         chainDeliveryId: dispute.chainDeliveryId,
-        items: buildEvidenceManifest(allEvidence),
+        items: buildEvidenceManifest(allEvidence, input.order ?? 'asc'),
       };
     }
 
@@ -101,7 +105,7 @@ export function createGetEvidenceManifestUseCase(deps: GetEvidenceManifestDeps) 
     return {
       disputeId: dispute.id,
       chainDeliveryId: dispute.chainDeliveryId,
-      items: buildEvidenceManifest(visible),
+      items: buildEvidenceManifest(visible, input.order ?? 'asc'),
     };
   };
 }

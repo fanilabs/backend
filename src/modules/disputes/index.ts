@@ -9,23 +9,30 @@ import { getConfig } from '../../shared/config/index.js';
 import { getSorobanClient } from '../../blockchain/index.js';
 import { BlockchainError } from '../../shared/errors/index.js';
 import {
+  createAssignEvidenceExhibitUseCase,
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createGetEvidenceAccessAuditUseCase,
+  createGetFirstEvidenceDelayUseCase,
   createFindReusedEvidenceHashUseCase,
   createGetEvidenceConfirmationReconciliationUseCase,
   createGetEvidenceContentTypeSummaryUseCase,
   createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
+  createListCaseExhibitsUseCase,
   createSyncDisputeFromEventUseCase,
   createUploadEvidenceUseCase,
 } from './application/index.js';
 import {
   createLocalEvidenceStorage,
   createPrismaDisputeRepository,
+  createPrismaEvidenceAccessAuditRepository,
+  createPrismaEvidenceExhibitRepository,
   createPrismaEvidenceHashIndex,
   createPrismaEvidenceRepository,
+  createPrismaFirstEvidenceDelayReader,
   createPrismaResolutionOutcomeReader,
   createPrismaWalletOwnershipRepository,
   createSorobanDisputeContractClient,
@@ -120,11 +127,17 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
   });
   subscribeDisputeEventSync(syncDisputeFromEvent);
 
+  const evidenceAccessAudit = createPrismaEvidenceAccessAuditRepository(prisma);
+  const evidenceExhibitRepository = createPrismaEvidenceExhibitRepository(prisma);
+
   const reviewReader = createPrismaDisputeReviewReader(prisma);
   const useCases = {
     getDisputeJournal: createGetDisputeJournalUseCase(reviewReader),
     listDisputesAwaitingEvidence: createListDisputesAwaitingEvidenceUseCase(reviewReader),
     getResolutionTimes: createGetResolutionTimesUseCase(reviewReader),
+    getFirstEvidenceDelay: createGetFirstEvidenceDelayUseCase(
+      createPrismaFirstEvidenceDelayReader(prisma),
+    ),
     getDispute: createGetDisputeUseCase({
       disputeRepository,
       evidenceRepository,
@@ -150,6 +163,18 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
       evidenceRepository,
       walletOwnershipRepository,
     }),
+    getEvidenceAccessAudit: createGetEvidenceAccessAuditUseCase({
+      evidenceRepository,
+      evidenceAccessAudit,
+    }),
+    assignEvidenceExhibit: createAssignEvidenceExhibitUseCase({
+      disputeRepository,
+      evidenceExhibitRepository,
+    }),
+    listCaseExhibits: createListCaseExhibitsUseCase({
+      disputeRepository,
+      evidenceExhibitRepository,
+    }),
     uploadEvidence: createUploadEvidenceUseCase({
       disputeRepository,
       evidenceRepository,
@@ -161,6 +186,11 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
       evidenceStorage,
       disputeRepository,
       walletOwnershipRepository,
+      evidenceAccessAudit,
+    }),
+    markEvidenceReviewed: createMarkEvidenceReviewedUseCase({
+      disputeRepository,
+      evidenceRepository,
     }),
     buildTransactions: createBuildDisputeTransactionsUseCases({
       transactionBuilder: contractClient,
@@ -171,9 +201,11 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
   const reports = createDisputeReports(createPrismaDisputeReportReader(prisma));
 
   return async (app) => {
-    await app.register(createDisputeRoutes(useCases, {
-      evidenceMaxBytes: config.EVIDENCE_MAX_BYTES,
-    }));
+    await app.register(
+      createDisputeRoutes(useCases, {
+        evidenceMaxBytes: config.EVIDENCE_MAX_BYTES,
+      }),
+    );
     await app.register(createDisputeReportRoutes(reports));
   };
 }

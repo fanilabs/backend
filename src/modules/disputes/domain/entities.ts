@@ -15,6 +15,8 @@ export interface Dispute {
    * evidence authorization). `null` if no account owned the address at
    * that moment, or for any dispute synced before this field existed. */
   raisedByUserId: string | null;
+  /** Assigned reviewer (admin) for this dispute; null when unassigned. */
+  assigneeId: string | null;
   resolvedBy: string | null;
   resolvedAt: Date | null;
   /** Set from `dispute_resolved_split`'s own confirmed event payload
@@ -45,6 +47,11 @@ export interface Evidence {
    * and `downloadEvidence`'s. `null` only for evidence uploaded before this
    * field existed. */
   uploadedByUserId: string | null;
+  /** Submitter-reported collection time. Null when not provided. */
+  collectedAt: Date | null;
+  /** Private reviewer state; set when the assigned reviewer marks reviewed. */
+  reviewedAt: Date | null;
+  reviewedByUserId: string | null;
   createdAt: Date;
 }
 

@@ -24,6 +24,9 @@ function buildMockUseCases() {
     getDriverTierDistribution: vi
       .fn()
       .mockResolvedValue({ bronze: 0, silver: 0, gold: 0, total: 0 }),
+    getNewRecipients: vi.fn().mockResolvedValue({ count: 0 }),
+    getFragileCompletionRate: vi.fn().mockResolvedValue({ fragile: { total: 0, delivered: 0, completionRate: 0 }, nonFragile: { total: 0, delivered: 0, completionRate: 0 } }),
+    getFundingDelayReport: vi.fn().mockResolvedValue({ funded: [], unfunded: [], summary: { fundedCount: 0, unfundedCount: 0, averageFundingDelaySeconds: null, zeroDelayCount: 0 } }),
   };
 }
 

@@ -14,7 +14,10 @@ export {
   type GetDriverTierDistributionDeps,
   type DriverTierDistributionResult,
 } from './get-driver-tier-distribution.js';
+
 export {
-  createGetDisputeIncidenceByWeightBandUseCase,
-  type GetDisputeIncidenceByWeightBandDeps,
-} from './get-dispute-incidence-by-weight-band.js';
+  createGetFundingDelayReportUseCase,
+  type GetFundingDelayReportDeps,
+  type FundingDelayReportResult,
+  type FundingDelayItem,
+} from './get-funding-delay-report.js';

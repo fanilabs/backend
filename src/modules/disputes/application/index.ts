@@ -28,6 +28,13 @@ export {
   type GetEvidenceManifestResult,
   type EvidenceManifestItem,
 } from './get-evidence-manifest.js';
+
+export {
+  createMarkEvidenceReviewedUseCase,
+  type MarkEvidenceReviewedDeps,
+  type MarkEvidenceReviewedInput,
+  type MarkEvidenceReviewedResult,
+} from './mark-evidence-reviewed.js';
 export {
   createGetEvidenceConfirmationReconciliationUseCase,
   type GetEvidenceConfirmationReconciliationDeps,
@@ -66,3 +73,23 @@ export {
   createSyncDisputeFromEventUseCase,
   type SyncDisputeFromEventDeps,
 } from './sync-dispute-from-event.js';
+export {
+  createGetFirstEvidenceDelayUseCase,
+  summarizeFirstEvidenceDelay,
+  type FirstEvidenceDelayWeek,
+  type GetFirstEvidenceDelayResult,
+} from './get-first-evidence-delay.js';
+export {
+  createGetEvidenceAccessAuditUseCase,
+  type GetEvidenceAccessAuditDeps,
+  type GetEvidenceAccessAuditResult,
+} from './get-evidence-access-audit.js';
+export {
+  createAssignEvidenceExhibitUseCase,
+  createListCaseExhibitsUseCase,
+  type AssignEvidenceExhibitInput,
+  type AssignEvidenceExhibitResult,
+  type CaseExhibitGroup,
+  type CaseExhibitsDeps,
+  type ListCaseExhibitsResult,
+} from './case-exhibits.js';

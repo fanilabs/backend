@@ -29,8 +29,8 @@ export interface UploadEvidenceInput {
    * a linked wallet (Phase 6 security review finding: previously anyone
    * could upload evidence to any open dispute under any address's name). */
   requesterId: string;
-  /** Optional participant-provided caption describing what the evidence shows. */
-  caption?: string | null;
+  /** Optional submitter-reported collection time (distinct from server submission time). */
+  collectedAt?: Date | null;
 }
 
 export interface UploadEvidenceResult {
@@ -138,6 +138,9 @@ export function createUploadEvidenceUseCase(deps: UploadEvidenceDeps) {
       // `downloadEvidence` authorizes against, immune to the `uploadedBy`
       // *address* later changing hands via wallet relinking.
       uploadedByUserId: input.requesterId,
+      collectedAt: input.collectedAt ?? null,
+      reviewedAt: null,
+      reviewedByUserId: null,
     });
 
     return { evidence };
