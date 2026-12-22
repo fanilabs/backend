@@ -150,8 +150,9 @@ export interface DisputeTransactionBuilder {
 
 export interface EvidenceRepository {
   findById(id: string): Promise<Evidence | null>;
-  listByDisputeId(disputeId: string): Promise<Evidence[]>;
+  listByDisputeId(disputeId: string, order?: 'asc' | 'desc'): Promise<Evidence[]>;
   create(record: Omit<Evidence, 'id' | 'createdAt'>): Promise<Evidence>;
+  markReviewed(input: { evidenceId: string; reviewerId: string; reviewedAt: Date }): Promise<Evidence | null>;
 }
 
 /**

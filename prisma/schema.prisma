@@ -206,7 +206,8 @@ model User {
   notificationSnooze       NotificationSnooze?
   auditLogs                AuditLog[]
   ownedFleets              Fleet[]
-  uploadedEvidence         Evidence[]
+  uploadedEvidence         Evidence[]               @relation("EvidenceUploader")
+  reviewedEvidence         Evidence[]               @relation("EvidenceReviewer")
   raisedDisputes           Dispute[]                @relation("DisputeRaiser")
   assignedDisputes         Dispute[]                @relation("DisputeAssignee")
   disputeReviewNotes       DisputeReviewNote[]
@@ -495,12 +496,14 @@ model Evidence {
   exhibitName      String?  @map("exhibit_name") @db.VarChar(120)
   createdAt        DateTime @default(now()) @map("created_at")
 
-  dispute  Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
-  uploader User?   @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  dispute    Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  uploader   User?   @relation("EvidenceUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  reviewedBy User?   @relation("EvidenceReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
 
   @@index([disputeId])
   @@index([disputeId, exhibitName])
   @@index([uploadedByUserId])
+  @@index([reviewedByUserId])
   @@map("evidence")
 }
 

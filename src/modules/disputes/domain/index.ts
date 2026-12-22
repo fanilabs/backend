@@ -28,8 +28,10 @@ export type {
 export {
   DisputeNotFoundError,
   DisputeNotOpenError,
+  EvidenceAlreadyReviewedError,
   EvidenceNotFoundError,
   ExhibitEvidenceCaseMismatchError,
   ForbiddenEvidenceAccessError,
+  ForbiddenEvidenceReviewError,
   ForbiddenEvidenceUploadError,
 } from './errors.js';

@@ -98,6 +98,10 @@ const evidenceDto = z.object({
   contentType: z.string(),
   uploadedBy: z.string().max(255),
   createdAt: z.string().datetime(),
+  /** Submitter-reported collection time, when provided. */
+  collectedAt: z.string().datetime().nullable(),
+  /** Time provenance: server-recorded submission time (same as createdAt). */
+  submittedAt: z.string().datetime(),
   confirmedOnChain: z.boolean(),
 });
 
@@ -186,6 +190,10 @@ export const resolverOutcomesResponseSchema = z.object({
  * types and creation times. Storage paths are never included, and a
  * non-admin only receives the items they could download.
  */
+export const evidenceOrderQuerySchema = z.object({
+  order: z.enum(['asc', 'desc']).default('asc').describe('Chronological (asc) or reverse chronological (desc) by submission time; ties broken by evidence id.'),
+});
+
 export const evidenceManifestResponseSchema = z.object({
   data: z.object({
     disputeId: z.string().uuid(),
@@ -196,6 +204,8 @@ export const evidenceManifestResponseSchema = z.object({
         hash: evidenceHash,
         mediaType: z.string(),
         createdAt: z.string().datetime(),
+        collectedAt: z.string().datetime().nullable(),
+        submittedAt: z.string().datetime(),
       }),
     ),
   }),
@@ -251,6 +261,8 @@ export function createUploadEvidenceBodySchema(maxBytes: number) {
   return z.object({
     uploadedBy: stellarAddress,
     contentType: allowedEvidenceContentType,
+    /** Optional submitter-reported collection time (ISO 8601). Preserved alongside server-recorded submission time (`createdAt`). */
+    collectedAt: z.string().datetime({ offset: true }).optional(),
     base64Content: z
       .string()
       .min(1)
@@ -270,11 +282,18 @@ export function createUploadEvidenceBodySchema(maxBytes: number) {
 export const uploadEvidenceBodySchema = z.object({
   uploadedBy: stellarAddress,
   contentType: allowedEvidenceContentType,
+  collectedAt: z.string().datetime({ offset: true }).optional(),
   base64Content: z.string().min(1).max(MAX_BASE64_CONTENT_LENGTH),
 });
 
 export const uploadEvidenceResponseSchema = z.object({
-  data: z.object({ evidenceId: z.string().uuid(), hash: evidenceHash }),
+  data: z.object({
+    evidenceId: z.string().uuid(),
+    hash: evidenceHash,
+    createdAt: z.string().datetime(),
+    collectedAt: z.string().datetime().nullable(),
+    submittedAt: z.string().datetime(),
+  }),
 });
 
 export const evidenceIdParamsSchema = z.object({ evidenceId: z.string().uuid() });

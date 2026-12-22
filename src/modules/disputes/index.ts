@@ -181,6 +181,10 @@ export function createDisputesModule(prisma: PrismaClient): FastifyPluginAsyncZo
       walletOwnershipRepository,
       evidenceAccessAudit,
     }),
+    markEvidenceReviewed: createMarkEvidenceReviewedUseCase({
+      disputeRepository,
+      evidenceRepository,
+    }),
     buildTransactions: createBuildDisputeTransactionsUseCases({
       transactionBuilder: contractClient,
       disputeRepository,

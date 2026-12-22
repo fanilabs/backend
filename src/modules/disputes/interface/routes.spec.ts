@@ -11,16 +11,25 @@ import type { GetDisputeResult } from '../application/index.js';
  * never invoked by the `GET /disputes/:chainDeliveryId` route under test. */
 function buildUseCases(dispute: GetDisputeResult['dispute']): DisputeUseCases {
   const getDispute = async (): Promise<GetDisputeResult> => ({ dispute, evidence: [] });
+  const noop = async () => ({}) as never;
   return {
     getDispute,
-    uploadEvidence: getDispute,
-    downloadEvidence: getDispute,
+    getDisputeJournal: noop,
+    listDisputesAwaitingEvidence: noop,
+    getResolutionTimes: noop,
+    getCaseJournal: noop,
+    getResolverOutcomes: noop,
+    getEvidenceManifest: noop,
+    findReusedEvidenceHash: noop,
+    uploadEvidence: getDispute as any,
+    downloadEvidence: getDispute as any,
+    markEvidenceReviewed: noop,
     buildTransactions: {
-      buildRaiseDisputeTransaction: getDispute,
-      buildAddEvidenceHashTransaction: getDispute,
-      buildResolveDisputeRefundSenderTransaction: getDispute,
-      buildResolveDisputePayDriverTransaction: getDispute,
-      buildResolveDisputeSplitFundsTransaction: getDispute,
+      buildRaiseDisputeTransaction: noop,
+      buildAddEvidenceHashTransaction: noop,
+      buildResolveDisputeRefundSenderTransaction: noop,
+      buildResolveDisputePayDriverTransaction: noop,
+      buildResolveDisputeSplitFundsTransaction: noop,
     },
   } as unknown as DisputeUseCases;
 }

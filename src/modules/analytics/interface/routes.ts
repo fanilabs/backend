@@ -8,12 +8,14 @@ import type {
   createGetFragileCompletionRateUseCase,
   createGetGmvUseCase,
   createGetNewRecipientsUseCase,
+  createGetFundingDelayReportUseCase,
 } from '../application/index.js';
 import {
   completionRateResponseSchema,
   disputeRateResponseSchema,
   driverTierDistributionResponseSchema,
   fragileCompletionRateResponseSchema,
+  fundingDelayReportResponseSchema,
   gmvResponseSchema,
   newRecipientsResponseSchema,
   rateWindowQuerySchema,
@@ -26,6 +28,7 @@ export interface AnalyticsUseCases {
   getDriverTierDistribution: ReturnType<typeof createGetDriverTierDistributionUseCase>;
   getNewRecipients: ReturnType<typeof createGetNewRecipientsUseCase>;
   getFragileCompletionRate: ReturnType<typeof createGetFragileCompletionRateUseCase>;
+  getFundingDelayReport: ReturnType<typeof createGetFundingDelayReportUseCase>;
 }
 
 /**
@@ -185,6 +188,25 @@ export function createAnalyticsRoutes(useCases: AnalyticsUseCases): FastifyPlugi
               }),
             ),
           );
+      },
+    );
+
+    app.get(
+      '/analytics/funding-delay',
+      {
+        preHandler: adminOnly,
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Joins escrow and delivery chain creation times to measure elapsed time to funding. Unfunded shipments are reported separately from zero-delay funding.',
+          response: { 200: fundingDelayReportResponseSchema },
+        },
+      },
+      async (_request, reply) => {
+        void reply
+          .header('Cache-Control', cacheControlHeader)
+          .status(200)
+          .send(ok(await useCases.getFundingDelayReport()));
       },
     );
   };

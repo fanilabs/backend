@@ -18,6 +18,7 @@ export interface GetDisputeDeps {
 
 export interface GetDisputeInput {
   chainDeliveryId: bigint;
+  order?: 'asc' | 'desc';
 }
 
 export interface EvidenceWithVerification extends Evidence {
@@ -49,7 +50,7 @@ export function createGetDisputeUseCase(deps: GetDisputeDeps) {
       throw new DisputeNotFoundError();
     }
 
-    const evidence = await deps.evidenceRepository.listByDisputeId(dispute.id);
+    const evidence = await deps.evidenceRepository.listByDisputeId(dispute.id, input.order ?? 'asc');
 
     let onChainHashSet = new Set<string>();
     try {

@@ -78,13 +78,28 @@ export function createInMemoryEvidenceRepository(): EvidenceRepository & {
     async findById(id) {
       return rows.find((row) => row.id === id) ?? null;
     },
-    async listByDisputeId(disputeId) {
-      return rows.filter((row) => row.disputeId === disputeId);
+    async listByDisputeId(disputeId, order: 'asc' | 'desc' = 'asc') {
+      return rows
+        .filter((row) => row.disputeId === disputeId)
+        .slice()
+        .sort((a, b) => {
+          const t = a.createdAt.getTime() - b.createdAt.getTime();
+          if (t !== 0) return order === 'asc' ? t : -t;
+          return order === 'asc' ? a.id.localeCompare(b.id) : b.id.localeCompare(a.id);
+        });
     },
     async create(record) {
       const evidence: Evidence = { id: randomUUID(), createdAt: new Date(), ...record };
       rows.push(evidence);
       return evidence;
+    },
+    async markReviewed({ evidenceId, reviewerId, reviewedAt }) {
+      const row = rows.find((r) => r.id === evidenceId);
+      if (!row) return null;
+      if (row.reviewedAt) return row;
+      row.reviewedAt = reviewedAt;
+      row.reviewedByUserId = reviewerId;
+      return row;
     },
   };
 }
@@ -200,6 +215,7 @@ export function buildDispute(overrides: Partial<Dispute> = {}): Dispute {
     raisedBy: testAddress('sender'),
     raisedAt: new Date('2026-01-01T00:00:00Z'),
     raisedByUserId: null,
+    assigneeId: null,
     resolvedBy: null,
     resolvedAt: null,
     senderShareBps: null,
@@ -233,6 +249,9 @@ export function buildEvidence(overrides: Partial<Evidence> = {}): Evidence {
     contentType: 'image/png',
     uploadedBy: testAddress('sender'),
     uploadedByUserId: null,
+    collectedAt: null,
+    reviewedAt: null,
+    reviewedByUserId: null,
     createdAt: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
   };

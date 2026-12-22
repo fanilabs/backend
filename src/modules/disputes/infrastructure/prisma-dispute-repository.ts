@@ -9,6 +9,7 @@ function toDomain(record: PrismaDispute): Dispute {
     raisedBy: record.raisedBy,
     raisedAt: record.raisedAt,
     raisedByUserId: record.raisedByUserId,
+    assigneeId: record.assigneeId,
     resolvedBy: record.resolvedBy,
     resolvedAt: record.resolvedAt,
     senderShareBps: record.senderShareBps,
