@@ -2,13 +2,17 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type {
   createCountEventTopicFrequencyUseCase,
   createGetIndexerHealthUseCase,
+  createGetProcessingDelayUseCase,
   TrackedContract,
 } from '../application/index.js';
 import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
+import { apiErrorResponseSchema } from '../../../shared/validation/api-error-response.js';
 import {
   eventTopicFrequencyQuerySchema,
   eventTopicFrequencyResponseSchema,
   indexerHealthResponseSchema,
+  processingDelayQuerySchema,
+  processingDelayResponseSchema,
 } from './schemas.js';
 
 export interface IndexerRoutesDeps {
@@ -53,6 +57,7 @@ export function createIndexerHealthRoutes(deps: IndexerRoutesDeps): FastifyPlugi
 
 export interface IndexerReportRoutesDeps {
   countEventTopicFrequency: ReturnType<typeof createCountEventTopicFrequencyUseCase>;
+  getProcessingDelay: ReturnType<typeof createGetProcessingDelayUseCase>;
   network: string;
 }
 
@@ -81,6 +86,32 @@ export function createIndexerReportRoutes(deps: IndexerReportRoutesDeps): Fastif
           network: deps.network,
           fromLedger,
           toLedger,
+        });
+        void reply.status(200).send(ok(items));
+      },
+    );
+
+    app.get(
+      '/indexer/processing-delay',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          security: [{ bearerAuth: [] }],
+          description:
+            'Requires ADMIN role. Measures processedAt minus ingestedAt for processed events grouped by contract. Unprocessed events count as pending and have no completed duration.',
+          querystring: processingDelayQuerySchema,
+          response: {
+            200: processingDelayResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const items = await deps.getProcessingDelay({
+          network: deps.network,
+          contractName: request.query.contractName,
         });
         void reply.status(200).send(ok(items));
       },
