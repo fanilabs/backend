@@ -39,20 +39,51 @@ export const eventTopicFrequencyResponseSchema = z.object({
   ),
 });
 
-export const processingDelayQuerySchema = z
-  .object({
-    contractName: z.string().trim().min(1).max(MAX_CONTRACT_NAME_LENGTH).optional(),
-  })
-  .strict();
+export const firstTopicObservationSchema = z.object({
+  contractName: z.string(),
+  topic: z.string(),
+  firstLedger: z.number().int(),
+});
+export const firstTopicObservationsResponseSchema = z.object({
+  data: z.array(firstTopicObservationSchema),
+});
 
-export const processingDelayResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      contractName: z.string().max(MAX_CONTRACT_NAME_LENGTH),
-      processedCount: z.number().int().nonnegative(),
-      pendingCount: z.number().int().nonnegative(),
-      averageDelayMs: z.number().nullable(),
-      maxDelayMs: z.number().nullable(),
-    }),
-  ),
+export const replayPreviewQuerySchema = z.object({
+  fromLedger: z.coerce.number().int(),
+  toLedger: z.coerce.number().int(),
+}).refine((q) => q.fromLedger <= q.toLedger, { message: 'fromLedger must be <= toLedger' });
+export const replayPreviewResponseSchema = z.object({
+  data: z.object({
+    candidateCount: z.number().int(),
+    firstLedger: z.number().int().nullable(),
+    lastLedger: z.number().int().nullable(),
+  }),
+});
+
+export const eventVolumeQuerySchema = z.object({
+  contractName: z.string(),
+  fromLedger: z.coerce.number().int(),
+  toLedger: z.coerce.number().int(),
+}).refine((q) => q.toLedger - q.fromLedger <= 1000, {
+  message: 'interval must be at most 1000 ledgers',
+});
+export const eventVolumeResponseSchema = z.object({
+  data: z.array(z.object({ ledger: z.number().int(), count: z.number().int() })),
+});
+
+export const exportEventsQuerySchema = z.object({
+  network: z.string(),
+  contractName: z.string(),
+  fromLedger: z.coerce.number().int(),
+  toLedger: z.coerce.number().int(),
+  limit: z.coerce.number().int().min(1).max(1000).default(1000),
+}).refine((q) => q.fromLedger <= q.toLedger, { message: 'fromLedger must be <= toLedger' });
+
+export const checkpointMovementSchema = z.object({
+  ledger: z.number().int(),
+  recordedAt: z.string().datetime({ offset: false }),
+});
+export const checkpointMovementHistoryResponseSchema = z.object({
+  data: z.array(checkpointMovementSchema),
+});
 });
