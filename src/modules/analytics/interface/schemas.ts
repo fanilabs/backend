@@ -64,27 +64,6 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
   }),
 });
 
-export const fundingDelayReportResponseSchema = z.object({
-  data: z.object({
-    funded: z.array(z.object({
-      chainDeliveryId: z.string(),
-      deliveryCreatedAt: z.string().datetime(),
-      escrowCreatedAt: z.string().datetime().nullable(),
-      fundingDelaySeconds: z.number().nullable(),
-      status: z.literal('FUNDED'),
-    })),
-    unfunded: z.array(z.object({
-      chainDeliveryId: z.string(),
-      deliveryCreatedAt: z.string().datetime(),
-      escrowCreatedAt: z.string().datetime().nullable(),
-      fundingDelaySeconds: z.number().nullable(),
-      status: z.literal('UNFUNDED'),
-    })),
-    summary: z.object({
-      fundedCount: z.number().int(),
-      unfundedCount: z.number().int(),
-      averageFundingDelaySeconds: z.number().nullable(),
-      zeroDelayCount: z.number().int(),
-    }),
-  }),
+export const dailyParticipantsResponseSchema = z.object({
+  data: z.array(z.object({ day: z.string(), uniqueWallets: z.number().int() })),
 });

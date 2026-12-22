@@ -13,29 +13,35 @@ import type {
   GetResolverOutcomesResult,
 } from '../application/index.js';
 import type {
+  createAssignEvidenceExhibitUseCase,
   createBuildDisputeTransactionsUseCases,
   createDownloadEvidenceUseCase,
   createGetCaseJournalUseCase,
   createGetDisputeUseCase,
+  createGetEvidenceAccessAuditUseCase,
+  createGetFirstEvidenceDelayUseCase,
   createFindReusedEvidenceHashUseCase,
   createGetEvidenceManifestUseCase,
   createGetResolverOutcomesUseCase,
-  createMarkEvidenceReviewedUseCase,
+  createListCaseExhibitsUseCase,
   createUploadEvidenceUseCase,
 } from '../application/index.js';
 import {
   addEvidenceHashBodySchema,
+  assignEvidenceExhibitBodySchema,
+  assignEvidenceExhibitResponseSchema,
   createUploadEvidenceBodySchema,
   disputeIdParamsSchema,
   disputeJournalParamsSchema,
   disputeJournalResponseSchema,
+  evidenceAccessAuditResponseSchema,
+  evidenceHashParamsSchema,
   evidenceIdParamsSchema,
-  evidenceOrderQuerySchema,
+  firstEvidenceDelayResponseSchema,
   getCaseJournalResponseSchema,
   evidenceManifestResponseSchema,
   getDisputeResponseSchema,
-  markEvidenceReviewedParamsSchema,
-  markEvidenceReviewedResponseSchema,
+  listCaseExhibitsResponseSchema,
   resolverOutcomesResponseSchema,
   reusedEvidenceHashResponseSchema,
   raiseDisputeBodySchema,
@@ -53,10 +59,14 @@ export interface DisputeUseCases {
   getDisputeJournal: ReturnType<typeof createGetDisputeJournalUseCase>;
   listDisputesAwaitingEvidence: ReturnType<typeof createListDisputesAwaitingEvidenceUseCase>;
   getResolutionTimes: ReturnType<typeof createGetResolutionTimesUseCase>;
+  getFirstEvidenceDelay: ReturnType<typeof createGetFirstEvidenceDelayUseCase>;
   getDispute: ReturnType<typeof createGetDisputeUseCase>;
   getCaseJournal: ReturnType<typeof createGetCaseJournalUseCase>;
   getResolverOutcomes: ReturnType<typeof createGetResolverOutcomesUseCase>;
   getEvidenceManifest: ReturnType<typeof createGetEvidenceManifestUseCase>;
+  getEvidenceAccessAudit: ReturnType<typeof createGetEvidenceAccessAuditUseCase>;
+  assignEvidenceExhibit: ReturnType<typeof createAssignEvidenceExhibitUseCase>;
+  listCaseExhibits: ReturnType<typeof createListCaseExhibitsUseCase>;
   findReusedEvidenceHash: ReturnType<typeof createFindReusedEvidenceHashUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
@@ -201,10 +211,16 @@ export function createDisputeRoutes(
       {
         preHandler: [authenticate, requireRole('ADMIN')],
         schema: {
-          description: 'Lists open disputes without stored evidence, oldest first. No query parameters.',
+          description:
+            'Lists open disputes without stored evidence, oldest first. No query parameters.',
           security: [{ bearerAuth: [] }],
           querystring: reviewQuerySchema,
-          response: { 200: evidenceQueueResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+          response: {
+            200: evidenceQueueResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+          },
         },
       },
       async (_request, reply) => {
@@ -217,10 +233,16 @@ export function createDisputeRoutes(
       {
         preHandler: [authenticate, requireRole('ADMIN')],
         schema: {
-          description: 'Summarizes elapsed resolution time by UTC opening month. No query parameters.',
+          description:
+            'Summarizes elapsed resolution time by UTC opening month. No query parameters.',
           security: [{ bearerAuth: [] }],
           querystring: reviewQuerySchema,
-          response: { 200: resolutionTimesResponseSchema, 400: apiErrorResponseSchema, 401: apiErrorResponseSchema, 403: apiErrorResponseSchema },
+          response: {
+            200: resolutionTimesResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+          },
         },
       },
       async (_request, reply) => {
@@ -229,13 +251,40 @@ export function createDisputeRoutes(
     );
 
     app.get(
+      '/disputes/first-evidence-delay',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description:
+            'Requires ADMIN role. Reports delay from dispute opening to earliest evidence creation grouped by UTC opening week, with cases lacking evidence reported separately.',
+          security: [{ bearerAuth: [] }],
+          querystring: reviewQuerySchema,
+          response: {
+            200: firstEvidenceDelayResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (_request, reply) => {
+        void reply.status(200).send(ok(await useCases.getFirstEvidenceDelay()));
+      },
+    );
+
+    app.get(
       '/disputes/:chainDeliveryId/journal',
       {
         schema: {
-          description: 'Returns opening, stored evidence submissions, and recorded resolution in chronological order.',
+          description:
+            'Returns opening, stored evidence submissions, and recorded resolution in chronological order.',
           params: disputeJournalParamsSchema,
           querystring: reviewQuerySchema,
-          response: { 200: disputeJournalResponseSchema, 400: apiErrorResponseSchema, 404: apiErrorResponseSchema },
+          response: {
+            200: disputeJournalResponseSchema,
+            400: apiErrorResponseSchema,
+            404: apiErrorResponseSchema,
+          },
         },
       },
       async (request, reply) => {
@@ -253,22 +302,6 @@ export function createDisputeRoutes(
           order: request.query.order,
         });
         void reply.status(200).send(ok(serializeDispute(result)));
-      },
-    );
-
-    app.get(
-      '/disputes/:chainDeliveryId/journal',
-      {
-        schema: {
-          params: disputeIdParamsSchema,
-          response: { 200: getCaseJournalResponseSchema },
-        },
-      },
-      async (request, reply) => {
-        const result = await useCases.getCaseJournal({
-          chainDeliveryId: request.params.chainDeliveryId,
-        });
-        void reply.status(200).send(ok(serializeCaseJournal(result)));
       },
     );
 
@@ -390,7 +423,18 @@ export function createDisputeRoutes(
       '/disputes/evidence/:evidenceId/download',
       {
         preHandler: authenticate,
-        schema: { security: [{ bearerAuth: [] }], params: evidenceIdParamsSchema },
+        schema: {
+          description:
+            'Downloads an evidence file for an authorized participant or ADMIN, appending a restricted audit event on success.',
+          security: [{ bearerAuth: [] }],
+          params: evidenceIdParamsSchema,
+          response: {
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+            404: apiErrorResponseSchema,
+          },
+        },
       },
       async (request, reply) => {
         const user = requireUser(request);
@@ -419,6 +463,120 @@ export function createDisputeRoutes(
             `attachment; filename="${request.params.evidenceId}${extension}"`,
           )
           .send(bytes);
+      },
+    );
+
+    app.get(
+      '/disputes/evidence/:evidenceId/access-audit',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description:
+            'Requires ADMIN role. Lists restricted audit events recorded for successful authenticated downloads of an evidence item.',
+          security: [{ bearerAuth: [] }],
+          params: evidenceIdParamsSchema,
+          response: {
+            200: evidenceAccessAuditResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+            404: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.getEvidenceAccessAudit({
+          evidenceId: request.params.evidenceId,
+        });
+        void reply.status(200).send(
+          ok({
+            evidenceId: result.evidenceId,
+            accesses: result.accesses.map((entry) => ({
+              id: entry.id,
+              actorId: entry.actorId,
+              actorLabel: entry.actorLabel,
+              actorRole: entry.actorRole,
+              accessedAt: entry.accessedAt.toISOString(),
+            })),
+          }),
+        );
+      },
+    );
+
+    app.put(
+      '/disputes/:chainDeliveryId/exhibits',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description:
+            'Requires ADMIN role. Assigns one or more evidence items belonging to the dispute into a named exhibit.',
+          security: [{ bearerAuth: [] }],
+          params: disputeIdParamsSchema,
+          body: assignEvidenceExhibitBodySchema,
+          response: {
+            200: assignEvidenceExhibitResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+            404: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.assignEvidenceExhibit({
+          chainDeliveryId: request.params.chainDeliveryId,
+          name: request.body.name,
+          evidenceIds: request.body.evidenceIds,
+        });
+        void reply.status(200).send(
+          ok({
+            disputeId: result.disputeId,
+            chainDeliveryId: result.chainDeliveryId.toString(),
+            name: result.name,
+            evidenceIds: result.evidenceIds,
+          }),
+        );
+      },
+    );
+
+    app.get(
+      '/disputes/:chainDeliveryId/exhibits',
+      {
+        preHandler: [authenticate, requireRole('ADMIN')],
+        schema: {
+          description:
+            'Requires ADMIN role. Lists named exhibits and their assigned evidence items for a dispute.',
+          security: [{ bearerAuth: [] }],
+          params: disputeIdParamsSchema,
+          response: {
+            200: listCaseExhibitsResponseSchema,
+            400: apiErrorResponseSchema,
+            401: apiErrorResponseSchema,
+            403: apiErrorResponseSchema,
+            404: apiErrorResponseSchema,
+          },
+        },
+      },
+      async (request, reply) => {
+        const result = await useCases.listCaseExhibits({
+          chainDeliveryId: request.params.chainDeliveryId,
+        });
+        void reply.status(200).send(
+          ok({
+            disputeId: result.disputeId,
+            chainDeliveryId: result.chainDeliveryId.toString(),
+            exhibits: result.exhibits.map((group) => ({
+              name: group.name,
+              items: group.items.map((item) => ({
+                evidenceId: item.evidenceId,
+                hash: item.hash,
+                contentType: item.contentType,
+                uploadedBy: item.uploadedBy,
+                createdAt: item.createdAt.toISOString(),
+              })),
+            })),
+          }),
+        );
       },
     );
 

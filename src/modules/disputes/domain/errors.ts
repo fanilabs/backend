@@ -1,4 +1,9 @@
-import { ConflictError, ForbiddenError, NotFoundError } from '../../../shared/errors/app-error.js';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '../../../shared/errors/app-error.js';
 
 export class DisputeNotFoundError extends NotFoundError {
   constructor() {
@@ -41,14 +46,8 @@ export class ForbiddenEvidenceAccessError extends ForbiddenError {
   }
 }
 
-export class EvidenceAlreadyReviewedError extends ConflictError {
+export class ExhibitEvidenceCaseMismatchError extends ValidationError {
   constructor() {
-    super('Evidence has already been reviewed');
-  }
-}
-
-export class ForbiddenEvidenceReviewError extends ForbiddenError {
-  constructor() {
-    super('Only the assigned reviewer can mark this evidence as reviewed');
+    super('An exhibit cannot include an evidence item from another case');
   }
 }

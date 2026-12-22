@@ -1,8 +1,10 @@
-import type { DisputeRepository } from '../domain/dispute-repository.js';
-import type { EvidenceRepository } from '../domain/evidence-repository.js';
-import type { EvidenceStorage } from '../domain/evidence-storage.js';
-import type { WalletOwnershipRepository } from '../domain/wallet-ownership-repository.js';
-import { DisputeStatus } from '../domain/dispute-status.js';
+import type {
+  DisputeRepository,
+  EvidenceAccessAuditPort,
+  EvidenceRepository,
+  EvidenceStorage,
+  WalletOwnershipRepository,
+} from '../domain/index.js';
 import { EvidenceNotFoundError, ForbiddenEvidenceAccessError } from '../domain/index.js';
 
 export interface DownloadEvidenceInput {
@@ -21,69 +23,70 @@ export interface DownloadEvidenceDeps {
   evidenceStorage: EvidenceStorage;
   disputeRepository: DisputeRepository;
   walletOwnershipRepository: WalletOwnershipRepository;
+  evidenceAccessAudit?: EvidenceAccessAuditPort;
 }
 
-/**
- * Dispute lifecycle states in which evidence remains downloadable by the
- * dispute participants. Once a dispute is resolved, cancelled, or closed,
- * evidence is no longer exposed to participants — only ADMIN retains access.
- */
-const PARTICIPANT_ACCESSIBLE_STATUSES: ReadonlySet<DisputeStatus> = new Set([
-  DisputeStatus.OPEN,
-  DisputeStatus.UNDER_REVIEW,
-]);
-
 export function createDownloadEvidenceUseCase(deps: DownloadEvidenceDeps) {
-  const { evidenceRepository, evidenceStorage, disputeRepository, walletOwnershipRepository } =
-    deps;
+  const {
+    evidenceRepository,
+    evidenceStorage,
+    disputeRepository,
+    walletOwnershipRepository,
+    evidenceAccessAudit,
+  } = deps;
 
   return async function downloadEvidence(
     input: DownloadEvidenceInput,
   ): Promise<DownloadEvidenceResult> {
     const evidence = await evidenceRepository.findById(input.evidenceId);
     if (!evidence) {
-      throw new EvidenceNotFoundError(input.evidenceId);
+      throw new EvidenceNotFoundError();
     }
 
     const dispute = await disputeRepository.findById(evidence.disputeId);
     if (!dispute) {
-      throw new EvidenceNotFoundError(input.evidenceId);
+      throw new EvidenceNotFoundError();
     }
 
-    if (input.requesterRole === 'ADMIN') {
-      const stored = await evidenceStorage.read(evidence.storageUrl);
-      return { bytes: stored, contentType: evidence.contentType };
-    }
+    if (input.requesterRole !== 'ADMIN') {
+      // Lifecycle gate: participants may only download evidence while the
+      // dispute is still open. Resolved disputes stop exposing evidence to
+      // participants.
+      if (dispute.status !== 'OPEN') {
+        throw new ForbiddenEvidenceAccessError();
+      }
 
-    // Lifecycle gate: participants may only download evidence while the
-    // dispute is still open/under review. Resolved, cancelled, or closed
-    // disputes stop exposing evidence to participants.
-    if (!PARTICIPANT_ACCESSIBLE_STATUSES.has(dispute.status)) {
-      throw new ForbiddenEvidenceAccessError(input.evidenceId, input.requesterId);
-    }
+      const isRaiser = dispute.raisedByUserId === input.requesterId;
+      const isUploader = evidence.uploadedByUserId === input.requesterId;
 
-    const isRaiser = dispute.raisedByUserId === input.requesterId;
-    const isUploader = evidence.uploadedByUserId === input.requesterId;
+      let isAuthorized = isRaiser || isUploader;
 
-    let isAuthorized = isRaiser || isUploader;
-
-    if (!isAuthorized) {
-      // Legacy evidence rows (no uploadedByUserId captured at upload time)
-      // fall back to current wallet ownership of the uploadedBy address.
-      if (!evidence.uploadedByUserId) {
-        const ownsWallet = await walletOwnershipRepository.isOwnedBy(
-          evidence.uploadedBy,
+      if (!isAuthorized && !evidence.uploadedByUserId) {
+        // Legacy evidence rows (no uploadedByUserId captured at upload time)
+        // fall back to current wallet ownership of the uploadedBy address.
+        isAuthorized = await walletOwnershipRepository.isOwnedByUser(
           input.requesterId,
+          evidence.uploadedBy,
         );
-        isAuthorized = ownsWallet;
+      }
+
+      if (!isAuthorized) {
+        throw new ForbiddenEvidenceAccessError();
       }
     }
 
-    if (!isAuthorized) {
-      throw new ForbiddenEvidenceAccessError(input.evidenceId, input.requesterId);
+    const stored = await evidenceStorage.read(evidence.storageUrl);
+
+    if (evidenceAccessAudit) {
+      await evidenceAccessAudit.recordAccess({
+        evidenceId: evidence.id,
+        disputeId: dispute.id,
+        chainDeliveryId: dispute.chainDeliveryId,
+        actorId: input.requesterId,
+        actorRole: input.requesterRole,
+      });
     }
 
-    const stored = await evidenceStorage.read(evidence.storageUrl);
     return { bytes: stored, contentType: evidence.contentType };
   };
 }

@@ -493,22 +493,15 @@ model Evidence {
   /// exist before this fix, so every row created earlier has it `null` —
   /// see `downloadEvidence`'s doc comment for that legacy fallback).
   uploadedByUserId String?  @map("uploaded_by_user_id")
-  /// Submitter-reported time the evidence was collected. Null when the
-  /// submitter did not provide it. `createdAt` remains the server-recorded
-  /// submission timestamp so both times are preserved.
-  collectedAt      DateTime? @map("collected_at")
-  /// Set when the assigned reviewer marks this evidence item reviewed.
-  /// Null means pending review. Private reviewer state; never exposed to
-  /// dispute participants.
-  reviewedAt       DateTime? @map("reviewed_at")
-  reviewedByUserId String?  @map("reviewed_by_user_id")
+  exhibitName      String?  @map("exhibit_name") @db.VarChar(120)
   createdAt        DateTime @default(now()) @map("created_at")
 
   dispute    Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
   uploader   User?   @relation("EvidenceUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
   reviewedBy User?   @relation("EvidenceReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
 
-  @@index([disputeId, createdAt, id])
+  @@index([disputeId])
+  @@index([disputeId, exhibitName])
   @@index([uploadedByUserId])
   @@index([reviewedByUserId])
   @@map("evidence")
