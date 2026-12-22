@@ -17,3 +17,9 @@ export {
   type CountEventTopicFrequencyDeps,
   type CountEventTopicFrequencyInput,
 } from './count-event-topic-frequency.js';
+export {
+  createGetProcessingDelayUseCase,
+  summarizeProcessingDelay,
+  type GetProcessingDelayDeps,
+  type GetProcessingDelayInput,
+} from './get-processing-delay.js';

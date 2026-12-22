@@ -88,9 +88,9 @@ export const checkpointMovementHistoryResponseSchema = z.object({
 });
 });
 
-export const ingestionDelayResponseSchema = z.object({
+export const oldestUnprocessedResponseSchema = z.object({
   data: z.array(z.object({
-    network: z.string(), contract: z.string(), samples: z.number().int(),
-    p50Ms: z.number(), p95Ms: z.number(), negativeCount: z.number().int(),
+    network: z.string(), contract: z.string(), ledger: z.number().int(),
+    ingestedAt: z.string(), ageMs: z.number(),
   })),
 });

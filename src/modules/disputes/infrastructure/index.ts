@@ -7,3 +7,6 @@ export { createLocalEvidenceStorage } from './local-evidence-storage.js';
 export { createSorobanDisputeContractClient } from './soroban-dispute-contract-client.js';
 export { createSorobanEscrowStateReader } from './soroban-escrow-state-reader.js';
 export { subscribeDisputeEventSync } from './event-subscription.js';
+export { createPrismaFirstEvidenceDelayReader } from './prisma-first-evidence-delay-reader.js';
+export { createPrismaEvidenceAccessAuditRepository } from './prisma-evidence-access-audit-repository.js';
+export { createPrismaEvidenceExhibitRepository } from './prisma-evidence-exhibit-repository.js';
