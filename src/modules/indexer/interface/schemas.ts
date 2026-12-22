@@ -88,9 +88,9 @@ export const checkpointMovementHistoryResponseSchema = z.object({
 });
 });
 
-export const eventsByTransactionQuerySchema = z.object({
-  network: z.string().min(1), txHash: z.string().min(1),
-});
-export const eventsByTransactionResponseSchema = z.object({
-  data: z.array(z.object({ id: z.string(), ledger: z.number().int() })),
+export const oldestUnprocessedResponseSchema = z.object({
+  data: z.array(z.object({
+    network: z.string(), contract: z.string(), ledger: z.number().int(),
+    ingestedAt: z.string(), ageMs: z.number(),
+  })),
 });

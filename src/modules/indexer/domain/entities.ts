@@ -42,3 +42,14 @@ export interface EventTopicFrequency {
   primaryTopic: string | null;
   count: number;
 }
+
+/** Ingestion-to-processing delay summary for one contract (#847).
+ * Unprocessed events (`processedAt === null`) are counted in `pendingCount`
+ * and never contribute to `averageDelayMs` or `maxDelayMs`. */
+export interface ContractProcessingDelay {
+  contractName: string;
+  processedCount: number;
+  pendingCount: number;
+  averageDelayMs: number | null;
+  maxDelayMs: number | null;
+}
