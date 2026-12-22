@@ -64,9 +64,6 @@ export const driverWorkloadConcentrationResponseSchema = z.object({
   }),
 });
 
-export const cancellationRateResponseSchema = z.object({
-  data: z.array(z.object({
-    category: z.string(), created: z.number().int(),
-    cancelled: z.number().int(), cancellationRate: z.number(),
-  })),
+export const dailyParticipantsResponseSchema = z.object({
+  data: z.array(z.object({ day: z.string(), uniqueWallets: z.number().int() })),
 });
