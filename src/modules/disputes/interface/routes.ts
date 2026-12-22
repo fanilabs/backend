@@ -1,6 +1,8 @@
 import type { createGetResolutionTimesUseCase } from '../application/get-resolution-times.js';
 import type { createListDisputesAwaitingEvidenceUseCase } from '../application/list-disputes-awaiting-evidence.js';
 import type { createGetDisputeJournalUseCase } from '../application/get-dispute-journal.js';
+import type { createGetEvidenceConfirmationReconciliationUseCase } from '../application/get-evidence-confirmation-reconciliation.js';
+import type { createGetEvidenceContentTypeSummaryUseCase } from '../application/get-evidence-content-type-summary.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, ok, requireRole, requireUser } from '../../../shared/http/index.js';
 import type {
@@ -40,6 +42,8 @@ import {
   firstEvidenceDelayResponseSchema,
   getCaseJournalResponseSchema,
   evidenceManifestResponseSchema,
+  evidenceConfirmationReconciliationResponseSchema,
+  evidenceContentTypeSummaryResponseSchema,
   getDisputeResponseSchema,
   listCaseExhibitsResponseSchema,
   resolverOutcomesResponseSchema,
@@ -68,6 +72,8 @@ export interface DisputeUseCases {
   assignEvidenceExhibit: ReturnType<typeof createAssignEvidenceExhibitUseCase>;
   listCaseExhibits: ReturnType<typeof createListCaseExhibitsUseCase>;
   findReusedEvidenceHash: ReturnType<typeof createFindReusedEvidenceHashUseCase>;
+  getEvidenceConfirmationReconciliation: ReturnType<typeof createGetEvidenceConfirmationReconciliationUseCase>;
+  getEvidenceContentTypeSummary: ReturnType<typeof createGetEvidenceContentTypeSummaryUseCase>;
   uploadEvidence: ReturnType<typeof createUploadEvidenceUseCase>;
   downloadEvidence: ReturnType<typeof createDownloadEvidenceUseCase>;
   markEvidenceReviewed: ReturnType<typeof createMarkEvidenceReviewedUseCase>;
@@ -109,6 +115,7 @@ function serializeEvidence(evidence: EvidenceWithVerification) {
     id: evidence.id,
     hash: evidence.hash,
     contentType: evidence.contentType,
+    caption: evidence.caption ?? null,
     uploadedBy: evidence.uploadedBy,
     createdAt,
     collectedAt: evidence.collectedAt ? evidence.collectedAt.toISOString() : null,

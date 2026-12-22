@@ -36,6 +36,16 @@ export {
   type MarkEvidenceReviewedResult,
 } from './mark-evidence-reviewed.js';
 export {
+  createGetEvidenceConfirmationReconciliationUseCase,
+  type GetEvidenceConfirmationReconciliationDeps,
+  type GetEvidenceConfirmationReconciliationResult,
+  type EvidenceConfirmationReconciliationItem,
+} from './get-evidence-confirmation-reconciliation.js';
+export {
+  createGetEvidenceContentTypeSummaryUseCase,
+  type EvidenceContentTypeSummaryReader,
+} from './get-evidence-content-type-summary.js';
+export {
   createFindReusedEvidenceHashUseCase,
   distinctCasesForHash,
   type FindReusedEvidenceHashDeps,

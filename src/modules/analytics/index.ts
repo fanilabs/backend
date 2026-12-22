@@ -4,6 +4,7 @@ import { getConfig } from '../../shared/config/index.js';
 import { getRedisClient } from '../../shared/cache/index.js';
 import {
   createGetCompletionRateUseCase,
+  createGetDisputeIncidenceByWeightBandUseCase,
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
   createGetFundingDelayReportUseCase,

@@ -132,6 +132,7 @@ export function createUploadEvidenceUseCase(deps: UploadEvidenceDeps) {
       hash,
       storageUrl,
       contentType: input.contentType,
+      caption: input.caption?.trim() || null,
       uploadedBy: input.uploadedBy,
       // Captured once, here, at upload time — the stable identity
       // `downloadEvidence` authorizes against, immune to the `uploadedBy`

@@ -37,6 +37,7 @@ function createSpyReader(overrides: Partial<AnalyticsReader> = {}): AnalyticsRea
       cancelled: 1,
     })),
     getDriverTierCounts: vi.fn(async () => ({ bronze: 3, silver: 2, gold: 1 })),
+    getDisputeIncidenceByWeightBand: vi.fn(async () => []),
     ...overrides,
   };
 }

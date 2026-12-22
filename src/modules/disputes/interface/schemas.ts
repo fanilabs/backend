@@ -319,6 +319,24 @@ export const evidenceQueueResponseSchema = z.object({
   ),
 });
 
+export const evidenceConfirmationReconciliationResponseSchema = z.object({
+  data: z.array(z.object({
+    disputeId: z.string().uuid(),
+    chainDeliveryId: z.string(),
+    submittedCount: z.number().int().nonnegative(),
+    confirmedCount: z.number().int().nonnegative().nullable(),
+    awaitingConfirmationCount: z.number().int().nonnegative().nullable(),
+    chainLookupFailed: z.boolean(),
+  })),
+});
+
+export const evidenceContentTypeSummaryResponseSchema = z.object({
+  data: z.array(z.object({
+    contentType: z.string(),
+    count: z.number().int().nonnegative(),
+  })),
+});
+
 export const disputeJournalParamsSchema = z.object({
   chainDeliveryId: chainDeliveryId
     .max(19)

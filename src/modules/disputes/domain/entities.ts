@@ -39,6 +39,8 @@ export interface Evidence {
   hash: string;
   storageUrl: string;
   contentType: string;
+  /** Optional participant-provided caption describing what the evidence shows. */
+  caption: string | null;
   uploadedBy: string;
   /** The authenticated uploader's account id, captured once at upload time
    * — see `Evidence.uploadedByUserId`'s doc comment (prisma/schema.prisma)

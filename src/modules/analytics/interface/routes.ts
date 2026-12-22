@@ -3,6 +3,7 @@ import { getConfig } from '../../../shared/config/index.js';
 import { authenticate, ok, requireRole } from '../../../shared/http/index.js';
 import type {
   createGetCompletionRateUseCase,
+  createGetDisputeIncidenceByWeightBandUseCase,
   createGetDisputeRateUseCase,
   createGetDriverTierDistributionUseCase,
   createGetFragileCompletionRateUseCase,
@@ -12,6 +13,7 @@ import type {
 } from '../application/index.js';
 import {
   completionRateResponseSchema,
+  disputeIncidenceByWeightBandResponseSchema,
   disputeRateResponseSchema,
   driverTierDistributionResponseSchema,
   fragileCompletionRateResponseSchema,
